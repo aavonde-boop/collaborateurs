@@ -1063,7 +1063,7 @@ function mailBienvenueHtml(texte,vars){
   const estFin=b=>/^(je reste|n'h[ée]sitez|belle arriv[ée]e|cordialement|bien [àa] vous|[àa] tr[èe]s vite|bonne (arriv|journ))/i.test(b);
   const intro=[],sections=[],fin=[];let cur=null;
   blocs.forEach(b=>{if(fin.length||estFin(b)){fin.push(b);return;}if(estTitre(b)){const reste=b.split("\n").slice(1).join("\n");cur={t:titreDe(b),c:reste?[reste]:[]};sections.push(cur);return;}if(cur)cur.c.push(b);else intro.push(b);});
-  const bouton=(href,lib)=>'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:4px 0 2px"><tr><td bgcolor="#1E3A8A" style="background:#1E3A8A;border-radius:6px;mso-padding-alt:9px 18px"><a href="'+href+'" style="display:inline-block;padding:9px 18px;'+F+'font-size:10.5pt;font-weight:bold;color:#ffffff;text-decoration:none">'+lib+' &rarr;</a></td></tr></table>';
+  const bouton=(href,lib)=>'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:4px 0 2px"><tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border:1px solid #1E3A8A;border-radius:6px;padding:8px 16px;mso-padding-alt:8px 16px"><a href="'+href+'" style="'+F+'font-size:10.5pt;font-weight:bold;color:#1E3A8A;text-decoration:none"><span style="color:#1E3A8A;text-decoration:none">&#128279;&nbsp; '+lib+'</span></a></td></tr></table>';
   const corps=t=>mailTexteHtml(t).replace(/<br><a href="([^"]+)"[^>]*>([^<]+)<\/a><\/p>/g,(m,h,l)=>'</p>'+bouton(h,l)).replace(/<p style="[^"]*"><a href="([^"]+)"[^>]*>([^<]+)<\/a><\/p>/g,(m,h,l)=>bouton(h,l));
   const ICO=[[/office|profil|photo|outlook|teams/i,"👤"],[/restau|repas|cantine|11h59|e-?wallet/i,"🍽️"],[/vie du site|sharepoint|actualit/i,"🏢"],[/badge|acc[èe]s/i,"🪪"],[/casier/i,"🔐"],[/parking|v[ée]hicule/i,"🚗"],[/horaire|accueil/i,"🕘"],[/informatique|ordinateur|it\b/i,"💻"]];
   const ico=t=>(ICO.find(([r])=>r.test(t))||[0,"📌"])[1];
@@ -7576,7 +7576,7 @@ function mailBienvenueHtml(texte,vars){
   const estFin=b=>/^(je reste|n'h[ée]sitez|belle arriv[ée]e|cordialement|bien [àa] vous|[àa] tr[èe]s vite|bonne (arriv|journ))/i.test(b);
   const intro=[],sections=[],fin=[];let cur=null;
   blocs.forEach(b=>{if(fin.length||estFin(b)){fin.push(b);return;}if(estTitre(b)){const reste=b.split("\n").slice(1).join("\n");cur={t:titreDe(b),c:reste?[reste]:[]};sections.push(cur);return;}if(cur)cur.c.push(b);else intro.push(b);});
-  const bouton=(href,lib)=>'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:4px 0 2px"><tr><td bgcolor="#1E3A8A" style="background:#1E3A8A;border-radius:6px;mso-padding-alt:9px 18px"><a href="'+href+'" style="display:inline-block;padding:9px 18px;'+F+'font-size:10.5pt;font-weight:bold;color:#ffffff;text-decoration:none">'+lib+' &rarr;</a></td></tr></table>';
+  const bouton=(href,lib)=>'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:4px 0 2px"><tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border:1px solid #1E3A8A;border-radius:6px;padding:8px 16px;mso-padding-alt:8px 16px"><a href="'+href+'" style="'+F+'font-size:10.5pt;font-weight:bold;color:#1E3A8A;text-decoration:none"><span style="color:#1E3A8A;text-decoration:none">&#128279;&nbsp; '+lib+'</span></a></td></tr></table>';
   const corps=t=>mailTexteHtml(t).replace(/<br><a href="([^"]+)"[^>]*>([^<]+)<\/a><\/p>/g,(m,h,l)=>'</p>'+bouton(h,l)).replace(/<p style="[^"]*"><a href="([^"]+)"[^>]*>([^<]+)<\/a><\/p>/g,(m,h,l)=>bouton(h,l));
   const ICO=[[/office|profil|photo|outlook|teams/i,"👤"],[/restau|repas|cantine|11h59|e-?wallet/i,"🍽️"],[/vie du site|sharepoint|actualit/i,"🏢"],[/badge|acc[èe]s/i,"🪪"],[/casier/i,"🔐"],[/parking|v[ée]hicule/i,"🚗"],[/horaire|accueil/i,"🕘"],[/informatique|ordinateur|it\b/i,"💻"]];
   const ico=t=>(ICO.find(([r])=>r.test(t))||[0,"📌"])[1];
@@ -13925,7 +13925,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v133';var affiche=false,dernier=0;
+    var VERSION_PAGE='v134';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
