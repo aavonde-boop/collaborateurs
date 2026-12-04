@@ -2281,7 +2281,7 @@ function VueCollaborateurs({badges,casiers,setBadges,setCasiers,showToast,wdCach
     }
     setShowForm(false);setEditing(null);
   };
-  const[showDbl,setShowDbl]=React.useState(false);
+  const[showDbl,setShowDbl]=React.useState(false);const[showCmp,setShowCmp]=React.useState(false);
   const nbDbl=React.useMemo(()=>groupesDoublons(badges).length,[badges]);
   const archiver=async id=>{
     if(!confirm("Archiver ce collaborateur ?"))return;
@@ -2321,9 +2321,11 @@ function VueCollaborateurs({badges,casiers,setBadges,setCasiers,showToast,wdCach
         )
       ),
       React.createElement(Btn,{onClick:()=>{window._verifierWorkday&&window._verifierWorkday();},color:"#0369a1",variant:"outline",title:"Compléter les fiches (e-mail, manager, date d'entrée, matricule) avec le dernier fichier Workday"},"📡 Vérifier avec Workday"),
+      React.createElement(Btn,{onClick:()=>setShowCmp(true),color:"#1E3A8A",variant:"outline",title:"Charger un fichier Excel (Nom, Prénom) et voir qui n'y figure pas"},"📋 Comparer avec un fichier"),
       nbDbl>0&&React.createElement(Btn,{onClick:()=>setShowDbl(true),color:C.orange,variant:"outline"},"🔁 Doublons ("+nbDbl+")"),
       React.createElement(Btn,{onClick:()=>{setForm({...empty,sans_mail_auto:true});setEditing(null);setShowForm(!showForm);},color:C.blue},"+ Nouveau collaborateur"),
-      showDbl&&React.createElement(FenetreDoublons,{badges,setBadges,onClose:()=>setShowDbl(false),showToast,addLog})
+      showDbl&&React.createElement(FenetreDoublons,{badges,setBadges,onClose:()=>setShowDbl(false),showToast,addLog}),
+      showCmp&&React.createElement(FenetreComparaison,{badges,showToast,onClose:()=>setShowCmp(false),onOpen:b=>{setShowCmp(false);setForm({...b,carte_rechargement:b.carte_rechargement||""});setEditing(b.id);setShowForm(true);}})
     ),
     // Modal formulaire
     showForm&&React.createElement("div",{className:"panneau-fond",style:{position:"fixed",inset:0,background:"rgba(0,0,0,.5)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:16},onClick:e=>{if(e.target===e.currentTarget){setShowForm(false);setEditing(null);}}},
@@ -4957,6 +4959,74 @@ function groupesDoublons(badges){
       }
     return {items,raisons:[...raisons]};
   }).sort((a,b)=>String(a.items[0].nom).localeCompare(String(b.items[0].nom)));
+}
+function FenetreComparaison({badges,onClose,onOpen,showToast}){
+  const el=React.createElement;
+  const[res,setRes]=useState(null);const[onglet,setOnglet]=useState("absents");const[err,setErr]=useState("");
+  const norm=x=>String(x||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z]+/g," ").trim();
+  const cle=(n,p)=>norm(n+" "+p).split(" ").filter(Boolean).sort().join(" ");
+  const lire=f=>{
+    setErr("");const r=new FileReader();
+    r.onload=e=>{try{
+      const wb=XLSX.read(e.target.result,{type:"array"});const lignes=[];
+      wb.SheetNames.forEach(sn=>{
+        const data=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:""});
+        let h=-1,cN=-1,cP=-1,cC=-1;
+        for(let i=0;i<Math.min(data.length,30)&&h<0;i++){
+          const row=data[i].map(norm);
+          const iP=row.findIndex(v=>/^prenom/.test(v));const iN=row.findIndex(v=>/^nom( de famille)?$|^nom /.test(v)&&!/prenom/.test(v));
+          const iC=row.findIndex(v=>/^(nom complet|nom et prenom|nom prenom|prenom nom|collaborateur|salarie|employe|nom prenom collaborateur)$/.test(v));
+          if(iN>=0&&iP>=0){h=i;cN=iN;cP=iP;}else if(iC>=0){h=i;cC=iC;}
+        }
+        if(h<0)return;
+        for(let i=h+1;i<data.length;i++){const r=data[i];
+          if(cC>=0){const t=String(r[cC]||"").trim();if(t)lignes.push({nom:t,prenom:"",cle:cle(t,"")});}
+          else{const n=String(r[cN]||"").trim(),p=String(r[cP]||"").trim();if(n||p)lignes.push({nom:n,prenom:p,cle:cle(n,p)});}
+        }
+      });
+      if(!lignes.length){setErr("Je ne trouve pas de colonnes « Nom » et « Prénom » dans ce fichier.");setRes(null);return;}
+      const fichier=new Set(lignes.map(l=>l.cle));
+      const actifs=badges.filter(b=>b.statut!=="Archivé");
+      const appli=new Set(actifs.map(b=>cle(b.nom,b.prenom)));
+      const absents=actifs.filter(b=>!fichier.has(cle(b.nom,b.prenom))).sort((a,b)=>String(a.nom||"").localeCompare(String(b.nom||"")));
+      const vus=new Set();const inconnus=lignes.filter(l=>!appli.has(l.cle)&&!vus.has(l.cle)&&vus.add(l.cle));
+      setRes({nomFichier:f.name,nbFichier:fichier.size,absents,inconnus});setOnglet("absents");
+    }catch(x){setErr("Fichier illisible : "+x.message);}};
+    r.readAsArrayBuffer(f);
+  };
+  const exporter=()=>{
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(res.absents.map(b=>({Nom:b.nom,"Prénom":b.prenom,Matricule:b.matricule||"",Statut:b.statut||"",Manager:b.manager||"","E-mail":b.email||""}))),"Absents du fichier");
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(res.inconnus.map(l=>({Nom:l.nom,"Prénom":l.prenom}))),"Inconnus de l'appli");
+    XLSX.writeFile(wb,"Comparaison collaborateurs "+todayISO()+".xlsx");showToast&&showToast("📥 Résultat exporté");
+  };
+  const th=t=>el("th",{style:{textAlign:"left",padding:"7px 10px",fontSize:10,fontWeight:700,color:"var(--text3)",textTransform:"uppercase",letterSpacing:".4px",borderBottom:"1px solid var(--border)"}},t);
+  const td=(t,st)=>el("td",{style:{padding:"8px 10px",fontSize:12.5,color:"var(--text)",borderBottom:"1px solid var(--border)",...st}},t);
+  const ong=(id,lib,n)=>el("button",{type:"button",onClick:()=>setOnglet(id),style:{background:"none",border:"none",borderBottom:"2px solid "+(onglet===id?"#1E3A8A":"transparent"),padding:"8px 2px",marginRight:18,fontSize:13,fontWeight:onglet===id?700:500,color:onglet===id?"var(--text)":"var(--text3)",cursor:"pointer"}},lib,el("span",{style:{marginLeft:6,background:"var(--surface2,#F1F5F9)",borderRadius:10,padding:"1px 7px",fontSize:11,fontWeight:700}},n));
+  return el("div",{className:"modal-overlay",onClick:e=>{if(e.target===e.currentTarget)onClose();}},
+    el("div",{className:"modal ios-modal",style:{maxWidth:820,width:"100%",maxHeight:"90vh",display:"flex",flexDirection:"column",padding:0}},
+      el("div",{style:{padding:"18px 22px 12px",borderBottom:"1px solid var(--border)",display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12}},
+        el("div",null,el("h3",{style:{fontWeight:800,fontSize:17,color:"var(--text)"}},"📋 Comparer avec un fichier Excel"),
+          el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:3}},res?res.nomFichier+" · "+res.nbFichier+" personne(s) dans le fichier":"Le fichier doit contenir une colonne « Nom » et une colonne « Prénom ». Les accents, majuscules et l'ordre nom / prénom sont ignorés.")),
+        el("button",{type:"button",onClick:onClose,className:"btn-icon","aria-label":"Fermer"},"✕")),
+      el("div",{style:{padding:"14px 22px",display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",borderBottom:res?"1px solid var(--border)":"none"}},
+        el("label",{className:"btn btn-outline",style:{cursor:"pointer"}},res?"Choisir un autre fichier":"Choisir le fichier Excel",
+          el("input",{type:"file",accept:".xlsx,.xls,.xlsm,.csv",style:{display:"none"},onChange:e=>{const f=e.target.files[0];if(f)lire(f);e.target.value="";}})),
+        res&&el("button",{type:"button",className:"btn btn-outline",onClick:exporter},"📥 Exporter le résultat"),
+        err&&el("div",{style:{fontSize:12,color:"#B45309"}},err)),
+      res&&el("div",{style:{padding:"0 22px",borderBottom:"1px solid var(--border)"}},
+        ong("absents","Absents du fichier",res.absents.length),ong("inconnus","Dans le fichier, pas dans l'appli",res.inconnus.length)),
+      res&&el("div",{style:{overflowY:"auto",padding:"4px 22px 18px"}},
+        onglet==="absents"?(res.absents.length?el("table",{style:{width:"100%",borderCollapse:"collapse"}},
+          el("thead",null,el("tr",null,th("Nom"),th("Prénom"),th("Matricule"),th("Statut"),th("Manager"))),
+          el("tbody",null,res.absents.map(b=>el("tr",{key:b.id,style:{cursor:"pointer"},title:"Ouvrir la fiche",onClick:()=>onOpen(b),onMouseOver:e=>e.currentTarget.style.background="var(--surface2,#F8FAFC)",onMouseOut:e=>e.currentTarget.style.background=""},
+            td(String(b.nom||"").toUpperCase(),{fontWeight:700}),td(b.prenom),td(b.matricule||"—",{color:"var(--text2)"}),td(b.statut||"",{color:"var(--text2)"}),td(b.manager||"—",{color:"var(--text2)"})))))
+          :el("div",{style:{padding:"30px 0",textAlign:"center",fontSize:13,color:"var(--text3)"}},"Tous les collaborateurs de l'appli sont dans le fichier."))
+        :(res.inconnus.length?el("table",{style:{width:"100%",borderCollapse:"collapse"}},
+          el("thead",null,el("tr",null,th("Nom"),th("Prénom"))),
+          el("tbody",null,res.inconnus.map((l,i)=>el("tr",{key:i},td(String(l.nom||"").toUpperCase(),{fontWeight:700}),td(l.prenom)))))
+          :el("div",{style:{padding:"30px 0",textAlign:"center",fontSize:13,color:"var(--text3)"}},"Toutes les personnes du fichier sont dans l'appli.")))
+    ));
 }
 function FenetreDoublons({badges,setBadges,onClose,showToast,addLog}){
   const el=React.createElement;
@@ -8787,7 +8857,7 @@ function VueCollaborateurs({badges,casiers,setBadges,setCasiers,showToast,wdCach
     }
     setShowForm(false);setEditing(null);
   };
-  const[showDbl,setShowDbl]=React.useState(false);
+  const[showDbl,setShowDbl]=React.useState(false);const[showCmp,setShowCmp]=React.useState(false);
   const nbDbl=React.useMemo(()=>groupesDoublons(badges).length,[badges]);
   const archiver=async id=>{
     if(!confirm("Archiver ce collaborateur ?"))return;
@@ -8904,9 +8974,11 @@ function VueCollaborateurs({badges,casiers,setBadges,setCasiers,showToast,wdCach
       React.createElement("div",{style:{display:"flex",gap:14,alignItems:"center"}},
         React.createElement("button",{type:"button",className:"ios-link hide-m",onClick:()=>setTableMode(!tableMode)},tableMode?"Fiches":"Tableau"),
         React.createElement(Btn,{onClick:()=>{window._verifierWorkday&&window._verifierWorkday();},color:"#0369a1",variant:"outline",title:"Compléter les fiches (e-mail, manager, date d'entrée, matricule) avec le dernier fichier Workday"},"📡 Vérifier avec Workday"),
+      React.createElement(Btn,{onClick:()=>setShowCmp(true),color:"#1E3A8A",variant:"outline",title:"Charger un fichier Excel (Nom, Prénom) et voir qui n'y figure pas"},"📋 Comparer avec un fichier"),
       nbDbl>0&&React.createElement(Btn,{onClick:()=>setShowDbl(true),color:C.orange,variant:"outline"},"🔁 Doublons ("+nbDbl+")"),
       React.createElement(Btn,{onClick:()=>{setForm({...empty,sans_mail_auto:true});setEditing(null);setShowForm(!showForm);},color:C.blue},"+ Nouveau collaborateur"),
-      showDbl&&React.createElement(FenetreDoublons,{badges,setBadges,onClose:()=>setShowDbl(false),showToast,addLog}))
+      showDbl&&React.createElement(FenetreDoublons,{badges,setBadges,onClose:()=>setShowDbl(false),showToast,addLog}),
+      showCmp&&React.createElement(FenetreComparaison,{badges,showToast,onClose:()=>setShowCmp(false),onOpen:b=>{setShowCmp(false);setForm({...b,carte_rechargement:b.carte_rechargement||""});setEditing(b.id);setShowForm(true);}}))
     ),
     // Modal formulaire
     showForm&&React.createElement("div",{className:"ios-overlay",style:{position:"fixed",inset:0,background:"rgba(0,0,0,.5)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:16},onClick:e=>{if(e.target===e.currentTarget){setShowForm(false);setEditing(null);}}},
@@ -11603,6 +11675,74 @@ function groupesDoublons(badges){
     return {items,raisons:[...raisons]};
   }).sort((a,b)=>String(a.items[0].nom).localeCompare(String(b.items[0].nom)));
 }
+function FenetreComparaison({badges,onClose,onOpen,showToast}){
+  const el=React.createElement;
+  const[res,setRes]=useState(null);const[onglet,setOnglet]=useState("absents");const[err,setErr]=useState("");
+  const norm=x=>String(x||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z]+/g," ").trim();
+  const cle=(n,p)=>norm(n+" "+p).split(" ").filter(Boolean).sort().join(" ");
+  const lire=f=>{
+    setErr("");const r=new FileReader();
+    r.onload=e=>{try{
+      const wb=XLSX.read(e.target.result,{type:"array"});const lignes=[];
+      wb.SheetNames.forEach(sn=>{
+        const data=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:""});
+        let h=-1,cN=-1,cP=-1,cC=-1;
+        for(let i=0;i<Math.min(data.length,30)&&h<0;i++){
+          const row=data[i].map(norm);
+          const iP=row.findIndex(v=>/^prenom/.test(v));const iN=row.findIndex(v=>/^nom( de famille)?$|^nom /.test(v)&&!/prenom/.test(v));
+          const iC=row.findIndex(v=>/^(nom complet|nom et prenom|nom prenom|prenom nom|collaborateur|salarie|employe|nom prenom collaborateur)$/.test(v));
+          if(iN>=0&&iP>=0){h=i;cN=iN;cP=iP;}else if(iC>=0){h=i;cC=iC;}
+        }
+        if(h<0)return;
+        for(let i=h+1;i<data.length;i++){const r=data[i];
+          if(cC>=0){const t=String(r[cC]||"").trim();if(t)lignes.push({nom:t,prenom:"",cle:cle(t,"")});}
+          else{const n=String(r[cN]||"").trim(),p=String(r[cP]||"").trim();if(n||p)lignes.push({nom:n,prenom:p,cle:cle(n,p)});}
+        }
+      });
+      if(!lignes.length){setErr("Je ne trouve pas de colonnes « Nom » et « Prénom » dans ce fichier.");setRes(null);return;}
+      const fichier=new Set(lignes.map(l=>l.cle));
+      const actifs=badges.filter(b=>b.statut!=="Archivé");
+      const appli=new Set(actifs.map(b=>cle(b.nom,b.prenom)));
+      const absents=actifs.filter(b=>!fichier.has(cle(b.nom,b.prenom))).sort((a,b)=>String(a.nom||"").localeCompare(String(b.nom||"")));
+      const vus=new Set();const inconnus=lignes.filter(l=>!appli.has(l.cle)&&!vus.has(l.cle)&&vus.add(l.cle));
+      setRes({nomFichier:f.name,nbFichier:fichier.size,absents,inconnus});setOnglet("absents");
+    }catch(x){setErr("Fichier illisible : "+x.message);}};
+    r.readAsArrayBuffer(f);
+  };
+  const exporter=()=>{
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(res.absents.map(b=>({Nom:b.nom,"Prénom":b.prenom,Matricule:b.matricule||"",Statut:b.statut||"",Manager:b.manager||"","E-mail":b.email||""}))),"Absents du fichier");
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(res.inconnus.map(l=>({Nom:l.nom,"Prénom":l.prenom}))),"Inconnus de l'appli");
+    XLSX.writeFile(wb,"Comparaison collaborateurs "+todayISO()+".xlsx");showToast&&showToast("📥 Résultat exporté");
+  };
+  const th=t=>el("th",{style:{textAlign:"left",padding:"7px 10px",fontSize:10,fontWeight:700,color:"var(--text3)",textTransform:"uppercase",letterSpacing:".4px",borderBottom:"1px solid var(--border)"}},t);
+  const td=(t,st)=>el("td",{style:{padding:"8px 10px",fontSize:12.5,color:"var(--text)",borderBottom:"1px solid var(--border)",...st}},t);
+  const ong=(id,lib,n)=>el("button",{type:"button",onClick:()=>setOnglet(id),style:{background:"none",border:"none",borderBottom:"2px solid "+(onglet===id?"#1E3A8A":"transparent"),padding:"8px 2px",marginRight:18,fontSize:13,fontWeight:onglet===id?700:500,color:onglet===id?"var(--text)":"var(--text3)",cursor:"pointer"}},lib,el("span",{style:{marginLeft:6,background:"var(--surface2,#F1F5F9)",borderRadius:10,padding:"1px 7px",fontSize:11,fontWeight:700}},n));
+  return el("div",{className:"modal-overlay",onClick:e=>{if(e.target===e.currentTarget)onClose();}},
+    el("div",{className:"modal ios-modal",style:{maxWidth:820,width:"100%",maxHeight:"90vh",display:"flex",flexDirection:"column",padding:0}},
+      el("div",{style:{padding:"18px 22px 12px",borderBottom:"1px solid var(--border)",display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12}},
+        el("div",null,el("h3",{style:{fontWeight:800,fontSize:17,color:"var(--text)"}},"📋 Comparer avec un fichier Excel"),
+          el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:3}},res?res.nomFichier+" · "+res.nbFichier+" personne(s) dans le fichier":"Le fichier doit contenir une colonne « Nom » et une colonne « Prénom ». Les accents, majuscules et l'ordre nom / prénom sont ignorés.")),
+        el("button",{type:"button",onClick:onClose,className:"btn-icon","aria-label":"Fermer"},"✕")),
+      el("div",{style:{padding:"14px 22px",display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",borderBottom:res?"1px solid var(--border)":"none"}},
+        el("label",{className:"btn btn-outline",style:{cursor:"pointer"}},res?"Choisir un autre fichier":"Choisir le fichier Excel",
+          el("input",{type:"file",accept:".xlsx,.xls,.xlsm,.csv",style:{display:"none"},onChange:e=>{const f=e.target.files[0];if(f)lire(f);e.target.value="";}})),
+        res&&el("button",{type:"button",className:"btn btn-outline",onClick:exporter},"📥 Exporter le résultat"),
+        err&&el("div",{style:{fontSize:12,color:"#B45309"}},err)),
+      res&&el("div",{style:{padding:"0 22px",borderBottom:"1px solid var(--border)"}},
+        ong("absents","Absents du fichier",res.absents.length),ong("inconnus","Dans le fichier, pas dans l'appli",res.inconnus.length)),
+      res&&el("div",{style:{overflowY:"auto",padding:"4px 22px 18px"}},
+        onglet==="absents"?(res.absents.length?el("table",{style:{width:"100%",borderCollapse:"collapse"}},
+          el("thead",null,el("tr",null,th("Nom"),th("Prénom"),th("Matricule"),th("Statut"),th("Manager"))),
+          el("tbody",null,res.absents.map(b=>el("tr",{key:b.id,style:{cursor:"pointer"},title:"Ouvrir la fiche",onClick:()=>onOpen(b),onMouseOver:e=>e.currentTarget.style.background="var(--surface2,#F8FAFC)",onMouseOut:e=>e.currentTarget.style.background=""},
+            td(String(b.nom||"").toUpperCase(),{fontWeight:700}),td(b.prenom),td(b.matricule||"—",{color:"var(--text2)"}),td(b.statut||"",{color:"var(--text2)"}),td(b.manager||"—",{color:"var(--text2)"})))))
+          :el("div",{style:{padding:"30px 0",textAlign:"center",fontSize:13,color:"var(--text3)"}},"Tous les collaborateurs de l'appli sont dans le fichier."))
+        :(res.inconnus.length?el("table",{style:{width:"100%",borderCollapse:"collapse"}},
+          el("thead",null,el("tr",null,th("Nom"),th("Prénom"))),
+          el("tbody",null,res.inconnus.map((l,i)=>el("tr",{key:i},td(String(l.nom||"").toUpperCase(),{fontWeight:700}),td(l.prenom)))))
+          :el("div",{style:{padding:"30px 0",textAlign:"center",fontSize:13,color:"var(--text3)"}},"Toutes les personnes du fichier sont dans l'appli.")))
+    ));
+}
 function FenetreDoublons({badges,setBadges,onClose,showToast,addLog}){
   const el=React.createElement;
   const groupes=React.useMemo(()=>groupesDoublons(badges),[badges]);
@@ -13925,7 +14065,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v134';var affiche=false,dernier=0;
+    var VERSION_PAGE='v135';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
