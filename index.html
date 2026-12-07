@@ -3623,7 +3623,7 @@ function pkAlertesDe(data){const out=[];if(!data)return out;
 function VueParking({showToast,addLog,badges,session,mode}){
   const el=React.createElement;
   const[data,setData]=React.useState(null);const[err,setErr]=React.useState("");
-  const tab=mode==="prets"?"prets":"places";const setTab=()=>{};const[vue,setVue]=React.useState("plan");
+  const tab=mode==="prets"?"prets":mode==="departs"?"departs":"places";const[dForm,setDForm]=React.useState(null);const[dOng,setDOng]=React.useState("avenir");const setTab=()=>{};const[vue,setVue]=React.useState("plan");
   const[q,setQ]=React.useState("");const[niv,setNiv]=React.useState("");const[f,setF]=React.useState("all");
   const[edit,setEdit]=React.useState(null);const[form,setForm]=React.useState(null);
   const[vEdit,setVEdit]=React.useState(null);const[vForm,setVForm]=React.useState(null);
@@ -4050,6 +4050,105 @@ function VueParking({showToast,addLog,badges,session,mode}){
       deux(champ("Rendu le",inp(retour.le,x=>set("le",x),"",{type:"date"})),champ("Km au retour",inp(retour.km,x=>set("km",x.replace(/[^\d]/g,""))))),
       champ("Remarque (état, carburant…)",inp(retour.note,x=>set("note",x))),
       el("button",{type:"button",className:"btn btn-primary",onClick:rendre},"Enregistrer le retour")));})();
+    // ── Départs convoyeur : invitation Outlook (.ics) envoyée aux personnes concernées ──
+  const DP=data.departs||[];
+  const annuaire=(()=>{const m={};(badges||[]).filter(b=>b.statut!=="Archivé"&&/@/.test(b.email||"")).forEach(b=>{m[String(b.email).toLowerCase()]=(String(b.prenom||"").trim()+" "+String(b.nom||"").toUpperCase()).trim();});
+    if(data.fleetEmail)m[String(data.fleetEmail).toLowerCase()]=m[String(data.fleetEmail).toLowerCase()]||"Boîte fleet";return m;})();
+  const mailOk=x=>/^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(x);
+  const ouvrirDepart=d=>{const dem=new Date(Date.now()+864e5).toISOString().slice(0,10);
+    setDForm(d?{...d,invites:[...(d.invites||[])],saisie:""}:{id:"",plaque:"",modele:"",date:dem,heure:"09:00",duree:"30",convoyeur:"",lieu:"",destination:"",note:"",invites:data.fleetEmail?[String(data.fleetEmail).toLowerCase()]:[],saisie:""});};
+  const ajouterInvite=t=>{const m=String(t||"").match(/[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+/g);if(!m)return false;
+    setDForm(f=>({...f,saisie:"",invites:[...new Set([...f.invites,...m.map(x=>x.toLowerCase())])]}));return true;};
+  const icsDepart=(d,methode)=>{
+    const esc=t=>String(t||"").replace(/\\/g,"\\\\").replace(/;/g,"\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");
+    const plier=l=>{const o=[];while(l.length>72){o.push(l.slice(0,72));l=" "+l.slice(72);}o.push(l);return o.join("\r\n");};
+    const loc=(dt,min)=>{const x=new Date(dt+"T00:00:00");const[h,m]=String(min).split(":").map(Number);x.setHours(h,m||0,0,0);return x;};
+    const f=x=>x.getFullYear()+String(x.getMonth()+1).padStart(2,"0")+String(x.getDate()).padStart(2,"0")+"T"+String(x.getHours()).padStart(2,"0")+String(x.getMinutes()).padStart(2,"0")+"00";
+    const deb=loc(d.date,d.heure),fin=new Date(deb.getTime()+Number(d.duree||30)*60000);
+    const orga=String(session&&session.email||data.fleetEmail||"").toLowerCase();
+    const desc=["Départ convoyeur — "+d.plaque+(d.modele?" ("+d.modele+")":""),d.convoyeur?"Convoyeur : "+d.convoyeur:"",d.lieu?"Lieu de départ : "+d.lieu:"",d.destination?"Destination : "+d.destination:"",d.note?"\n"+d.note:""].filter(Boolean).join("\n");
+    const L=["BEGIN:VCALENDAR","PRODID:-//Alliance Automotive Group//Gestion du site//FR","VERSION:2.0","METHOD:"+methode,
+      "BEGIN:VTIMEZONE","TZID:Europe/Paris","BEGIN:STANDARD","DTSTART:19701025T030000","RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU","TZOFFSETFROM:+0200","TZOFFSETTO:+0100","END:STANDARD",
+      "BEGIN:DAYLIGHT","DTSTART:19700329T020000","RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU","TZOFFSETFROM:+0100","TZOFFSETTO:+0200","END:DAYLIGHT","END:VTIMEZONE",
+      "BEGIN:VEVENT","UID:depart-"+d.id+"@gestion-du-site","SEQUENCE:"+(d.seq||0),"DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,""),
+      "DTSTART;TZID=Europe/Paris:"+f(deb),"DTEND;TZID=Europe/Paris:"+f(fin),"SUMMARY:"+esc((methode==="CANCEL"?"ANNULÉ — ":"")+"DÉPART "+d.plaque),
+      "LOCATION:"+esc(d.lieu||""),"DESCRIPTION:"+esc(desc),orga?"ORGANIZER;CN="+esc(annuaire[orga]||(session&&session.label)||orga)+":mailto:"+orga:"",
+      ...d.invites.map(m=>"ATTENDEE;CN="+esc(annuaire[m]||m)+";ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:"+m),
+      "STATUS:"+(methode==="CANCEL"?"CANCELLED":"CONFIRMED"),"TRANSP:OPAQUE",
+      ...(methode==="CANCEL"?[]:["BEGIN:VALARM","TRIGGER:-PT15M","ACTION:DISPLAY","DESCRIPTION:Rappel","END:VALARM"]),"END:VEVENT","END:VCALENDAR"].filter(Boolean);
+    return L.map(plier).join("\r\n")+"\r\n";};
+  const envoyerInvitation=(d,methode)=>{
+    const ics=icsDepart(d,methode);const nomF=(methode==="CANCEL"?"Annulation ":"Départ ")+d.plaque.replace(/[^A-Z0-9-]/gi,"")+".ics";
+    const telephone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||window.innerWidth<760;
+    const tele=(blob,nom)=>{const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);};
+    if(telephone){tele(new Blob([ics],{type:"text/calendar;method="+methode}),nomF);return;}
+    const quand=new Date(d.date+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})+" à "+d.heure.replace(":","h");
+    const sujet=(methode==="CANCEL"?"Annulé : ":"")+"DÉPART "+d.plaque+" — "+quand;
+    const lignesT=[(methode==="CANCEL"?"Le départ convoyeur ci-dessous est annulé.":"Bonjour,\n\nUn départ convoyeur est prévu :"),"","Véhicule : "+d.plaque+(d.modele?" — "+d.modele:""),"Date : "+quand,
+      d.convoyeur?"Convoyeur : "+d.convoyeur:"",d.lieu?"Lieu de départ : "+d.lieu:"",d.destination?"Destination : "+d.destination:"",d.note?"\n"+d.note:"","",
+      methode==="CANCEL"?"Ouvrez la pièce jointe pour retirer le rendez-vous de votre agenda.":"Ouvrez la pièce jointe « "+nomF+" » pour l'ajouter à votre agenda."].filter((x,i,a)=>x!==""||a[i-1]!=="");
+    const html='<html><body>'+mailCadre(mailTexteHtml(lignesT.join("\n")))+'</body></html>';
+    const NL="\r\n",b64=t=>btoa(unescape(encodeURIComponent(t))),hdr=t=>/^[\x20-\x7e]*$/.test(t)?t:"=?UTF-8?B?"+b64(t)+"?=",lig=x=>x.replace(/.{1,76}/g,"$&"+NL);
+    const b1="=_mix_"+Date.now(),b2="=_alt_"+Date.now();
+    const eml="To: "+d.invites.join(", ")+NL+"Subject: "+hdr(sujet)+NL+"X-Unsent: 1"+NL+"MIME-Version: 1.0"+NL+"Content-Type: multipart/mixed; boundary=\""+b1+"\""+NL+NL
+      +"--"+b1+NL+"Content-Type: multipart/alternative; boundary=\""+b2+"\""+NL+NL
+      +"--"+b2+NL+"Content-Type: text/plain; charset=UTF-8"+NL+"Content-Transfer-Encoding: base64"+NL+NL+lig(b64(lignesT.join("\r\n")))+NL
+      +"--"+b2+NL+"Content-Type: text/html; charset=UTF-8"+NL+"Content-Transfer-Encoding: base64"+NL+NL+lig(b64(html))+NL+"--"+b2+"--"+NL
+      +"--"+b1+NL+"Content-Type: text/calendar; charset=UTF-8; method="+methode+"; name=\""+hdr(nomF)+"\""+NL+"Content-Disposition: attachment; filename=\""+hdr(nomF)+"\""+NL+"Content-Transfer-Encoding: base64"+NL+NL+lig(b64(ics))+NL+"--"+b1+"--"+NL;
+    tele(new Blob([eml],{type:"message/rfc822"}),sujet.replace(/[\\/:*?"<>|]/g,"").slice(0,80).trim()+".eml");};
+  const validerDepart=()=>{const f=dForm;let inv=f.invites;const m=String(f.saisie||"").match(/[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+/g);if(m)inv=[...new Set([...inv,...m.map(x=>x.toLowerCase())])];
+    const pl=String(f.plaque||"").trim().toUpperCase();
+    if(!pl){showToast("⚠️ Indique la plaque du véhicule","err");return;}if(!f.date||!/^\d{2}:\d{2}$/.test(f.heure||"")){showToast("⚠️ Indique la date et l'heure du départ","err");return;}
+    if(!inv.length){showToast("⚠️ Ajoute au moins une personne à inviter","err");return;}
+    const ancien=f.id&&DP.find(x=>x.id===f.id);
+    const d={id:f.id||pkId(),plaque:pl,modele:String(f.modele||"").trim(),date:f.date,heure:f.heure,duree:f.duree,convoyeur:String(f.convoyeur||"").trim(),lieu:String(f.lieu||"").trim(),
+      destination:String(f.destination||"").trim(),note:String(f.note||"").trim(),invites:inv,seq:ancien?(ancien.seq||0)+1:0,cree:ancien?ancien.cree:new Date().toISOString(),par:ancien?ancien.par:((session&&session.label)||""),envoye:new Date().toISOString()};
+    maj(n=>{n.departs=[...(n.departs||[]).filter(x=>x.id!==d.id),d];});setDForm(null);log((ancien?"Départ convoyeur modifié ":"Départ convoyeur ")+pl+" le "+pkFr(d.date+"T12:00"));
+    envoyerInvitation(d,"REQUEST");showToast("📅 Invitation prête : ouvre le fichier téléchargé puis clique sur Envoyer");};
+  const annulerDepart=d=>{if(!confirm("Annuler le départ de "+d.plaque+" du "+pkFr(d.date+"T12:00")+" ?\n\nUn mail d'annulation sera préparé pour retirer le rendez-vous des agendas."))return;
+    const a={...d,annule:new Date().toISOString(),seq:(d.seq||0)+1};maj(n=>{n.departs=(n.departs||[]).map(x=>x.id===d.id?a:x);});log("Départ convoyeur annulé "+d.plaque);envoyerInvitation(a,"CANCEL");};
+  const ficheDepart=dForm&&(()=>{const f=dForm;const set=(k,x)=>setDForm(o=>({...o,[k]:x}));
+    return fenetre(f.id?"Modifier le départ "+f.plaque:"Nouveau départ convoyeur",()=>setDForm(null),el("div",{style:{display:"flex",flexDirection:"column",gap:12}},
+      deux(champ("Plaque *",el(React.Fragment,null,inp(f.plaque,x=>{const up=x.toUpperCase();const a=autos.find(y=>plq(y.plaque)===plq(up));setDForm(o=>({...o,plaque:up,modele:a&&!o.modele?a.modele:o.modele}));},"FF-500-PJ",{list:"dp-autos",style:{width:"100%",fontFamily:"ui-monospace,monospace",fontWeight:700}}),
+          el("datalist",{id:"dp-autos"},autos.map(a=>el("option",{key:a.plaque,value:a.plaque},a.modele||""))))),champ("Modèle",inp(f.modele,x=>set("modele",x),"Peugeot 308…"))),
+      el("div",{style:{display:"grid",gridTemplateColumns:"1.3fr 1fr 1fr",gap:10}},champ("Date *",inp(f.date,x=>set("date",x),"",{type:"date"})),champ("Heure *",inp(f.heure,x=>set("heure",x),"",{type:"time"})),
+        champ("Durée",el("select",{className:"inp",value:f.duree,onChange:e=>set("duree",e.target.value),style:{width:"100%"}},[["15","15 min"],["30","30 min"],["60","1 h"],["120","2 h"],["240","Demi-journée"]].map(([v,l])=>el("option",{key:v,value:v},l))))),
+      champ("Convoyeur",inp(f.convoyeur,x=>set("convoyeur",x),"Nom ou société de convoyage")),
+      deux(champ("Lieu de départ",inp(f.lieu,x=>set("lieu",x),"Parking -2, place 214…")),champ("Destination",inp(f.destination,x=>set("destination",x),"Agence, garage, adresse…"))),
+      champ("Personnes à inviter *",el("div",{style:{border:"1px solid var(--border)",borderRadius:8,padding:6,display:"flex",flexWrap:"wrap",gap:6,background:"var(--surface)"}},
+        f.invites.map(m=>el("span",{key:m,style:{display:"inline-flex",alignItems:"center",gap:6,background:"var(--surface2)",border:"1px solid var(--border)",borderRadius:999,padding:"3px 4px 3px 10px",fontSize:12.5}},
+          el("span",null,annuaire[m]?el(React.Fragment,null,el("b",null,annuaire[m])," ",el("span",{style:{color:"var(--text3)"}},m)):m),
+          el("button",{type:"button","aria-label":"Retirer",onClick:()=>setDForm(o=>({...o,invites:o.invites.filter(x=>x!==m)})),style:{border:"none",background:"none",cursor:"pointer",color:"var(--text3)",fontSize:13,padding:"0 4px"}},"✕"))),
+        el("input",{list:"dp-annu",value:f.saisie,placeholder:f.invites.length?"Ajouter…":"Nom ou adresse e-mail",style:{flex:1,minWidth:180,border:"none",outline:"none",background:"transparent",fontSize:13,padding:"4px 6px",color:"var(--text)"},
+          onChange:e=>{const v=e.target.value;const hit=Object.entries(annuaire).find(([m,n])=>v===n+" <"+m+">");if(hit){setDForm(o=>({...o,saisie:"",invites:o.invites.includes(hit[0])?o.invites:[...o.invites,hit[0]]}));}else set("saisie",v);},
+          onKeyDown:e=>{if((e.key==="Enter"||e.key===";"||e.key===",")&&f.saisie){e.preventDefault();if(!ajouterInvite(f.saisie))showToast("⚠️ Adresse e-mail non reconnue","err");}},
+          onBlur:()=>{if(f.saisie)ajouterInvite(f.saisie);}}),
+        el("datalist",{id:"dp-annu"},Object.entries(annuaire).map(([m,n])=>el("option",{key:m,value:n+" <"+m+">"}))))),
+      champ("Note (facultatif)",el("textarea",{className:"inp",value:f.note,onChange:e=>set("note",e.target.value),rows:2,style:{width:"100%",resize:"vertical"}})),
+      el("div",{style:{fontSize:12,color:"var(--text3)",background:"var(--surface2)",borderRadius:8,padding:"9px 12px"}},"Un brouillon s'ouvre dans Outlook avec l'invitation en pièce jointe : il suffit de cliquer sur Envoyer."),
+      el("button",{type:"button",className:"btn btn-primary",onClick:validerDepart},f.id?"Enregistrer et renvoyer l'invitation":"Créer et préparer l'invitation")));})();
+  const departsVue=()=>{const auj=new Date().toISOString().slice(0,10);const actifs=DP.filter(x=>!x.annule);
+    const avenir=actifs.filter(x=>x.date>=auj).sort((a,b)=>(a.date+a.heure)<(b.date+b.heure)?-1:1);const passes=DP.filter(x=>x.annule||x.date<auj).sort((a,b)=>(a.date+a.heure)<(b.date+b.heure)?1:-1);
+    const sem=new Date(Date.now()+7*864e5).toISOString().slice(0,10);
+    const th={textAlign:"left",padding:"9px 14px",fontSize:10.5,fontWeight:700,textTransform:"uppercase",letterSpacing:".4px",color:"var(--text2)"};const td={padding:"10px 14px",verticalAlign:"middle"};const btnS={fontSize:12.5,padding:"6px 12px",fontWeight:700};
+    const liste=dOng==="avenir"?avenir:passes;
+    return el(React.Fragment,null,
+      el("div",{className:"kpi-grid",style:{gridTemplateColumns:"repeat(3,1fr)",marginBottom:14}},kpi("Aujourd'hui",avenir.filter(x=>x.date===auj).length,"départ(s) prévu(s)"),
+        kpi("7 prochains jours",avenir.filter(x=>x.date<=sem).length,""),kpi("À venir",avenir.length,"au total")),
+      el("div",{style:{marginBottom:12}},seg([["avenir","À venir"],["passes","Passés et annulés"]],dOng,setDOng)),
+      !liste.length?el("div",{style:{...carte,padding:26,textAlign:"center",fontSize:13.5,color:"var(--text2)"}},el("div",{style:{fontWeight:700,marginBottom:10}},dOng==="avenir"?"Aucun départ prévu":"Aucun départ passé"),
+        dOng==="avenir"&&el("button",{type:"button",className:"btn btn-primary",onClick:()=>ouvrirDepart()},"+ Nouveau départ")):
+      el("div",{style:{...carte,overflow:"auto"}},el("table",{style:{width:"100%",borderCollapse:"collapse",fontSize:13}},
+        el("thead",null,el("tr",{style:{background:"var(--surface2)"}},["Date","Véhicule","Convoyeur","Trajet","Invités",""].map((h,i)=>el("th",{key:i,style:th},h)))),
+        el("tbody",null,liste.map(d=>el("tr",{key:d.id,style:{borderTop:"1px solid var(--border)",opacity:d.annule?.6:1}},
+          el("td",{style:{...td,whiteSpace:"nowrap"}},el("b",null,new Date(d.date+"T12:00").toLocaleDateString("fr-FR",{weekday:"short",day:"2-digit",month:"2-digit"})),el("div",{style:{fontSize:11.5,color:"var(--text3)"}},d.heure.replace(":","h")+" · "+(Number(d.duree)>=60?Number(d.duree)/60+" h":d.duree+" min"))),
+          el("td",{style:td},el("b",{style:{fontFamily:"ui-monospace,monospace"}},d.plaque),el("div",{style:{fontSize:11.5,color:"var(--text3)"}},d.modele||"")),
+          el("td",{style:td},d.convoyeur||el("span",{style:{color:"var(--text3)"}},"—")),
+          el("td",{style:{...td,fontSize:12.5,color:"var(--text2)"}},[d.lieu,d.destination].filter(Boolean).join(" → ")||"—"),
+          el("td",{style:{...td,fontSize:12.5,color:"var(--text2)"},title:d.invites.join("\n")},d.invites.length===1?(annuaire[d.invites[0]]||d.invites[0]):d.invites.length+" personnes",d.annule?pill("Annulé","#475569","#e2e8f0"):null),
+          el("td",{style:{...td,textAlign:"right",whiteSpace:"nowrap"}},!d.annule&&d.date>=auj&&el(React.Fragment,null,
+            el("button",{type:"button",className:"btn btn-outline",style:btnS,onClick:()=>ouvrirDepart(d)},"Modifier"),
+            el("button",{type:"button",className:"btn btn-outline",style:{...btnS,marginLeft:6},onClick:()=>annulerDepart(d)},"Annuler")))))))));};
   const pretsVue=()=>{const enCours=PR.filter(x=>!x.rendu).sort((a,b)=>a.au<b.au?-1:1);const finis=PR.filter(x=>x.rendu).sort((a,b)=>a.cree<b.cree?1:-1);
     const auj=new Date().toISOString().slice(0,10);const retard=enCours.filter(x=>x.au<auj);const il30=new Date(Date.now()-30*864e5).toISOString().slice(0,10);
     const th={textAlign:"left",padding:"9px 14px",fontSize:10.5,fontWeight:700,textTransform:"uppercase",letterSpacing:".4px",color:"var(--text2)"};const td={padding:"10px 14px",verticalAlign:"middle"};
@@ -4113,6 +4212,7 @@ function VueParking({showToast,addLog,badges,session,mode}){
           el("button",{type:"button",className:"btn btn-outline",onClick:()=>{setOutils(true);setEdit(null);}},"Créer / importer des places"),
           el("button",{type:"button",className:"btn btn-primary",onClick:()=>ouvrir("new")},"+ Nouvelle place"))
         :tab==="prets"?el("button",{type:"button",className:"btn btn-primary",onClick:()=>ouvrirPret()},"+ Nouveau prêt")
+        :tab==="departs"?el("button",{type:"button",className:"btn btn-primary",onClick:()=>ouvrirDepart()},"+ Nouveau départ")
         :el("button",{type:"button",className:"btn btn-primary",onClick:()=>ouvrirV("new")},"+ Nouveau véhicule"))),
     tab==="places"?el(React.Fragment,null,
       !P.length&&blocReprise,
@@ -4124,8 +4224,8 @@ function VueParking({showToast,addLog,badges,session,mode}){
         el("select",{className:"inp",value:niv,onChange:e=>setNiv(e.target.value),style:{width:"auto"}},el("option",{value:""},"Tous les niveaux"),nivs.map(n=>el("option",{key:n,value:n},"Niveau "+n))),
         el("div",{style:{marginLeft:"auto"}},seg([["plan","Plan"],["liste","Liste"]],vue,setVue))),
       vue==="plan"?plan():liste())
-    :pretsVue(),
-    fichePlace,ficheV,blocOutils,fichePret,ficheRetour);
+    :tab==="departs"?departsVue():pretsVue(),
+    fichePlace,ficheV,blocOutils,fichePret,ficheRetour,ficheDepart);
 }
 
 function VueHistoriqueColis({site}={}){
@@ -5712,6 +5812,7 @@ const ICONES_NAV={
   calendrier:'<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/>',
   coherence:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
   prets_vehicules:'<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 19 4M16 7l2 2M14 9l2 2"/>',
+  departs_convoyeur:'<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
   parking:'<path d="M5 17h14M6 17l1.5-5.5A2 2 0 0 1 9.4 10h5.2a2 2 0 0 1 1.9 1.5L18 17"/><rect x="4" y="15" width="16" height="5" rx="1.5"/><circle cx="8" cy="17.5" r=".8"/><circle cx="16" cy="17.5" r=".8"/>',
   notifications:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
   aide:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>',
@@ -5736,7 +5837,7 @@ function Courbe({vals,col,w=104,h=34}){if(!vals||vals.length<2)return null;const
   const pts=vals.map((v,i)=>[i*w/(vals.length-1),h-2-(v-mn)/((mx-mn)||1)*(h-6)]);const d="M"+pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" L");
   return React.createElement("svg",{className:"courbe",width:w,height:h,viewBox:"0 0 "+w+" "+h},React.createElement("path",{d:d+" L"+w+","+h+" L0,"+h+" Z",fill:col,opacity:.12}),React.createElement("path",{d,fill:"none",stroke:col,strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round"}));}
 // ── Menu caché (☰) ──
-const MENU_SECTIONS=[["",["accueil","calendrier"]],["Personnes",["arrivees","collaborateurs","field_support"]],["Accueil physique",["gestion_accueil","gestion_accueil_hex","historique_pret","historique_colis"]],["",["casiers"]],["Fleet",["parking","prets_vehicules"]],["Outils",["impression","rapport","coherence"]]];
+const MENU_SECTIONS=[["",["accueil","calendrier"]],["Personnes",["arrivees","collaborateurs","field_support"]],["Accueil physique",["gestion_accueil","gestion_accueil_hex","historique_pret","historique_colis"]],["",["casiers"]],["Fleet",["parking","prets_vehicules","departs_convoyeur"]],["Outils",["impression","rapport","coherence"]]];
 const MENU_ICONES={"Personnes":"collaborateurs","Accueil physique":"gestion_accueil","Fleet":"parking","Outils":"impression"};
 function personneConnectee(session){
   const ROLES={admin:"Administrateur",user:"Utilisateur",it:"Service IT",badge:"Gestion des badges"};
@@ -7058,13 +7159,14 @@ useEffect(()=>{
     {id:"coherence",label:"Cohérence",icon:"🧩"},
     {id:"parking",label:"Parking",icon:"🚗"},
     {id:"prets_vehicules",label:"Prêts de véhicules",icon:"🔑"},
+    {id:"departs_convoyeur",label:"Départs convoyeur",icon:"🚚"},
   ];
   const archivesCount=badges.filter(b=>b.statut==="Archivé").length;
   const histoCount=histo.length;
   const fssOpenCount=fssData.filter(f=>!f.cloture&&f.statut!=="Terminée"&&!fssPlusTard(f)).length;
   const nbCoh=useMemo(()=>compterIncoherences(badges,fssData,settings&&settings.coh_ignores),[badges,fssData,settings&&settings.coh_ignores]);
   const canAccess=useCallback(viewId=>{
-    if(viewId==="prets_vehicules")return canAccess("parking");
+    if(viewId==="prets_vehicules"||viewId==="departs_convoyeur")return canAccess("parking");
     if(session&&session.role==="fleet")return viewId==="parking"||viewId==="aide";
     if(viewId==="aide"||viewId==="calendrier")return true;
     if(viewId==="parking")return !!(session&&(session.role==="fleet"||!session.espace&&(session.role==="admin"||session.parking)));
@@ -7126,6 +7228,7 @@ useEffect(()=>{
       case "calendrier": return React.createElement(VueCalendrier,{fssData,badges,canAccess,setView});
       case "parking": return React.createElement(VueParking,{key:"places",mode:"places",showToast,addLog,badges,session});
       case "prets_vehicules": return React.createElement(VueParking,{key:"prets",mode:"prets",showToast,addLog,badges,session});
+      case "departs_convoyeur": return React.createElement(VueParking,{key:"departs",mode:"departs",showToast,addLog,badges,session});
       case "coherence": return React.createElement(VueArriveesDeparts,{badges,setBadges,fssData,settings,setSettings:session&&session.role==="admin"?setSettings:null,canAccess,setView,showToast,addLog,coherence:true});
       case "arrivees": return React.createElement(VueArriveesDeparts,{badges,setBadges,fssData,settings,setSettings:session&&session.role==="admin"?setSettings:null,canAccess,setView,showToast,addLog});
       case "gestion_accueil_hex": return React.createElement(VueGestionAccueil,{key:"hex",onglet:"gestion_accueil",setView,canAccess,showToast,addLog,badges,site:"Hexagone"});
@@ -10297,7 +10400,7 @@ function pkAlertesDe(data){const out=[];if(!data)return out;
 function VueParking({showToast,addLog,badges,session,mode}){
   const el=React.createElement;
   const[data,setData]=React.useState(null);const[err,setErr]=React.useState("");
-  const tab=mode==="prets"?"prets":"places";const setTab=()=>{};const[vue,setVue]=React.useState("plan");
+  const tab=mode==="prets"?"prets":mode==="departs"?"departs":"places";const[dForm,setDForm]=React.useState(null);const[dOng,setDOng]=React.useState("avenir");const setTab=()=>{};const[vue,setVue]=React.useState("plan");
   const[q,setQ]=React.useState("");const[niv,setNiv]=React.useState("");const[f,setF]=React.useState("all");
   const[edit,setEdit]=React.useState(null);const[form,setForm]=React.useState(null);
   const[vEdit,setVEdit]=React.useState(null);const[vForm,setVForm]=React.useState(null);
@@ -10724,6 +10827,105 @@ function VueParking({showToast,addLog,badges,session,mode}){
       deux(champ("Rendu le",inp(retour.le,x=>set("le",x),"",{type:"date"})),champ("Km au retour",inp(retour.km,x=>set("km",x.replace(/[^\d]/g,""))))),
       champ("Remarque (état, carburant…)",inp(retour.note,x=>set("note",x))),
       el("button",{type:"button",className:"btn btn-primary",onClick:rendre},"Enregistrer le retour")));})();
+    // ── Départs convoyeur : invitation Outlook (.ics) envoyée aux personnes concernées ──
+  const DP=data.departs||[];
+  const annuaire=(()=>{const m={};(badges||[]).filter(b=>b.statut!=="Archivé"&&/@/.test(b.email||"")).forEach(b=>{m[String(b.email).toLowerCase()]=(String(b.prenom||"").trim()+" "+String(b.nom||"").toUpperCase()).trim();});
+    if(data.fleetEmail)m[String(data.fleetEmail).toLowerCase()]=m[String(data.fleetEmail).toLowerCase()]||"Boîte fleet";return m;})();
+  const mailOk=x=>/^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(x);
+  const ouvrirDepart=d=>{const dem=new Date(Date.now()+864e5).toISOString().slice(0,10);
+    setDForm(d?{...d,invites:[...(d.invites||[])],saisie:""}:{id:"",plaque:"",modele:"",date:dem,heure:"09:00",duree:"30",convoyeur:"",lieu:"",destination:"",note:"",invites:data.fleetEmail?[String(data.fleetEmail).toLowerCase()]:[],saisie:""});};
+  const ajouterInvite=t=>{const m=String(t||"").match(/[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+/g);if(!m)return false;
+    setDForm(f=>({...f,saisie:"",invites:[...new Set([...f.invites,...m.map(x=>x.toLowerCase())])]}));return true;};
+  const icsDepart=(d,methode)=>{
+    const esc=t=>String(t||"").replace(/\\/g,"\\\\").replace(/;/g,"\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");
+    const plier=l=>{const o=[];while(l.length>72){o.push(l.slice(0,72));l=" "+l.slice(72);}o.push(l);return o.join("\r\n");};
+    const loc=(dt,min)=>{const x=new Date(dt+"T00:00:00");const[h,m]=String(min).split(":").map(Number);x.setHours(h,m||0,0,0);return x;};
+    const f=x=>x.getFullYear()+String(x.getMonth()+1).padStart(2,"0")+String(x.getDate()).padStart(2,"0")+"T"+String(x.getHours()).padStart(2,"0")+String(x.getMinutes()).padStart(2,"0")+"00";
+    const deb=loc(d.date,d.heure),fin=new Date(deb.getTime()+Number(d.duree||30)*60000);
+    const orga=String(session&&session.email||data.fleetEmail||"").toLowerCase();
+    const desc=["Départ convoyeur — "+d.plaque+(d.modele?" ("+d.modele+")":""),d.convoyeur?"Convoyeur : "+d.convoyeur:"",d.lieu?"Lieu de départ : "+d.lieu:"",d.destination?"Destination : "+d.destination:"",d.note?"\n"+d.note:""].filter(Boolean).join("\n");
+    const L=["BEGIN:VCALENDAR","PRODID:-//Alliance Automotive Group//Gestion du site//FR","VERSION:2.0","METHOD:"+methode,
+      "BEGIN:VTIMEZONE","TZID:Europe/Paris","BEGIN:STANDARD","DTSTART:19701025T030000","RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU","TZOFFSETFROM:+0200","TZOFFSETTO:+0100","END:STANDARD",
+      "BEGIN:DAYLIGHT","DTSTART:19700329T020000","RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU","TZOFFSETFROM:+0100","TZOFFSETTO:+0200","END:DAYLIGHT","END:VTIMEZONE",
+      "BEGIN:VEVENT","UID:depart-"+d.id+"@gestion-du-site","SEQUENCE:"+(d.seq||0),"DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,""),
+      "DTSTART;TZID=Europe/Paris:"+f(deb),"DTEND;TZID=Europe/Paris:"+f(fin),"SUMMARY:"+esc((methode==="CANCEL"?"ANNULÉ — ":"")+"DÉPART "+d.plaque),
+      "LOCATION:"+esc(d.lieu||""),"DESCRIPTION:"+esc(desc),orga?"ORGANIZER;CN="+esc(annuaire[orga]||(session&&session.label)||orga)+":mailto:"+orga:"",
+      ...d.invites.map(m=>"ATTENDEE;CN="+esc(annuaire[m]||m)+";ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:"+m),
+      "STATUS:"+(methode==="CANCEL"?"CANCELLED":"CONFIRMED"),"TRANSP:OPAQUE",
+      ...(methode==="CANCEL"?[]:["BEGIN:VALARM","TRIGGER:-PT15M","ACTION:DISPLAY","DESCRIPTION:Rappel","END:VALARM"]),"END:VEVENT","END:VCALENDAR"].filter(Boolean);
+    return L.map(plier).join("\r\n")+"\r\n";};
+  const envoyerInvitation=(d,methode)=>{
+    const ics=icsDepart(d,methode);const nomF=(methode==="CANCEL"?"Annulation ":"Départ ")+d.plaque.replace(/[^A-Z0-9-]/gi,"")+".ics";
+    const telephone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||window.innerWidth<760;
+    const tele=(blob,nom)=>{const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);};
+    if(telephone){tele(new Blob([ics],{type:"text/calendar;method="+methode}),nomF);return;}
+    const quand=new Date(d.date+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})+" à "+d.heure.replace(":","h");
+    const sujet=(methode==="CANCEL"?"Annulé : ":"")+"DÉPART "+d.plaque+" — "+quand;
+    const lignesT=[(methode==="CANCEL"?"Le départ convoyeur ci-dessous est annulé.":"Bonjour,\n\nUn départ convoyeur est prévu :"),"","Véhicule : "+d.plaque+(d.modele?" — "+d.modele:""),"Date : "+quand,
+      d.convoyeur?"Convoyeur : "+d.convoyeur:"",d.lieu?"Lieu de départ : "+d.lieu:"",d.destination?"Destination : "+d.destination:"",d.note?"\n"+d.note:"","",
+      methode==="CANCEL"?"Ouvrez la pièce jointe pour retirer le rendez-vous de votre agenda.":"Ouvrez la pièce jointe « "+nomF+" » pour l'ajouter à votre agenda."].filter((x,i,a)=>x!==""||a[i-1]!=="");
+    const html='<html><body>'+mailCadre(mailTexteHtml(lignesT.join("\n")))+'</body></html>';
+    const NL="\r\n",b64=t=>btoa(unescape(encodeURIComponent(t))),hdr=t=>/^[\x20-\x7e]*$/.test(t)?t:"=?UTF-8?B?"+b64(t)+"?=",lig=x=>x.replace(/.{1,76}/g,"$&"+NL);
+    const b1="=_mix_"+Date.now(),b2="=_alt_"+Date.now();
+    const eml="To: "+d.invites.join(", ")+NL+"Subject: "+hdr(sujet)+NL+"X-Unsent: 1"+NL+"MIME-Version: 1.0"+NL+"Content-Type: multipart/mixed; boundary=\""+b1+"\""+NL+NL
+      +"--"+b1+NL+"Content-Type: multipart/alternative; boundary=\""+b2+"\""+NL+NL
+      +"--"+b2+NL+"Content-Type: text/plain; charset=UTF-8"+NL+"Content-Transfer-Encoding: base64"+NL+NL+lig(b64(lignesT.join("\r\n")))+NL
+      +"--"+b2+NL+"Content-Type: text/html; charset=UTF-8"+NL+"Content-Transfer-Encoding: base64"+NL+NL+lig(b64(html))+NL+"--"+b2+"--"+NL
+      +"--"+b1+NL+"Content-Type: text/calendar; charset=UTF-8; method="+methode+"; name=\""+hdr(nomF)+"\""+NL+"Content-Disposition: attachment; filename=\""+hdr(nomF)+"\""+NL+"Content-Transfer-Encoding: base64"+NL+NL+lig(b64(ics))+NL+"--"+b1+"--"+NL;
+    tele(new Blob([eml],{type:"message/rfc822"}),sujet.replace(/[\\/:*?"<>|]/g,"").slice(0,80).trim()+".eml");};
+  const validerDepart=()=>{const f=dForm;let inv=f.invites;const m=String(f.saisie||"").match(/[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+/g);if(m)inv=[...new Set([...inv,...m.map(x=>x.toLowerCase())])];
+    const pl=String(f.plaque||"").trim().toUpperCase();
+    if(!pl){showToast("⚠️ Indique la plaque du véhicule","err");return;}if(!f.date||!/^\d{2}:\d{2}$/.test(f.heure||"")){showToast("⚠️ Indique la date et l'heure du départ","err");return;}
+    if(!inv.length){showToast("⚠️ Ajoute au moins une personne à inviter","err");return;}
+    const ancien=f.id&&DP.find(x=>x.id===f.id);
+    const d={id:f.id||pkId(),plaque:pl,modele:String(f.modele||"").trim(),date:f.date,heure:f.heure,duree:f.duree,convoyeur:String(f.convoyeur||"").trim(),lieu:String(f.lieu||"").trim(),
+      destination:String(f.destination||"").trim(),note:String(f.note||"").trim(),invites:inv,seq:ancien?(ancien.seq||0)+1:0,cree:ancien?ancien.cree:new Date().toISOString(),par:ancien?ancien.par:((session&&session.label)||""),envoye:new Date().toISOString()};
+    maj(n=>{n.departs=[...(n.departs||[]).filter(x=>x.id!==d.id),d];});setDForm(null);log((ancien?"Départ convoyeur modifié ":"Départ convoyeur ")+pl+" le "+pkFr(d.date+"T12:00"));
+    envoyerInvitation(d,"REQUEST");showToast("📅 Invitation prête : ouvre le fichier téléchargé puis clique sur Envoyer");};
+  const annulerDepart=d=>{if(!confirm("Annuler le départ de "+d.plaque+" du "+pkFr(d.date+"T12:00")+" ?\n\nUn mail d'annulation sera préparé pour retirer le rendez-vous des agendas."))return;
+    const a={...d,annule:new Date().toISOString(),seq:(d.seq||0)+1};maj(n=>{n.departs=(n.departs||[]).map(x=>x.id===d.id?a:x);});log("Départ convoyeur annulé "+d.plaque);envoyerInvitation(a,"CANCEL");};
+  const ficheDepart=dForm&&(()=>{const f=dForm;const set=(k,x)=>setDForm(o=>({...o,[k]:x}));
+    return fenetre(f.id?"Modifier le départ "+f.plaque:"Nouveau départ convoyeur",()=>setDForm(null),el("div",{style:{display:"flex",flexDirection:"column",gap:12}},
+      deux(champ("Plaque *",el(React.Fragment,null,inp(f.plaque,x=>{const up=x.toUpperCase();const a=autos.find(y=>plq(y.plaque)===plq(up));setDForm(o=>({...o,plaque:up,modele:a&&!o.modele?a.modele:o.modele}));},"FF-500-PJ",{list:"dp-autos",style:{width:"100%",fontFamily:"ui-monospace,monospace",fontWeight:700}}),
+          el("datalist",{id:"dp-autos"},autos.map(a=>el("option",{key:a.plaque,value:a.plaque},a.modele||""))))),champ("Modèle",inp(f.modele,x=>set("modele",x),"Peugeot 308…"))),
+      el("div",{style:{display:"grid",gridTemplateColumns:"1.3fr 1fr 1fr",gap:10}},champ("Date *",inp(f.date,x=>set("date",x),"",{type:"date"})),champ("Heure *",inp(f.heure,x=>set("heure",x),"",{type:"time"})),
+        champ("Durée",el("select",{className:"inp",value:f.duree,onChange:e=>set("duree",e.target.value),style:{width:"100%"}},[["15","15 min"],["30","30 min"],["60","1 h"],["120","2 h"],["240","Demi-journée"]].map(([v,l])=>el("option",{key:v,value:v},l))))),
+      champ("Convoyeur",inp(f.convoyeur,x=>set("convoyeur",x),"Nom ou société de convoyage")),
+      deux(champ("Lieu de départ",inp(f.lieu,x=>set("lieu",x),"Parking -2, place 214…")),champ("Destination",inp(f.destination,x=>set("destination",x),"Agence, garage, adresse…"))),
+      champ("Personnes à inviter *",el("div",{style:{border:"1px solid var(--border)",borderRadius:8,padding:6,display:"flex",flexWrap:"wrap",gap:6,background:"var(--surface)"}},
+        f.invites.map(m=>el("span",{key:m,style:{display:"inline-flex",alignItems:"center",gap:6,background:"var(--surface2)",border:"1px solid var(--border)",borderRadius:999,padding:"3px 4px 3px 10px",fontSize:12.5}},
+          el("span",null,annuaire[m]?el(React.Fragment,null,el("b",null,annuaire[m])," ",el("span",{style:{color:"var(--text3)"}},m)):m),
+          el("button",{type:"button","aria-label":"Retirer",onClick:()=>setDForm(o=>({...o,invites:o.invites.filter(x=>x!==m)})),style:{border:"none",background:"none",cursor:"pointer",color:"var(--text3)",fontSize:13,padding:"0 4px"}},"✕"))),
+        el("input",{list:"dp-annu",value:f.saisie,placeholder:f.invites.length?"Ajouter…":"Nom ou adresse e-mail",style:{flex:1,minWidth:180,border:"none",outline:"none",background:"transparent",fontSize:13,padding:"4px 6px",color:"var(--text)"},
+          onChange:e=>{const v=e.target.value;const hit=Object.entries(annuaire).find(([m,n])=>v===n+" <"+m+">");if(hit){setDForm(o=>({...o,saisie:"",invites:o.invites.includes(hit[0])?o.invites:[...o.invites,hit[0]]}));}else set("saisie",v);},
+          onKeyDown:e=>{if((e.key==="Enter"||e.key===";"||e.key===",")&&f.saisie){e.preventDefault();if(!ajouterInvite(f.saisie))showToast("⚠️ Adresse e-mail non reconnue","err");}},
+          onBlur:()=>{if(f.saisie)ajouterInvite(f.saisie);}}),
+        el("datalist",{id:"dp-annu"},Object.entries(annuaire).map(([m,n])=>el("option",{key:m,value:n+" <"+m+">"}))))),
+      champ("Note (facultatif)",el("textarea",{className:"inp",value:f.note,onChange:e=>set("note",e.target.value),rows:2,style:{width:"100%",resize:"vertical"}})),
+      el("div",{style:{fontSize:12,color:"var(--text3)",background:"var(--surface2)",borderRadius:8,padding:"9px 12px"}},"Un brouillon s'ouvre dans Outlook avec l'invitation en pièce jointe : il suffit de cliquer sur Envoyer."),
+      el("button",{type:"button",className:"btn btn-primary",onClick:validerDepart},f.id?"Enregistrer et renvoyer l'invitation":"Créer et préparer l'invitation")));})();
+  const departsVue=()=>{const auj=new Date().toISOString().slice(0,10);const actifs=DP.filter(x=>!x.annule);
+    const avenir=actifs.filter(x=>x.date>=auj).sort((a,b)=>(a.date+a.heure)<(b.date+b.heure)?-1:1);const passes=DP.filter(x=>x.annule||x.date<auj).sort((a,b)=>(a.date+a.heure)<(b.date+b.heure)?1:-1);
+    const sem=new Date(Date.now()+7*864e5).toISOString().slice(0,10);
+    const th={textAlign:"left",padding:"9px 14px",fontSize:10.5,fontWeight:700,textTransform:"uppercase",letterSpacing:".4px",color:"var(--text2)"};const td={padding:"10px 14px",verticalAlign:"middle"};const btnS={fontSize:12.5,padding:"6px 12px",fontWeight:700};
+    const liste=dOng==="avenir"?avenir:passes;
+    return el(React.Fragment,null,
+      el("div",{className:"kpi-grid",style:{gridTemplateColumns:"repeat(3,1fr)",marginBottom:14}},kpi("Aujourd'hui",avenir.filter(x=>x.date===auj).length,"départ(s) prévu(s)"),
+        kpi("7 prochains jours",avenir.filter(x=>x.date<=sem).length,""),kpi("À venir",avenir.length,"au total")),
+      el("div",{style:{marginBottom:12}},seg([["avenir","À venir"],["passes","Passés et annulés"]],dOng,setDOng)),
+      !liste.length?el("div",{style:{...carte,padding:26,textAlign:"center",fontSize:13.5,color:"var(--text2)"}},el("div",{style:{fontWeight:700,marginBottom:10}},dOng==="avenir"?"Aucun départ prévu":"Aucun départ passé"),
+        dOng==="avenir"&&el("button",{type:"button",className:"btn btn-primary",onClick:()=>ouvrirDepart()},"+ Nouveau départ")):
+      el("div",{style:{...carte,overflow:"auto"}},el("table",{style:{width:"100%",borderCollapse:"collapse",fontSize:13}},
+        el("thead",null,el("tr",{style:{background:"var(--surface2)"}},["Date","Véhicule","Convoyeur","Trajet","Invités",""].map((h,i)=>el("th",{key:i,style:th},h)))),
+        el("tbody",null,liste.map(d=>el("tr",{key:d.id,style:{borderTop:"1px solid var(--border)",opacity:d.annule?.6:1}},
+          el("td",{style:{...td,whiteSpace:"nowrap"}},el("b",null,new Date(d.date+"T12:00").toLocaleDateString("fr-FR",{weekday:"short",day:"2-digit",month:"2-digit"})),el("div",{style:{fontSize:11.5,color:"var(--text3)"}},d.heure.replace(":","h")+" · "+(Number(d.duree)>=60?Number(d.duree)/60+" h":d.duree+" min"))),
+          el("td",{style:td},el("b",{style:{fontFamily:"ui-monospace,monospace"}},d.plaque),el("div",{style:{fontSize:11.5,color:"var(--text3)"}},d.modele||"")),
+          el("td",{style:td},d.convoyeur||el("span",{style:{color:"var(--text3)"}},"—")),
+          el("td",{style:{...td,fontSize:12.5,color:"var(--text2)"}},[d.lieu,d.destination].filter(Boolean).join(" → ")||"—"),
+          el("td",{style:{...td,fontSize:12.5,color:"var(--text2)"},title:d.invites.join("\n")},d.invites.length===1?(annuaire[d.invites[0]]||d.invites[0]):d.invites.length+" personnes",d.annule?pill("Annulé","#475569","#e2e8f0"):null),
+          el("td",{style:{...td,textAlign:"right",whiteSpace:"nowrap"}},!d.annule&&d.date>=auj&&el(React.Fragment,null,
+            el("button",{type:"button",className:"btn btn-outline",style:btnS,onClick:()=>ouvrirDepart(d)},"Modifier"),
+            el("button",{type:"button",className:"btn btn-outline",style:{...btnS,marginLeft:6},onClick:()=>annulerDepart(d)},"Annuler")))))))));};
   const pretsVue=()=>{const enCours=PR.filter(x=>!x.rendu).sort((a,b)=>a.au<b.au?-1:1);const finis=PR.filter(x=>x.rendu).sort((a,b)=>a.cree<b.cree?1:-1);
     const auj=new Date().toISOString().slice(0,10);const retard=enCours.filter(x=>x.au<auj);const il30=new Date(Date.now()-30*864e5).toISOString().slice(0,10);
     const th={textAlign:"left",padding:"9px 14px",fontSize:10.5,fontWeight:700,textTransform:"uppercase",letterSpacing:".4px",color:"var(--text2)"};const td={padding:"10px 14px",verticalAlign:"middle"};
@@ -10787,6 +10989,7 @@ function VueParking({showToast,addLog,badges,session,mode}){
           el("button",{type:"button",className:"btn btn-outline",onClick:()=>{setOutils(true);setEdit(null);}},"Créer / importer des places"),
           el("button",{type:"button",className:"btn btn-primary",onClick:()=>ouvrir("new")},"+ Nouvelle place"))
         :tab==="prets"?el("button",{type:"button",className:"btn btn-primary",onClick:()=>ouvrirPret()},"+ Nouveau prêt")
+        :tab==="departs"?el("button",{type:"button",className:"btn btn-primary",onClick:()=>ouvrirDepart()},"+ Nouveau départ")
         :el("button",{type:"button",className:"btn btn-primary",onClick:()=>ouvrirV("new")},"+ Nouveau véhicule"))),
     tab==="places"?el(React.Fragment,null,
       !P.length&&blocReprise,
@@ -10798,8 +11001,8 @@ function VueParking({showToast,addLog,badges,session,mode}){
         el("select",{className:"inp",value:niv,onChange:e=>setNiv(e.target.value),style:{width:"auto"}},el("option",{value:""},"Tous les niveaux"),nivs.map(n=>el("option",{key:n,value:n},"Niveau "+n))),
         el("div",{style:{marginLeft:"auto"}},seg([["plan","Plan"],["liste","Liste"]],vue,setVue))),
       vue==="plan"?plan():liste())
-    :pretsVue(),
-    fichePlace,ficheV,blocOutils,fichePret,ficheRetour);
+    :tab==="departs"?departsVue():pretsVue(),
+    fichePlace,ficheV,blocOutils,fichePret,ficheRetour,ficheDepart);
 }
 
 function VueHistoriqueColis({site}={}){
@@ -12427,6 +12630,7 @@ const ICONES_NAV={
   calendrier:'<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/>',
   coherence:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
   prets_vehicules:'<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 19 4M16 7l2 2M14 9l2 2"/>',
+  departs_convoyeur:'<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
   parking:'<path d="M5 17h14M6 17l1.5-5.5A2 2 0 0 1 9.4 10h5.2a2 2 0 0 1 1.9 1.5L18 17"/><rect x="4" y="15" width="16" height="5" rx="1.5"/><circle cx="8" cy="17.5" r=".8"/><circle cx="16" cy="17.5" r=".8"/>',
   notifications:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
   aide:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>',
@@ -12451,7 +12655,7 @@ function Courbe({vals,col,w=104,h=34}){if(!vals||vals.length<2)return null;const
   const pts=vals.map((v,i)=>[i*w/(vals.length-1),h-2-(v-mn)/((mx-mn)||1)*(h-6)]);const d="M"+pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" L");
   return React.createElement("svg",{className:"courbe",width:w,height:h,viewBox:"0 0 "+w+" "+h},React.createElement("path",{d:d+" L"+w+","+h+" L0,"+h+" Z",fill:col,opacity:.12}),React.createElement("path",{d,fill:"none",stroke:col,strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round"}));}
 // ── Menu caché (☰) ──
-const MENU_SECTIONS=[["",["accueil","calendrier"]],["Personnes",["arrivees","collaborateurs","field_support"]],["Accueil physique",["gestion_accueil","gestion_accueil_hex","historique_pret","historique_colis"]],["",["casiers"]],["Fleet",["parking","prets_vehicules"]],["Outils",["impression","rapport","coherence"]]];
+const MENU_SECTIONS=[["",["accueil","calendrier"]],["Personnes",["arrivees","collaborateurs","field_support"]],["Accueil physique",["gestion_accueil","gestion_accueil_hex","historique_pret","historique_colis"]],["",["casiers"]],["Fleet",["parking","prets_vehicules","departs_convoyeur"]],["Outils",["impression","rapport","coherence"]]];
 const MENU_ICONES={"Personnes":"collaborateurs","Accueil physique":"gestion_accueil","Fleet":"parking","Outils":"impression"};
 function MenuLateral({visibleNav,navActif,setView,onClose,session,notifs,ouvrirReglages,peutReglages,logout,comptes,mvt}){
   const cpt=id=>(comptes&&comptes[id])||0;
@@ -13815,13 +14019,14 @@ useEffect(()=>{
     {id:"coherence",label:"Cohérence",icon:"🧩"},
     {id:"parking",label:"Parking",icon:"🚗"},
     {id:"prets_vehicules",label:"Prêts de véhicules",icon:"🔑"},
+    {id:"departs_convoyeur",label:"Départs convoyeur",icon:"🚚"},
   ];
   const archivesCount=badges.filter(b=>b.statut==="Archivé").length;
   const histoCount=histo.length;
   const fssOpenCount=fssData.filter(f=>!f.cloture&&f.statut!=="Terminée"&&!fssPlusTard(f)).length;
   const nbCoh=useMemo(()=>compterIncoherences(badges,fssData,settings&&settings.coh_ignores),[badges,fssData,settings&&settings.coh_ignores]);
   const canAccess=useCallback(viewId=>{
-    if(viewId==="prets_vehicules")return canAccess("parking");
+    if(viewId==="prets_vehicules"||viewId==="departs_convoyeur")return canAccess("parking");
     if(session&&session.role==="fleet")return viewId==="parking"||viewId==="aide";
     if(viewId==="aide"||viewId==="calendrier")return true;
     if(viewId==="parking")return !!(session&&(session.role==="fleet"||!session.espace&&(session.role==="admin"||session.parking)));
@@ -13884,6 +14089,7 @@ useEffect(()=>{
       case "calendrier": return React.createElement(VueCalendrier,{fssData,badges,canAccess,setView});
       case "parking": return React.createElement(VueParking,{key:"places",mode:"places",showToast,addLog,badges,session});
       case "prets_vehicules": return React.createElement(VueParking,{key:"prets",mode:"prets",showToast,addLog,badges,session});
+      case "departs_convoyeur": return React.createElement(VueParking,{key:"departs",mode:"departs",showToast,addLog,badges,session});
       case "coherence": return React.createElement(VueArriveesDeparts,{badges,setBadges,fssData,settings,setSettings:session&&session.role==="admin"?setSettings:null,canAccess,setView,showToast,addLog,coherence:true});
       case "arrivees": return React.createElement(VueArriveesDeparts,{badges,setBadges,fssData,settings,setSettings:session&&session.role==="admin"?setSettings:null,canAccess,setView,showToast,addLog});
       case "gestion_accueil_hex": return React.createElement(VueGestionAccueil,{key:"hex",onglet:"gestion_accueil",setView,canAccess,showToast,addLog,badges,site:"Hexagone"});
@@ -14065,7 +14271,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v135';var affiche=false,dernier=0;
+    var VERSION_PAGE='v136';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
