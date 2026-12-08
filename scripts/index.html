@@ -81,6 +81,9 @@ create policy "recommandes_photos" on public.lp24_recommandes_photos for all to 
   using ((select public.lp24_acces_recommandes())) with check ((select public.lp24_acces_recommandes()));
 grant select, insert, update, delete on public.lp24_recommandes_photos to authenticated;
 
+-- Prévient l'API que de nouvelles tables existent
+notify pgrst, 'reload schema';
+
 -- Vérification : doit afficher « Installé »
 select 'Installé' as resultat, count(*) as recommandes from public.lp24_recommandes;
 </pre></section><section class="sc" id="s8"><div class="hd"><div><h2>18 · Mail fleet (prêts de véhicules)</h2><p>Permet d'envoyer le récapitulatif de l'attestation de prêt à la boîte mail fleet quand la case est cochée. Le mail ne part qu'à l'adresse fleet enregistrée. Ne touche à aucune donnée.</p><small>18-mail-fleet.sql · 70 lignes</small></div><button class="cp" data-i="8">Copier le script</button></div><pre id="c8">-- ════════════════════════════════════════════════════════════════════

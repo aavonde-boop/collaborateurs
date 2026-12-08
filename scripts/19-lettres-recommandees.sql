@@ -65,5 +65,8 @@ create policy "recommandes_photos" on public.lp24_recommandes_photos for all to 
   using ((select public.lp24_acces_recommandes())) with check ((select public.lp24_acces_recommandes()));
 grant select, insert, update, delete on public.lp24_recommandes_photos to authenticated;
 
+-- Prévient l'API que de nouvelles tables existent
+notify pgrst, 'reload schema';
+
 -- Vérification : doit afficher « Installé »
 select 'Installé' as resultat, count(*) as recommandes from public.lp24_recommandes;
