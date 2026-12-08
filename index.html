@@ -4249,7 +4249,8 @@ function VueRecommandes({showToast,addLog,badges,session}){
   const[form,setForm]=React.useState(null);const[ar,setAr]=React.useState(null);
   const auj=new Date().toISOString().slice(0,10);
   const charger=async()=>{if(!sb){setListe([]);return;}try{const r=await sb.from("lp24_recommandes").select("*").order("envoye_le",{ascending:false}).limit(2000);
-    if(r.error){setErr(/does not exist|relation|schema cache|42P01/i.test(r.error.message||"")?"absent":(r.error.message||"Erreur"));setListe([]);return;}
+    if(r.error){console.error("Recommandés",r.error);const m=(r.error.code?r.error.code+" · ":"")+(r.error.message||"Erreur")+(r.error.hint?" — "+r.error.hint:"");
+      setErr(r.error.code==="42P01"||r.error.code==="PGRST205"||/lp24_recommandes.*(does not exist|schema cache)|(does not exist|schema cache).*lp24_recommandes/i.test(r.error.message||"")?"absent:"+m:m);setListe([]);return;}
     setListe((r.data||[]).filter(x=>String(x.site||"Levallois")===SITE));
     const p=await sb.from("lp24_recommandes_photos").select("rec_id,type");const m={};(p.data||[]).forEach(x=>{m[x.rec_id]=m[x.rec_id]||{};m[x.rec_id][x.type]=true;});setPhotos(m);}catch(e){setErr(e.message);setListe([]);}};
   const enregPhoto=async(recId,type,data)=>{if(!data)return;const r=await sb.from("lp24_recommandes_photos").upsert({id:recId+"-"+type,rec_id:recId,type,data,le:new Date().toISOString()});if(r.error)throw r.error;};
@@ -4332,8 +4333,9 @@ function VueRecommandes({showToast,addLog,badges,session}){
       el("button",{type:"button",className:"btn btn-outline",onClick:()=>changerStatut(ar.x,"retourne",ar.date,ar.photo)},"Retourné / non réclamé"),
       el("button",{type:"button",className:"btn btn-outline",onClick:()=>changerStatut(ar.x,"perdu",ar.date,ar.photo)},"Perdu"),
       ar.x.statut!=="envoye"&&el("button",{type:"button",className:"btn btn-outline",onClick:()=>changerStatut(ar.x,"envoye")},"Remettre en cours"))));
-  if(err==="absent")return el("div",{style:{...carte,padding:26,maxWidth:640}},el("div",{style:{fontWeight:800,fontSize:15,marginBottom:6,color:"var(--text)"}},"Lettres recommandées : une installation à faire"),
+  if(/^absent/.test(err))return el("div",{style:{...carte,padding:26,maxWidth:640}},el("div",{style:{fontWeight:800,fontSize:15,marginBottom:6,color:"var(--text)"}},"Lettres recommandées : une installation à faire"),
     el("div",{style:{fontSize:13,color:"var(--text2)",lineHeight:1.6}},"Lance une fois le script « 19 · Lettres recommandées » dans Supabase → SQL Editor, puis actualise la page."),
+    el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:8,fontFamily:"ui-monospace,monospace"}},"Réponse de Supabase : "+err.replace(/^absent:/,"")),
     el("a",{href:"https://aavonde-boop.github.io/collaborateurs/scripts/",target:"_blank",rel:"noopener",className:"btn btn-primary",style:{display:"inline-block",marginTop:14,textDecoration:"none"}},"Ouvrir la page des scripts"));
   const seg=[["cours","En cours",enCours.length],["relance","À relancer",relance.length],["distribue","AR reçus",L.filter(x=>x.statut==="distribue").length],["retourne","Retournés",L.filter(x=>x.statut==="retourne"||x.statut==="perdu").length],["tous","Tous",L.length]];
   return el("div",null,
@@ -4351,7 +4353,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
       el("input",{className:"inp",value:q,onChange:e=>setQ(e.target.value),placeholder:"🔍 N°, destinataire, objet…",style:{maxWidth:280}})),
     el("div",{style:{...carte,overflow:"auto"}},
       !liste?el("div",{style:{padding:24,fontSize:13,color:"var(--text3)"}},"Chargement…"):
-      err?el("div",{style:{padding:24,fontSize:13,color:"var(--text3)"}},"Erreur : "+err):
+      err?el("div",{style:{padding:24,fontSize:13,color:"var(--text2)"}},el("b",null,"Supabase refuse la lecture des recommandés."),el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:6,fontFamily:"ui-monospace,monospace"}},err)):
       !vis.length?el("div",{style:{padding:28,textAlign:"center",fontSize:13.5,color:"var(--text2)"}},L.length?"Aucun recommandé dans cette liste.":"Aucun recommandé enregistré pour l'instant."):
       el("table",{style:{width:"100%",borderCollapse:"collapse",fontSize:13}},
         el("thead",null,el("tr",{style:{background:"var(--surface2)"}},["Envoyé le","N° recommandé","Destinataire","Objet","Demandé par","Statut",""].map((h,i)=>el("th",{key:i,style:th},h)))),
@@ -11172,7 +11174,8 @@ function VueRecommandes({showToast,addLog,badges,session}){
   const[form,setForm]=React.useState(null);const[ar,setAr]=React.useState(null);
   const auj=new Date().toISOString().slice(0,10);
   const charger=async()=>{if(!sb){setListe([]);return;}try{const r=await sb.from("lp24_recommandes").select("*").order("envoye_le",{ascending:false}).limit(2000);
-    if(r.error){setErr(/does not exist|relation|schema cache|42P01/i.test(r.error.message||"")?"absent":(r.error.message||"Erreur"));setListe([]);return;}
+    if(r.error){console.error("Recommandés",r.error);const m=(r.error.code?r.error.code+" · ":"")+(r.error.message||"Erreur")+(r.error.hint?" — "+r.error.hint:"");
+      setErr(r.error.code==="42P01"||r.error.code==="PGRST205"||/lp24_recommandes.*(does not exist|schema cache)|(does not exist|schema cache).*lp24_recommandes/i.test(r.error.message||"")?"absent:"+m:m);setListe([]);return;}
     setListe((r.data||[]).filter(x=>String(x.site||"Levallois")===SITE));
     const p=await sb.from("lp24_recommandes_photos").select("rec_id,type");const m={};(p.data||[]).forEach(x=>{m[x.rec_id]=m[x.rec_id]||{};m[x.rec_id][x.type]=true;});setPhotos(m);}catch(e){setErr(e.message);setListe([]);}};
   const enregPhoto=async(recId,type,data)=>{if(!data)return;const r=await sb.from("lp24_recommandes_photos").upsert({id:recId+"-"+type,rec_id:recId,type,data,le:new Date().toISOString()});if(r.error)throw r.error;};
@@ -11255,8 +11258,9 @@ function VueRecommandes({showToast,addLog,badges,session}){
       el("button",{type:"button",className:"btn btn-outline",onClick:()=>changerStatut(ar.x,"retourne",ar.date,ar.photo)},"Retourné / non réclamé"),
       el("button",{type:"button",className:"btn btn-outline",onClick:()=>changerStatut(ar.x,"perdu",ar.date,ar.photo)},"Perdu"),
       ar.x.statut!=="envoye"&&el("button",{type:"button",className:"btn btn-outline",onClick:()=>changerStatut(ar.x,"envoye")},"Remettre en cours"))));
-  if(err==="absent")return el("div",{style:{...carte,padding:26,maxWidth:640}},el("div",{style:{fontWeight:800,fontSize:15,marginBottom:6,color:"var(--text)"}},"Lettres recommandées : une installation à faire"),
+  if(/^absent/.test(err))return el("div",{style:{...carte,padding:26,maxWidth:640}},el("div",{style:{fontWeight:800,fontSize:15,marginBottom:6,color:"var(--text)"}},"Lettres recommandées : une installation à faire"),
     el("div",{style:{fontSize:13,color:"var(--text2)",lineHeight:1.6}},"Lance une fois le script « 19 · Lettres recommandées » dans Supabase → SQL Editor, puis actualise la page."),
+    el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:8,fontFamily:"ui-monospace,monospace"}},"Réponse de Supabase : "+err.replace(/^absent:/,"")),
     el("a",{href:"https://aavonde-boop.github.io/collaborateurs/scripts/",target:"_blank",rel:"noopener",className:"btn btn-primary",style:{display:"inline-block",marginTop:14,textDecoration:"none"}},"Ouvrir la page des scripts"));
   const seg=[["cours","En cours",enCours.length],["relance","À relancer",relance.length],["distribue","AR reçus",L.filter(x=>x.statut==="distribue").length],["retourne","Retournés",L.filter(x=>x.statut==="retourne"||x.statut==="perdu").length],["tous","Tous",L.length]];
   return el("div",null,
@@ -11274,7 +11278,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
       el("input",{className:"inp",value:q,onChange:e=>setQ(e.target.value),placeholder:"🔍 N°, destinataire, objet…",style:{maxWidth:280}})),
     el("div",{style:{...carte,overflow:"auto"}},
       !liste?el("div",{style:{padding:24,fontSize:13,color:"var(--text3)"}},"Chargement…"):
-      err?el("div",{style:{padding:24,fontSize:13,color:"var(--text3)"}},"Erreur : "+err):
+      err?el("div",{style:{padding:24,fontSize:13,color:"var(--text2)"}},el("b",null,"Supabase refuse la lecture des recommandés."),el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:6,fontFamily:"ui-monospace,monospace"}},err)):
       !vis.length?el("div",{style:{padding:28,textAlign:"center",fontSize:13.5,color:"var(--text2)"}},L.length?"Aucun recommandé dans cette liste.":"Aucun recommandé enregistré pour l'instant."):
       el("table",{style:{width:"100%",borderCollapse:"collapse",fontSize:13}},
         el("thead",null,el("tr",{style:{background:"var(--surface2)"}},["Envoyé le","N° recommandé","Destinataire","Objet","Demandé par","Statut",""].map((h,i)=>el("th",{key:i,style:th},h)))),
@@ -14565,7 +14569,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v137';var affiche=false,dernier=0;
+    var VERSION_PAGE='v138';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';

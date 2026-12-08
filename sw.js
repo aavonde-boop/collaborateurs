@@ -4,7 +4,7 @@
    - Bibliothèques (React, Supabase, XLSX, polices…) : servies depuis le cache
      pour un lancement rapide, mises à jour en arrière-plan.
    - Les données (Supabase, EmailJS) ne sont jamais mises en cache. */
-const VERSION = 'v137';
+const VERSION = 'v138';
 const PAGE_CACHE = 'collab-page-' + VERSION;
 const LIB_CACHE = 'collab-libs-' + VERSION;
 const CORE = ['./', './index.html'];
