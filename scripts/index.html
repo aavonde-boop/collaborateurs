@@ -14,7 +14,76 @@ pre{margin:0;background:var(--code);color:var(--codetx);padding:16px;overflow:au
 .how{margin-top:16px;color:var(--t2);font-size:13.5px}
 </style></head><body><div class="w"><h1>Scripts sécurité — Gestion Collaborateurs</h1>
 <p class="intro">Supabase → SQL Editor : « Copier le script », coller, puis « Run ». Ordre conseillé : 0, puis le script voulu, puis 0 pour vérifier.</p>
-<div class="tabs"><button class="tab on" data-i="8">18 · Mail fleet (prêts de véhicules)</button><button class="tab" data-i="7">17 · Parking & véhicules</button><button class="tab" data-i="6">16 · Mails des badges de prêt</button><button class="tab" data-i="5">15 · Journal des connexions</button><button class="tab" data-i="4">14 · Accueil Hexagone</button><button class="tab" data-i="3">13 · Nouveau collaborateur sans mail</button><button class="tab" data-i="0">10 · Mentions légales et confidentialité</button><button class="tab" data-i="1">11 · Pièces jointes du mail de bienvenue</button><button class="tab" data-i="2">12 · Gras dans les mails</button></div><section class="sc on" id="s8"><div class="hd"><div><h2>18 · Mail fleet (prêts de véhicules)</h2><p>Permet d'envoyer le récapitulatif de l'attestation de prêt à la boîte mail fleet quand la case est cochée. Le mail ne part qu'à l'adresse fleet enregistrée. Ne touche à aucune donnée.</p><small>18-mail-fleet.sql · 70 lignes</small></div><button class="cp" data-i="8">Copier le script</button></div><pre id="c8">-- ════════════════════════════════════════════════════════════════════
+<div class="tabs"><button class="tab on" data-i="9">19 · Lettres recommandées</button><button class="tab" data-i="8">18 · Mail fleet (prêts de véhicules)</button><button class="tab" data-i="7">17 · Parking & véhicules</button><button class="tab" data-i="6">16 · Mails des badges de prêt</button><button class="tab" data-i="5">15 · Journal des connexions</button><button class="tab" data-i="4">14 · Accueil Hexagone</button><button class="tab" data-i="3">13 · Nouveau collaborateur sans mail</button><button class="tab" data-i="0">10 · Mentions légales et confidentialité</button><button class="tab" data-i="1">11 · Pièces jointes du mail de bienvenue</button><button class="tab" data-i="2">12 · Gras dans les mails</button></div><section class="sc on" id="s9"><div class="hd"><div><h2>19 · Lettres recommandées</h2><p>Crée le suivi des lettres recommandées envoyées par l'accueil de Levallois, avec leurs photos (preuve de dépôt, accusé de réception). Ne touche à aucune autre donnée.</p><small>19-lettres-recommandees.sql · 69 lignes</small></div><button class="cp" data-i="9">Copier le script</button></div><pre id="c9">-- ════════════════════════════════════════════════════════════════════
+--  19 · Lettres recommandées
+--  • crée la table de suivi des lettres recommandées envoyées par l'accueil de Levallois,
+--    et celle de leurs photos (preuve de dépôt, accusé de réception) ;
+--  • accès réservé aux comptes de l'application (Réglages → Comptes).
+--  À lancer une fois dans Supabase → SQL Editor. Ne touche à aucune autre donnée.
+-- ════════════════════════════════════════════════════════════════════
+
+create table if not exists public.lp24_recommandes (
+  id           text primary key,
+  site         text not null default 'Levallois',
+  numero       text not null,
+  envoye_le    date not null default current_date,
+  type         text not null default 'R1',
+  avec_ar      boolean not null default true,
+  destinataire text not null default '',
+  adresse      text not null default '',
+  objet        text not null default '',
+  demandeur    text not null default '',
+  service      text not null default '',
+  note         text not null default '',
+  statut       text not null default 'envoye',
+  distribue_le date,
+  cree_par     text not null default '',
+  cree_le      timestamptz not null default now(),
+  maj          timestamptz not null default now()
+);
+create index if not exists lp24_recommandes_envoye on public.lp24_recommandes (envoye_le desc);
+
+-- Qui a le droit : tout compte enregistré dans Réglages → Comptes
+create or replace function public.lp24_acces_recommandes() returns boolean
+language plpgsql stable security definer set search_path = public as $f$
+declare em text;
+begin
+  if coalesce(current_setting('request.jwt.claims', true), '') = '' then return true; end if;  -- SQL Editor
+  em := public.lp24_email_appelant();
+  return exists (
+    select 1 from public.lp24_settings s,
+           jsonb_array_elements(coalesce(public.lp24_json(s.data)-&gt;'users', '[]'::jsonb)) e
+     where s.id = 1 and lower(trim(e-&gt;&gt;'email')) = em
+       and coalesce(e-&gt;&gt;'role','user') &lt;&gt; 'fleet'
+       and coalesce(nullif(e-&gt;&gt;'site',''),'Levallois') &lt;&gt; 'Hexagone');
+end $f$;
+
+alter table public.lp24_recommandes enable row level security;
+revoke all on public.lp24_recommandes from anon;
+drop policy if exists "recommandes" on public.lp24_recommandes;
+create policy "recommandes" on public.lp24_recommandes for all to authenticated
+  using ((select public.lp24_acces_recommandes())) with check ((select public.lp24_acces_recommandes()));
+grant select, insert, update, delete on public.lp24_recommandes to authenticated;
+
+-- Photos (preuve de dépôt, accusé de réception), à part pour garder la liste légère
+create table if not exists public.lp24_recommandes_photos (
+  id      text primary key,
+  rec_id  text not null references public.lp24_recommandes(id) on delete cascade,
+  type    text not null,
+  data    text not null,
+  le      timestamptz not null default now()
+);
+create index if not exists lp24_recommandes_photos_rec on public.lp24_recommandes_photos (rec_id);
+alter table public.lp24_recommandes_photos enable row level security;
+revoke all on public.lp24_recommandes_photos from anon;
+drop policy if exists "recommandes_photos" on public.lp24_recommandes_photos;
+create policy "recommandes_photos" on public.lp24_recommandes_photos for all to authenticated
+  using ((select public.lp24_acces_recommandes())) with check ((select public.lp24_acces_recommandes()));
+grant select, insert, update, delete on public.lp24_recommandes_photos to authenticated;
+
+-- Vérification : doit afficher « Installé »
+select 'Installé' as resultat, count(*) as recommandes from public.lp24_recommandes;
+</pre></section><section class="sc" id="s8"><div class="hd"><div><h2>18 · Mail fleet (prêts de véhicules)</h2><p>Permet d'envoyer le récapitulatif de l'attestation de prêt à la boîte mail fleet quand la case est cochée. Le mail ne part qu'à l'adresse fleet enregistrée. Ne touche à aucune donnée.</p><small>18-mail-fleet.sql · 70 lignes</small></div><button class="cp" data-i="8">Copier le script</button></div><pre id="c8">-- ════════════════════════════════════════════════════════════════════
 --  18 · Prêts de véhicules : mail à la boîte fleet
 --  Quand la case « Envoyer à la boîte mail fleet » est cochée sur un prêt,
 --  l'appli demande à la base d'envoyer le récapitulatif de l'attestation
