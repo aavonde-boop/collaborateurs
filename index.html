@@ -150,7 +150,7 @@
   .hero-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
   .j1-btn,.export-btn{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;}
   .theme-toggle{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:5px 10px;cursor:pointer;font-size:12px;color:#fff;font-weight:600;}
-  .search-tabs{display:flex;gap:6px;margin-top:14px;align-items:center;}.acces-rapides{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}.acces-rapide{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit}.acces-rapide:hover{border-color:#1E3A8A;color:#1E3A8A}
+  .search-tabs{display:flex;gap:6px;margin-top:14px;align-items:center;}.rec-actions .btn{padding:7px 11px;font-size:12.5px;white-space:nowrap}.acces-rapides{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}.acces-rapide{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit}.acces-rapide:hover{border-color:#1E3A8A;color:#1E3A8A}
   .search-tab{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);color:rgba(255,255,255,.72);border-radius:999px;padding:4px 13px;font-size:11px;font-weight:700;cursor:pointer;}
   .search-tab.active{background:rgba(255,255,255,.24);color:#fff;}
   .hero-search-wrap{position:relative;margin-top:8px;max-width:420px;}
@@ -4293,7 +4293,8 @@ function VueRecommandes({showToast,addLog,badges,session}){
   const parF={cours:enCours,relance,distribue:L.filter(x=>x.statut==="distribue"),retourne:L.filter(x=>x.statut==="retourne"||x.statut==="perdu"),tous:L}[filtre]||L;
   const vis=parF.filter(x=>!q.trim()||chercheTexte(q,x.numero,x.destinataire,x.adresse,x.objet,x.demandeur,x.service));
   const carte={background:"var(--surface)",border:"1px solid var(--border)",borderRadius:"var(--radius-lg)"};
-  const kpi=(v,t,s)=>el("div",{style:{...carte,padding:"14px 16px"}},el("div",{style:{fontSize:26,fontWeight:800,color:"var(--text)"}},v),el("div",{style:{fontSize:12,fontWeight:700,color:"var(--text)"}},t),s&&el("div",{style:{fontSize:11,color:"var(--text3)"}},s));
+  const kpi=(v,t,s)=>window.innerWidth<760?el("div",{style:{...carte,padding:"10px 8px",textAlign:"center"}},el("div",{style:{fontSize:20,fontWeight:800,color:"var(--text)"}},v),el("div",{style:{fontSize:10.5,fontWeight:600,color:"var(--text2)",lineHeight:1.2}},t.replace(" ce mois-ci",""))):
+    el("div",{style:{...carte,padding:"14px 16px"}},el("div",{style:{fontSize:26,fontWeight:800,color:"var(--text)"}},v),el("div",{style:{fontSize:12,fontWeight:700,color:"var(--text)"}},t),s&&el("div",{style:{fontSize:11,color:"var(--text3)"}},s));
   const th={textAlign:"left",padding:"9px 12px",fontSize:10.5,fontWeight:700,textTransform:"uppercase",letterSpacing:".4px",color:"var(--text2)",whiteSpace:"nowrap"};const td={padding:"10px 12px",verticalAlign:"middle"};
   const champ=(l,x)=>el("label",{style:{display:"block"}},el("div",{style:{fontSize:10.5,fontWeight:700,textTransform:"uppercase",letterSpacing:".4px",color:"var(--text2)",marginBottom:5}},l),x);
   const inp=(k,ph,o)=>el("input",{className:"inp",value:form[k]||"",placeholder:ph||"",onChange:e=>setForm(f=>({...f,[k]:e.target.value})),style:{width:"100%"},...(o||{})});
@@ -4385,27 +4386,40 @@ function VueRecommandes({showToast,addLog,badges,session}){
     el("div",{style:{fontSize:13,color:"var(--text2)",lineHeight:1.6}},"Lance une fois le script « 19 · Lettres recommandées » dans Supabase → SQL Editor, puis actualise la page."),
     el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:8,fontFamily:"ui-monospace,monospace"}},"Réponse de Supabase : "+err.replace(/^absent:/,"")),
     el("a",{href:"https://aavonde-boop.github.io/collaborateurs/scripts/",target:"_blank",rel:"noopener",className:"btn btn-primary",style:{display:"inline-block",marginTop:14,textDecoration:"none"}},"Ouvrir la page des scripts"));
+  const mobile=window.innerWidth<760;
   const seg=[["cours","En cours",enCours.length],["relance","À relancer",relance.length],["distribue","AR reçus",L.filter(x=>x.statut==="distribue").length],["retourne","Retournés",L.filter(x=>x.statut==="retourne"||x.statut==="perdu").length],["tous","Tous",L.length]];
   return el("div",null,
     el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginBottom:14,flexWrap:"wrap"}},
-      el("div",{style:{fontSize:13,color:"var(--text3)"}},"Accueil Levallois · suivi des lettres recommandées envoyées"),
-      el("div",{style:{display:"flex",gap:8,alignItems:"center"}},lecture&&!form&&!ar&&el("span",{style:{fontSize:12,color:"var(--text3)"}},lecture),
-        L.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick:exporter},"📥 Exporter"),
-        el("button",{type:"button",className:"btn btn-outline",disabled:suiviEnCours,onClick:suiviLaPoste,title:"Interroge La Poste pour les recommandés en cours (automatique chaque jour à 7h et 13h)"},suiviEnCours?"Vérification…":"🔄 Suivi La Poste"),
-        el("label",{className:"btn btn-outline",style:{cursor:"pointer"},title:"Importer une liste Excel (Destinataire, Numéro de suivi, Date d'envoi…)"},"📤 Importer Excel",
+      !mobile&&el("div",{style:{fontSize:13,color:"var(--text3)"}},"Accueil Levallois · suivi des lettres recommandées envoyées"),
+      el("div",{style:{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",width:mobile?"100%":"auto"},className:mobile?"rec-actions":""},lecture&&!form&&!ar&&el("span",{style:{fontSize:12,color:"var(--text3)"}},lecture),
+        !mobile&&L.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick:exporter},"📥 Exporter"),
+        el("button",{type:"button",className:"btn btn-outline",disabled:suiviEnCours,onClick:suiviLaPoste,title:"Interroge La Poste pour les recommandés en cours (automatique chaque jour à 7h et 13h)"},suiviEnCours?"Vérification…":mobile?"🔄 Suivi":"🔄 Suivi La Poste"),
+        !mobile&&el("label",{className:"btn btn-outline",style:{cursor:"pointer"},title:"Importer une liste Excel (Destinataire, Numéro de suivi, Date d'envoi…)"},"📤 Importer Excel",
           el("input",{type:"file",accept:".xlsx,.xls,.xlsm,.csv",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";lireImport(f);}})),
         el("label",{className:"btn btn-outline",style:{cursor:"pointer"},title:"Photographie l'accusé de réception : le recommandé est retrouvé tout seul"},"📷 AR reçu",
-          el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";photoAr(f);}})),el("button",{type:"button",className:"btn btn-primary",onClick:nouveau},"+ Nouveau recommandé"))),
-    el("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12,marginBottom:14}},kpi(L.filter(x=>String(x.envoye_le).slice(0,7)===mois).length,"Envoyés ce mois-ci"),kpi(enCours.length,"En cours","en attente d'AR"),
+          el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";photoAr(f);}})),el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mobile?{whiteSpace:"nowrap"}:null},mobile?"+ Nouveau":"+ Nouveau recommandé"))),
+    el("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:mobile?6:12,marginBottom:14}},kpi(L.filter(x=>String(x.envoye_le).slice(0,7)===mois).length,"Envoyés ce mois-ci"),kpi(enCours.length,"En cours","en attente d'AR"),
       kpi(relance.length,"À relancer","sans AR depuis plus de 15 jours"),kpi(L.filter(x=>x.statut==="distribue"&&String(x.distribue_le||"").slice(0,7)===mois).length,"AR reçus ce mois-ci")),
     el("div",{style:{display:"flex",gap:10,alignItems:"center",marginBottom:12,flexWrap:"wrap"}},
-      el("div",{style:{display:"inline-flex",background:"var(--surface2)",borderRadius:10,padding:3,gap:2}},seg.map(([k,l,n])=>el("button",{key:k,type:"button",onClick:()=>setFiltre(k),
-        style:{border:"none",cursor:"pointer",borderRadius:8,padding:"6px 12px",fontSize:12.5,fontWeight:filtre===k?700:500,background:filtre===k?"var(--surface)":"transparent",color:filtre===k?"var(--text)":"var(--text2)",boxShadow:filtre===k?"0 1px 2px rgba(0,0,0,.08)":"none"}},l,el("span",{style:{marginLeft:6,fontSize:11,color:"var(--text3)"}},n)))),
-      el("input",{className:"inp",value:q,onChange:e=>setQ(e.target.value),placeholder:"🔍 N°, destinataire, objet…",style:{maxWidth:280}})),
+      el("div",{style:{display:"inline-flex",background:"var(--surface2)",borderRadius:10,padding:3,gap:2,maxWidth:"100%",overflowX:"auto",scrollbarWidth:"none"}},seg.map(([k,l,n])=>el("button",{key:k,type:"button",onClick:()=>setFiltre(k),
+        style:{border:"none",cursor:"pointer",borderRadius:8,padding:"6px 12px",whiteSpace:"nowrap",flexShrink:0,fontSize:12.5,fontWeight:filtre===k?700:500,background:filtre===k?"var(--surface)":"transparent",color:filtre===k?"var(--text)":"var(--text2)",boxShadow:filtre===k?"0 1px 2px rgba(0,0,0,.08)":"none"}},l,el("span",{style:{marginLeft:6,fontSize:11,color:"var(--text3)"}},n)))),
+      el("input",{className:"inp",value:q,onChange:e=>setQ(e.target.value),placeholder:"🔍 N°, destinataire, objet…",style:{maxWidth:mobile?"none":280,width:mobile?"100%":undefined}})),
     el("div",{style:{...carte,overflow:"auto"}},
       !liste?el("div",{style:{padding:24,fontSize:13,color:"var(--text3)"}},"Chargement…"):
       err?el("div",{style:{padding:24,fontSize:13,color:"var(--text2)"}},el("b",null,"Supabase refuse la lecture des recommandés."),el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:6,fontFamily:"ui-monospace,monospace"}},err)):
       !vis.length?el("div",{style:{padding:28,textAlign:"center",fontSize:13.5,color:"var(--text2)"}},L.length?"Aucun recommandé dans cette liste.":"Aucun recommandé enregistré pour l'instant."):
+      mobile?el("div",null,vis.map(x=>{const[t,c,b]=etat(x);const ph=photos[x.id]||{};return el("div",{key:x.id,style:{padding:"12px 14px",borderTop:"1px solid var(--border)"}},
+        el("div",{style:{display:"flex",justifyContent:"space-between",gap:8,alignItems:"flex-start"}},
+          el("div",{style:{minWidth:0}},el("div",{style:{fontWeight:700,fontSize:14,color:"var(--text)"}},x.destinataire),
+            el("a",{href:suivi(x.numero),target:"_blank",rel:"noopener",style:{fontFamily:"ui-monospace,monospace",fontSize:12.5,fontWeight:700,color:"var(--text2)",textDecoration:"none"}},numF(x.numero)),
+            el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:2}},"Envoyé le "+fr(x.envoye_le)+([x.service,x.demandeur].filter(Boolean).length?" · "+[x.service,x.demandeur].filter(Boolean).join(" · "):""))),
+          pill(t,c,b)),
+        x.suivi_label&&el("div",{style:{fontSize:12,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:6}},"📮 "+x.suivi_label+(x.suivi_date?" ("+new Date(x.suivi_date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+")":"")),
+        el("div",{style:{display:"flex",gap:8,marginTop:8,flexWrap:"wrap",alignItems:"center"}},
+          x.statut==="envoye"?el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 12px",fontWeight:700},onClick:()=>setAr({x,date:auj})},"Retour / AR"):
+            el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 12px"},onClick:()=>setAr({x,date:x.distribue_le||auj})},"Modifier le retour"),
+          ph.depot&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"depot"),style:{border:"none",background:"none",cursor:"pointer",fontSize:12,color:"#1E3A8A",fontWeight:600}},"📎 Dépôt"),
+          ph.ar&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"ar"),style:{border:"none",background:"none",cursor:"pointer",fontSize:12,color:"#1E3A8A",fontWeight:600}},"📎 AR")));})):
       el("table",{style:{width:"100%",borderCollapse:"collapse",fontSize:13}},
         el("thead",null,el("tr",{style:{background:"var(--surface2)"}},["Envoyé le","N° recommandé","Destinataire","Objet","Demandé par","Statut",""].map((h,i)=>el("th",{key:i,style:th},h)))),
         el("tbody",null,vis.map(x=>{const[t,c,b]=etat(x);return el("tr",{key:x.id,style:{borderTop:"1px solid var(--border)"}},
@@ -6793,6 +6807,27 @@ function PageHero({icone,titre,sousTitre,children}){
         React.createElement("p",{className:"greet"},date+(sousTitre?" — "+sousTitre:""))),
       children&&React.createElement("div",{className:"hero-actions"},children)));
 }
+// ── Portail accueil (téléphone) : barre du haut + menu latéral déroulant ──
+function PortailMenu({vue,setView,ouvert,setOuvert,logout,recoOk}){
+  const el=React.createElement;const site=window._siteSession||"Levallois";
+  const items=[["badges_pret","🪪","Badges de prêt"],["historique_pret","🕐","Historique des prêts"],["colis","📦","Colis"],recoOk&&["recommandes","✉️","Recommandés"],["aide","❓","Aide"]].filter(Boolean);
+  const titre=(items.find(x=>x[0]===vue)||items[0])[2];
+  const aller=v=>{setView(v);setOuvert(false);window.scrollTo(0,0);};
+  return el(React.Fragment,null,
+    el("nav",{className:"ios-topbar",style:{background:"var(--surface)",borderBottom:"1px solid var(--border)",padding:"0 12px",display:"flex",alignItems:"center",gap:10,height:52,position:"sticky",top:0,zIndex:500}},
+      el("button",{type:"button","aria-label":"Ouvrir le menu",onClick:()=>setOuvert(true),style:{width:40,height:40,border:"1px solid var(--border)",borderRadius:10,background:"var(--surface)",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"var(--text)"}},
+        el("svg",{width:20,height:20,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round"},el("path",{d:"M4 7h16M4 12h16M4 17h16"}))),
+      el("div",{style:{minWidth:0}},el("div",{style:{fontSize:11,color:"var(--text3)",fontWeight:600,letterSpacing:".3px",textTransform:"uppercase"}},"Accueil "+site),el("div",{style:{fontWeight:800,fontSize:15.5,color:"var(--text)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}},titre))),
+    el("div",{onClick:()=>setOuvert(false),style:{position:"fixed",inset:0,background:"rgba(15,23,42,.45)",zIndex:1200,opacity:ouvert?1:0,pointerEvents:ouvert?"auto":"none",transition:"opacity .2s"}}),
+    el("aside",{"aria-hidden":!ouvert,style:{position:"fixed",top:0,bottom:0,left:0,width:"min(300px,82vw)",background:"#0F172A",color:"#fff",zIndex:1201,transform:ouvert?"translateX(0)":"translateX(-102%)",transition:"transform .25s ease",display:"flex",flexDirection:"column",padding:"calc(env(safe-area-inset-top) + 16px) 12px calc(env(safe-area-inset-bottom) + 16px)",boxShadow:ouvert?"8px 0 30px rgba(0,0,0,.25)":"none"}},
+      el("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0 6px 16px"}},
+        el("div",null,el("div",{style:{fontWeight:800,fontSize:16}},"Gestion accueil"),el("div",{style:{fontSize:12,color:"rgba(255,255,255,.55)",marginTop:2}},"Site de "+site)),
+        el("button",{type:"button","aria-label":"Fermer",onClick:()=>setOuvert(false),style:{background:"rgba(255,255,255,.08)",border:"none",color:"#fff",width:34,height:34,borderRadius:9,fontSize:15,cursor:"pointer"}},"✕")),
+      el("div",{style:{display:"flex",flexDirection:"column",gap:2,flex:1}},items.map(([v,i,l])=>el("button",{key:v,type:"button",onClick:()=>aller(v),
+        style:{display:"flex",alignItems:"center",gap:12,width:"100%",textAlign:"left",border:"none",borderRadius:10,padding:"12px 12px",fontSize:15,fontWeight:vue===v?700:500,fontFamily:"inherit",cursor:"pointer",
+          background:vue===v?"rgba(255,255,255,.12)":"transparent",color:vue===v?"#fff":"rgba(255,255,255,.78)"}},el("span",{style:{fontSize:18,width:24,textAlign:"center"}},i),l))),
+      el("button",{type:"button",onClick:logout,style:{display:"flex",alignItems:"center",gap:12,border:"1px solid rgba(255,255,255,.14)",background:"transparent",color:"rgba(255,255,255,.8)",borderRadius:10,padding:"11px 12px",fontSize:14,fontFamily:"inherit",cursor:"pointer"}},el("span",{style:{width:24,textAlign:"center"}},"⏻"),"Se déconnecter")));
+}
 // ════════════════ VUE HISTORIQUE PRÊTS ════════════════
 function VueHistoriquePret({site}={}){
   const{useState,useEffect,useCallback}=React;
@@ -6873,7 +6908,7 @@ function App(){
   const session=useMemo(()=>{if(!sessionReelle||sessionReelle.role!=="admin"||!ESPACES_PERMS[espace])return sessionReelle;
     return{...sessionReelle,role:espace==="badge_hex"?"badge":espace,site:espace==="badge_hex"?"Hexagone":"Levallois",perms:ESPACES_PERMS[espace](),espace:true,parking:espace==="fleet"};},[sessionReelle,espace]);
   const isBadgeOnly=session&&session.role==="badge";
-  const[view,setView]=useState("accueil");
+  const[view,setView]=useState("accueil");const[pmOuvert,setPmOuvert]=useState(false);
   const[badges,setBadges]=useState([]);
   const[casiers,setCasiers]=useState([]);
   const[wdCache,setWdCache]=useState(null);
@@ -7472,29 +7507,14 @@ useEffect(()=>{
 
   // ── Rôle badge : interface dédiée Badges de Prêt + Historique ──
   if(isBadge&&!mlLarge){
-    const badgeView=view==="historique_pret"?"historique_pret":view==="colis"?"colis":view==="aide"?"aide":"badges_pret";
+    const recoOk=window._siteSession!=="Hexagone";const badgeView=view==="historique_pret"?"historique_pret":view==="colis"?"colis":view==="aide"?"aide":view==="recommandes"&&recoOk?"recommandes":"badges_pret";
     return React.createElement("div",{style:{minHeight:"100vh",background:"var(--bg)"}},
       toast&&React.createElement("div",{className:"toast-anim",style:{position:"fixed",top:20,left:"50%",transform:"translateX(-50%)",zIndex:9999,background:toast.type==="err"?"#7F1D1D":"#14532D",border:"1px solid "+(toast.type==="err"?"rgba(220,38,38,.3)":"rgba(22,163,74,.3)"),color:"#fff",padding:"12px 24px",borderRadius:12,fontSize:13,fontWeight:700,boxShadow:"0 4px 24px rgba(0,0,0,.12)",whiteSpace:"nowrap",pointerEvents:"none"}},toast.msg),
-      React.createElement("nav",{style:{background:"var(--surface)",borderBottom:"1px solid var(--border)",padding:"0 20px",display:"flex",alignItems:"center",justifyContent:"space-between",height:48,position:"sticky",top:0,zIndex:500}},
-        React.createElement("div",{style:{display:"flex",alignItems:"center",gap:16}},
-          React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8}},
-            React.createElement("span",{style:{fontSize:18}},"🪪"),
-            React.createElement("span",{style:{fontWeight:700,fontSize:14}},"Gestion accueil")
-          ),
-          React.createElement("div",{style:{display:"flex",gap:4}},
-            React.createElement("button",{onClick:()=>setView("badges_pret"),className:"nav-item"+(badgeView==="badges_pret"?" active":""),style:{fontSize:12,padding:"5px 10px"}},"🪪 Badges"),
-            React.createElement("button",{onClick:()=>setView("historique_pret"),className:"nav-item"+(badgeView==="historique_pret"?" active":""),style:{fontSize:12,padding:"5px 10px"}},"🕐 Historique"),
-            React.createElement("button",{onClick:()=>setView("colis"),className:"nav-item"+(badgeView==="colis"?" active":""),style:{fontSize:12,padding:"5px 10px"}},"📦 Colis"),React.createElement("button",{onClick:()=>setView("aide"),className:"nav-item"+(badgeView==="aide"?" active":""),style:{fontSize:12,padding:"5px 10px"}},"❓ Aide")
-          )
-        ),
-        React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8}},
-          React.createElement("span",{style:{fontSize:11,color:"var(--text2)"}},"Gestionnaire Badges"),
-          React.createElement("button",{onClick:logout,style:{background:"var(--redBg)",border:"1px solid rgba(220,38,38,.2)",color:"var(--red)",borderRadius:6,padding:"3px 8px",fontSize:11,cursor:"pointer"}},"⏻ Déco")
-        )
-      ),
+      React.createElement(PortailMenu,{vue:badgeView,setView,ouvert:pmOuvert,setOuvert:setPmOuvert,logout,recoOk}),
       React.createElement("main",{style:{maxWidth:1400,margin:"0 auto",padding:"16px 20px"}},
         badgeView==="aide"?React.createElement(VueAide,{canAccess,peutReglages:false}):
         badgeView==="colis"?React.createElement(VueColis,{showToast,addLog,badges,site:window._siteSession||"Levallois"}):
+        badgeView==="recommandes"?React.createElement(VueRecommandes,{showToast,addLog,badges,session}):
         badgeView==="historique_pret"
           ?React.createElement(VueHistoriquePret,{site:window._siteSession})
           :React.createElement(VueBadgesPret,{showToast,addLog,site:window._siteSession||"Levallois"})
@@ -11288,7 +11308,8 @@ function VueRecommandes({showToast,addLog,badges,session}){
   const parF={cours:enCours,relance,distribue:L.filter(x=>x.statut==="distribue"),retourne:L.filter(x=>x.statut==="retourne"||x.statut==="perdu"),tous:L}[filtre]||L;
   const vis=parF.filter(x=>!q.trim()||chercheTexte(q,x.numero,x.destinataire,x.adresse,x.objet,x.demandeur,x.service));
   const carte={background:"var(--surface)",border:"1px solid var(--border)",borderRadius:"var(--radius-lg)"};
-  const kpi=(v,t,s)=>el("div",{style:{...carte,padding:"14px 16px"}},el("div",{style:{fontSize:26,fontWeight:800,color:"var(--text)"}},v),el("div",{style:{fontSize:12,fontWeight:700,color:"var(--text)"}},t),s&&el("div",{style:{fontSize:11,color:"var(--text3)"}},s));
+  const kpi=(v,t,s)=>window.innerWidth<760?el("div",{style:{...carte,padding:"10px 8px",textAlign:"center"}},el("div",{style:{fontSize:20,fontWeight:800,color:"var(--text)"}},v),el("div",{style:{fontSize:10.5,fontWeight:600,color:"var(--text2)",lineHeight:1.2}},t.replace(" ce mois-ci",""))):
+    el("div",{style:{...carte,padding:"14px 16px"}},el("div",{style:{fontSize:26,fontWeight:800,color:"var(--text)"}},v),el("div",{style:{fontSize:12,fontWeight:700,color:"var(--text)"}},t),s&&el("div",{style:{fontSize:11,color:"var(--text3)"}},s));
   const th={textAlign:"left",padding:"9px 12px",fontSize:10.5,fontWeight:700,textTransform:"uppercase",letterSpacing:".4px",color:"var(--text2)",whiteSpace:"nowrap"};const td={padding:"10px 12px",verticalAlign:"middle"};
   const champ=(l,x)=>el("label",{style:{display:"block"}},el("div",{style:{fontSize:10.5,fontWeight:700,textTransform:"uppercase",letterSpacing:".4px",color:"var(--text2)",marginBottom:5}},l),x);
   const inp=(k,ph,o)=>el("input",{className:"inp",value:form[k]||"",placeholder:ph||"",onChange:e=>setForm(f=>({...f,[k]:e.target.value})),style:{width:"100%"},...(o||{})});
@@ -11380,27 +11401,40 @@ function VueRecommandes({showToast,addLog,badges,session}){
     el("div",{style:{fontSize:13,color:"var(--text2)",lineHeight:1.6}},"Lance une fois le script « 19 · Lettres recommandées » dans Supabase → SQL Editor, puis actualise la page."),
     el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:8,fontFamily:"ui-monospace,monospace"}},"Réponse de Supabase : "+err.replace(/^absent:/,"")),
     el("a",{href:"https://aavonde-boop.github.io/collaborateurs/scripts/",target:"_blank",rel:"noopener",className:"btn btn-primary",style:{display:"inline-block",marginTop:14,textDecoration:"none"}},"Ouvrir la page des scripts"));
+  const mobile=window.innerWidth<760;
   const seg=[["cours","En cours",enCours.length],["relance","À relancer",relance.length],["distribue","AR reçus",L.filter(x=>x.statut==="distribue").length],["retourne","Retournés",L.filter(x=>x.statut==="retourne"||x.statut==="perdu").length],["tous","Tous",L.length]];
   return el("div",null,
     el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginBottom:14,flexWrap:"wrap"}},
-      el("div",{style:{fontSize:13,color:"var(--text3)"}},"Accueil Levallois · suivi des lettres recommandées envoyées"),
-      el("div",{style:{display:"flex",gap:8,alignItems:"center"}},lecture&&!form&&!ar&&el("span",{style:{fontSize:12,color:"var(--text3)"}},lecture),
-        L.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick:exporter},"📥 Exporter"),
-        el("button",{type:"button",className:"btn btn-outline",disabled:suiviEnCours,onClick:suiviLaPoste,title:"Interroge La Poste pour les recommandés en cours (automatique chaque jour à 7h et 13h)"},suiviEnCours?"Vérification…":"🔄 Suivi La Poste"),
-        el("label",{className:"btn btn-outline",style:{cursor:"pointer"},title:"Importer une liste Excel (Destinataire, Numéro de suivi, Date d'envoi…)"},"📤 Importer Excel",
+      !mobile&&el("div",{style:{fontSize:13,color:"var(--text3)"}},"Accueil Levallois · suivi des lettres recommandées envoyées"),
+      el("div",{style:{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",width:mobile?"100%":"auto"},className:mobile?"rec-actions":""},lecture&&!form&&!ar&&el("span",{style:{fontSize:12,color:"var(--text3)"}},lecture),
+        !mobile&&L.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick:exporter},"📥 Exporter"),
+        el("button",{type:"button",className:"btn btn-outline",disabled:suiviEnCours,onClick:suiviLaPoste,title:"Interroge La Poste pour les recommandés en cours (automatique chaque jour à 7h et 13h)"},suiviEnCours?"Vérification…":mobile?"🔄 Suivi":"🔄 Suivi La Poste"),
+        !mobile&&el("label",{className:"btn btn-outline",style:{cursor:"pointer"},title:"Importer une liste Excel (Destinataire, Numéro de suivi, Date d'envoi…)"},"📤 Importer Excel",
           el("input",{type:"file",accept:".xlsx,.xls,.xlsm,.csv",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";lireImport(f);}})),
         el("label",{className:"btn btn-outline",style:{cursor:"pointer"},title:"Photographie l'accusé de réception : le recommandé est retrouvé tout seul"},"📷 AR reçu",
-          el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";photoAr(f);}})),el("button",{type:"button",className:"btn btn-primary",onClick:nouveau},"+ Nouveau recommandé"))),
-    el("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12,marginBottom:14}},kpi(L.filter(x=>String(x.envoye_le).slice(0,7)===mois).length,"Envoyés ce mois-ci"),kpi(enCours.length,"En cours","en attente d'AR"),
+          el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";photoAr(f);}})),el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mobile?{whiteSpace:"nowrap"}:null},mobile?"+ Nouveau":"+ Nouveau recommandé"))),
+    el("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:mobile?6:12,marginBottom:14}},kpi(L.filter(x=>String(x.envoye_le).slice(0,7)===mois).length,"Envoyés ce mois-ci"),kpi(enCours.length,"En cours","en attente d'AR"),
       kpi(relance.length,"À relancer","sans AR depuis plus de 15 jours"),kpi(L.filter(x=>x.statut==="distribue"&&String(x.distribue_le||"").slice(0,7)===mois).length,"AR reçus ce mois-ci")),
     el("div",{style:{display:"flex",gap:10,alignItems:"center",marginBottom:12,flexWrap:"wrap"}},
-      el("div",{style:{display:"inline-flex",background:"var(--surface2)",borderRadius:10,padding:3,gap:2}},seg.map(([k,l,n])=>el("button",{key:k,type:"button",onClick:()=>setFiltre(k),
-        style:{border:"none",cursor:"pointer",borderRadius:8,padding:"6px 12px",fontSize:12.5,fontWeight:filtre===k?700:500,background:filtre===k?"var(--surface)":"transparent",color:filtre===k?"var(--text)":"var(--text2)",boxShadow:filtre===k?"0 1px 2px rgba(0,0,0,.08)":"none"}},l,el("span",{style:{marginLeft:6,fontSize:11,color:"var(--text3)"}},n)))),
-      el("input",{className:"inp",value:q,onChange:e=>setQ(e.target.value),placeholder:"🔍 N°, destinataire, objet…",style:{maxWidth:280}})),
+      el("div",{style:{display:"inline-flex",background:"var(--surface2)",borderRadius:10,padding:3,gap:2,maxWidth:"100%",overflowX:"auto",scrollbarWidth:"none"}},seg.map(([k,l,n])=>el("button",{key:k,type:"button",onClick:()=>setFiltre(k),
+        style:{border:"none",cursor:"pointer",borderRadius:8,padding:"6px 12px",whiteSpace:"nowrap",flexShrink:0,fontSize:12.5,fontWeight:filtre===k?700:500,background:filtre===k?"var(--surface)":"transparent",color:filtre===k?"var(--text)":"var(--text2)",boxShadow:filtre===k?"0 1px 2px rgba(0,0,0,.08)":"none"}},l,el("span",{style:{marginLeft:6,fontSize:11,color:"var(--text3)"}},n)))),
+      el("input",{className:"inp",value:q,onChange:e=>setQ(e.target.value),placeholder:"🔍 N°, destinataire, objet…",style:{maxWidth:mobile?"none":280,width:mobile?"100%":undefined}})),
     el("div",{style:{...carte,overflow:"auto"}},
       !liste?el("div",{style:{padding:24,fontSize:13,color:"var(--text3)"}},"Chargement…"):
       err?el("div",{style:{padding:24,fontSize:13,color:"var(--text2)"}},el("b",null,"Supabase refuse la lecture des recommandés."),el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:6,fontFamily:"ui-monospace,monospace"}},err)):
       !vis.length?el("div",{style:{padding:28,textAlign:"center",fontSize:13.5,color:"var(--text2)"}},L.length?"Aucun recommandé dans cette liste.":"Aucun recommandé enregistré pour l'instant."):
+      mobile?el("div",null,vis.map(x=>{const[t,c,b]=etat(x);const ph=photos[x.id]||{};return el("div",{key:x.id,style:{padding:"12px 14px",borderTop:"1px solid var(--border)"}},
+        el("div",{style:{display:"flex",justifyContent:"space-between",gap:8,alignItems:"flex-start"}},
+          el("div",{style:{minWidth:0}},el("div",{style:{fontWeight:700,fontSize:14,color:"var(--text)"}},x.destinataire),
+            el("a",{href:suivi(x.numero),target:"_blank",rel:"noopener",style:{fontFamily:"ui-monospace,monospace",fontSize:12.5,fontWeight:700,color:"var(--text2)",textDecoration:"none"}},numF(x.numero)),
+            el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:2}},"Envoyé le "+fr(x.envoye_le)+([x.service,x.demandeur].filter(Boolean).length?" · "+[x.service,x.demandeur].filter(Boolean).join(" · "):""))),
+          pill(t,c,b)),
+        x.suivi_label&&el("div",{style:{fontSize:12,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:6}},"📮 "+x.suivi_label+(x.suivi_date?" ("+new Date(x.suivi_date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+")":"")),
+        el("div",{style:{display:"flex",gap:8,marginTop:8,flexWrap:"wrap",alignItems:"center"}},
+          x.statut==="envoye"?el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 12px",fontWeight:700},onClick:()=>setAr({x,date:auj})},"Retour / AR"):
+            el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 12px"},onClick:()=>setAr({x,date:x.distribue_le||auj})},"Modifier le retour"),
+          ph.depot&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"depot"),style:{border:"none",background:"none",cursor:"pointer",fontSize:12,color:"#1E3A8A",fontWeight:600}},"📎 Dépôt"),
+          ph.ar&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"ar"),style:{border:"none",background:"none",cursor:"pointer",fontSize:12,color:"#1E3A8A",fontWeight:600}},"📎 AR")));})):
       el("table",{style:{width:"100%",borderCollapse:"collapse",fontSize:13}},
         el("thead",null,el("tr",{style:{background:"var(--surface2)"}},["Envoyé le","N° recommandé","Destinataire","Objet","Demandé par","Statut",""].map((h,i)=>el("th",{key:i,style:th},h)))),
         el("tbody",null,vis.map(x=>{const[t,c,b]=etat(x);return el("tr",{key:x.id,style:{borderTop:"1px solid var(--border)"}},
@@ -13863,6 +13897,27 @@ function VueColis({showToast,addLog,badges,site}){
     el("div",null,el("h1",{className:"ios-large"},"📦 Colis"),el("p",{className:"ios-sub"},"Registre des colis reçus à l'accueil")),
     kpis,barre,ios?listeIos():table,modal,fenRetrait);
 }
+// ── Portail accueil (téléphone) : barre du haut + menu latéral déroulant ──
+function PortailMenu({vue,setView,ouvert,setOuvert,logout,recoOk}){
+  const el=React.createElement;const site=window._siteSession||"Levallois";
+  const items=[["badges_pret","🪪","Badges de prêt"],["historique_pret","🕐","Historique des prêts"],["colis","📦","Colis"],recoOk&&["recommandes","✉️","Recommandés"],["aide","❓","Aide"]].filter(Boolean);
+  const titre=(items.find(x=>x[0]===vue)||items[0])[2];
+  const aller=v=>{setView(v);setOuvert(false);window.scrollTo(0,0);};
+  return el(React.Fragment,null,
+    el("nav",{className:"ios-topbar",style:{background:"var(--surface)",borderBottom:"1px solid var(--border)",padding:"0 12px",display:"flex",alignItems:"center",gap:10,height:52,position:"sticky",top:0,zIndex:500}},
+      el("button",{type:"button","aria-label":"Ouvrir le menu",onClick:()=>setOuvert(true),style:{width:40,height:40,border:"1px solid var(--border)",borderRadius:10,background:"var(--surface)",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"var(--text)"}},
+        el("svg",{width:20,height:20,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round"},el("path",{d:"M4 7h16M4 12h16M4 17h16"}))),
+      el("div",{style:{minWidth:0}},el("div",{style:{fontSize:11,color:"var(--text3)",fontWeight:600,letterSpacing:".3px",textTransform:"uppercase"}},"Accueil "+site),el("div",{style:{fontWeight:800,fontSize:15.5,color:"var(--text)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}},titre))),
+    el("div",{onClick:()=>setOuvert(false),style:{position:"fixed",inset:0,background:"rgba(15,23,42,.45)",zIndex:1200,opacity:ouvert?1:0,pointerEvents:ouvert?"auto":"none",transition:"opacity .2s"}}),
+    el("aside",{"aria-hidden":!ouvert,style:{position:"fixed",top:0,bottom:0,left:0,width:"min(300px,82vw)",background:"#0F172A",color:"#fff",zIndex:1201,transform:ouvert?"translateX(0)":"translateX(-102%)",transition:"transform .25s ease",display:"flex",flexDirection:"column",padding:"calc(env(safe-area-inset-top) + 16px) 12px calc(env(safe-area-inset-bottom) + 16px)",boxShadow:ouvert?"8px 0 30px rgba(0,0,0,.25)":"none"}},
+      el("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0 6px 16px"}},
+        el("div",null,el("div",{style:{fontWeight:800,fontSize:16}},"Gestion accueil"),el("div",{style:{fontSize:12,color:"rgba(255,255,255,.55)",marginTop:2}},"Site de "+site)),
+        el("button",{type:"button","aria-label":"Fermer",onClick:()=>setOuvert(false),style:{background:"rgba(255,255,255,.08)",border:"none",color:"#fff",width:34,height:34,borderRadius:9,fontSize:15,cursor:"pointer"}},"✕")),
+      el("div",{style:{display:"flex",flexDirection:"column",gap:2,flex:1}},items.map(([v,i,l])=>el("button",{key:v,type:"button",onClick:()=>aller(v),
+        style:{display:"flex",alignItems:"center",gap:12,width:"100%",textAlign:"left",border:"none",borderRadius:10,padding:"12px 12px",fontSize:15,fontWeight:vue===v?700:500,fontFamily:"inherit",cursor:"pointer",
+          background:vue===v?"rgba(255,255,255,.12)":"transparent",color:vue===v?"#fff":"rgba(255,255,255,.78)"}},el("span",{style:{fontSize:18,width:24,textAlign:"center"}},i),l))),
+      el("button",{type:"button",onClick:logout,style:{display:"flex",alignItems:"center",gap:12,border:"1px solid rgba(255,255,255,.14)",background:"transparent",color:"rgba(255,255,255,.8)",borderRadius:10,padding:"11px 12px",fontSize:14,fontFamily:"inherit",cursor:"pointer"}},el("span",{style:{width:24,textAlign:"center"}},"⏻"),"Se déconnecter")));
+}
 // ════════════════ VUE HISTORIQUE PRÊTS ════════════════
 function VueHistoriquePret({site}={}){
   const{useState,useEffect,useCallback}=React;
@@ -13943,7 +13998,7 @@ function App(){
   const session=useMemo(()=>{if(!sessionReelle||sessionReelle.role!=="admin"||!ESPACES_PERMS[espace])return sessionReelle;
     return{...sessionReelle,role:espace==="badge_hex"?"badge":espace,site:espace==="badge_hex"?"Hexagone":"Levallois",perms:ESPACES_PERMS[espace](),espace:true,parking:espace==="fleet"};},[sessionReelle,espace]);
   const isBadgeOnly=session&&session.role==="badge";
-  const[view,setView]=useState("accueil");const[showMore,setShowMore]=useState(false);
+  const[view,setView]=useState("accueil");const[pmOuvert,setPmOuvert]=useState(false);const[showMore,setShowMore]=useState(false);
   const[badges,setBadges]=useState([]);
   const[casiers,setCasiers]=useState([]);
   const[wdCache,setWdCache]=useState(null);
@@ -14543,28 +14598,14 @@ useEffect(()=>{
 
   // ── Rôle badge : interface dédiée Badges de Prêt + Historique ──
   if(isBadge){
-    const badgeView=view==="historique_pret"?"historique_pret":view==="colis"?"colis":view==="aide"?"aide":"badges_pret";
+    const recoOk=window._siteSession!=="Hexagone";const badgeView=view==="historique_pret"?"historique_pret":view==="colis"?"colis":view==="aide"?"aide":view==="recommandes"&&recoOk?"recommandes":"badges_pret";
     return React.createElement("div",{style:{minHeight:"100vh",background:"var(--bg)"}},
       toast&&React.createElement("div",{className:"toast-anim",style:{position:"fixed",top:20,left:"50%",transform:"translateX(-50%)",zIndex:9999,background:toast.type==="err"?"#7F1D1D":"#14532D",border:"1px solid "+(toast.type==="err"?"rgba(220,38,38,.3)":"rgba(22,163,74,.3)"),color:"#fff",padding:"12px 24px",borderRadius:12,fontSize:13,fontWeight:700,boxShadow:"0 4px 24px rgba(0,0,0,.12)",whiteSpace:"nowrap",pointerEvents:"none"}},toast.msg),
-      React.createElement("nav",{className:"ios-topbar",style:{background:"var(--surface)",borderBottom:"1px solid var(--border)",padding:"0 16px",display:"flex",alignItems:"center",justifyContent:"space-between",height:48,position:"sticky",top:0,zIndex:500}},
-        React.createElement("div",{style:{display:"flex",alignItems:"center",gap:16}},
-          React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8}},
-            React.createElement("span",{style:{fontWeight:700,fontSize:15}},"Gestion accueil")
-          ),
-          React.createElement("div",{style:{display:"flex",gap:4}},
-            React.createElement("button",{onClick:()=>setView("badges_pret"),className:"nav-item"+(badgeView==="badges_pret"?" active":""),style:{fontSize:12,padding:"5px 10px"}},"🪪 Badges"),
-            React.createElement("button",{onClick:()=>setView("historique_pret"),className:"nav-item"+(badgeView==="historique_pret"?" active":""),style:{fontSize:12,padding:"5px 10px"}},"🕐 Historique"),
-            React.createElement("button",{onClick:()=>setView("colis"),className:"nav-item"+(badgeView==="colis"?" active":""),style:{fontSize:12,padding:"5px 10px"}},"📦 Colis"),React.createElement("button",{onClick:()=>setView("aide"),className:"nav-item"+(badgeView==="aide"?" active":""),style:{fontSize:12,padding:"5px 10px"}},"❓ Aide")
-          )
-        ),
-        React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8}},
-          React.createElement("span",{className:"hide-m",style:{fontSize:11,color:"var(--text2)"}},"Gestionnaire Badges"),
-          React.createElement("button",{onClick:logout,style:{background:"var(--redBg)",border:"1px solid rgba(220,38,38,.2)",color:"var(--red)",borderRadius:6,padding:"3px 8px",fontSize:11,cursor:"pointer"}},"⏻ Déco")
-        )
-      ),
+      React.createElement(PortailMenu,{vue:badgeView,setView,ouvert:pmOuvert,setOuvert:setPmOuvert,logout,recoOk}),
       React.createElement("main",{style:{maxWidth:1400,margin:"0 auto",padding:"16px 20px"}},
         badgeView==="aide"?React.createElement(VueAide,{canAccess,peutReglages:false}):
         badgeView==="colis"?React.createElement(VueColis,{showToast,addLog,badges,site:window._siteSession||"Levallois"}):
+        badgeView==="recommandes"?React.createElement(VueRecommandes,{showToast,addLog,badges,session}):
         badgeView==="historique_pret"
           ?React.createElement(VueHistoriquePret,{site:window._siteSession})
           :React.createElement(VueBadgesPret,{showToast,addLog,site:window._siteSession||"Levallois"})
@@ -14701,7 +14742,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v141';var affiche=false,dernier=0;
+    var VERSION_PAGE='v142';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
