@@ -4317,6 +4317,45 @@ function VueRecommandes({showToast,addLog,badges,session}){
     el("div",{style:{display:"flex",gap:8,justifyContent:"space-between",marginTop:4}},
       form.id?el("button",{type:"button",className:"btn btn-outline",onClick:()=>supprimer(form)},"Supprimer"):el("span"),
       el("button",{type:"button",className:"btn btn-primary",onClick:enregistrer},form.id?"Enregistrer":"Enregistrer l'envoi"))));
+  const[imp,setImp]=React.useState(null);
+  const lireImport=file=>{if(!file)return;const rd=new FileReader();rd.onload=e=>{try{
+    const wb=XLSX.read(e.target.result,{type:"array"});const norm=x=>String(x||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
+    const lignes=[];
+    wb.SheetNames.forEach(sn=>{const data=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:"",raw:true});let h=-1,col={};
+      for(let i=0;i<Math.min(data.length,30)&&h<0;i++){const r=data[i].map(norm);const f=re=>r.findIndex(v=>re.test(v));
+        const c={numero:f(/numero|suivi|n° ?recommande|tracking/),destinataire:f(/destinataire/),date:f(/date/),service:f(/expediteur|secteur|service/),demandeur:f(/demande|demandeur/),adresse:f(/adresse/),objet:f(/objet|reference/),type:f(/^type/)};
+        if(c.numero>=0&&c.destinataire>=0){h=i;col=c;}}
+      if(h<0)return;
+      for(let i=h+1;i<data.length;i++){const r=data[i];const g=k=>col[k]>=0?r[col[k]]:"";const num=String(g("numero")).replace(/\s/g,"").toUpperCase();const dest=String(g("destinataire")).trim();
+        if(!num&&!dest)continue;let d=g("date"),iso="";
+        if(d instanceof Date)iso=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+        else if(typeof d==="number")iso=new Date(Math.round((d-25569)*864e5)).toISOString().slice(0,10);
+        else{const m=String(d).match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);if(m)iso=(m[3].length===2?"20"+m[3]:m[3])+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");}
+        lignes.push({numero:num,destinataire:dest,envoye_le:iso||auj,service:String(g("service")).trim(),demandeur:String(g("demandeur")).trim(),adresse:String(g("adresse")).trim(),objet:String(g("objet")).trim(),type:/R2|R3|inter/i.test(String(g("type")))?String(g("type")).trim().toUpperCase().slice(0,13):"R1"});}});
+    if(!lignes.length){showToast("⚠️ Colonnes « Destinataire » et « Numéro de suivi » introuvables","err");return;}
+    const deja=new Set((liste||[]).map(x=>String(x.numero).replace(/\s/g,"").toUpperCase()));const vus=new Set();
+    lignes.forEach(l=>{l.pb=!l.numero?"Numéro manquant":!l.destinataire?"Destinataire manquant":deja.has(l.numero)?"Déjà enregistré":vus.has(l.numero)?"En double dans le fichier":"";vus.add(l.numero);});
+    setImp({nom:file.name,lignes});}catch(x){showToast("⚠️ Fichier illisible : "+x.message,"err");}};rd.readAsArrayBuffer(file);};
+  const importer=async()=>{const ok=imp.lignes.filter(l=>!l.pb);if(!ok.length)return;setImp(i=>({...i,enCours:true}));
+    try{const now=new Date().toISOString();const rows=ok.map(l=>({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),numero:l.numero,envoye_le:l.envoye_le,type:l.type,avec_ar:true,demandeur:l.demandeur,service:l.service,
+      destinataire:l.destinataire,adresse:l.adresse,objet:l.objet,note:"",site:SITE,statut:"envoye",cree_par:(session&&session.label)||"",maj:now}));
+      for(let i=0;i<rows.length;i+=200){const r=await sb.from("lp24_recommandes").insert(rows.slice(i,i+200));if(r.error)throw r.error;}
+      addLog&&addLog("Import de "+rows.length+" recommandés ("+imp.nom+")");showToast("✅ "+rows.length+" recommandé(s) importé(s)");setImp(null);charger();}
+    catch(e){setImp(i=>({...i,enCours:false}));showToast("❌ "+(e.message||e),"err");}};
+  const ficheImp=imp&&(()=>{const ok=imp.lignes.filter(l=>!l.pb).length;
+    return el("div",{className:"modal-overlay",onClick:e=>{if(e.target===e.currentTarget&&!imp.enCours)setImp(null);}},el("div",{className:"modal",style:{maxWidth:900,width:"100%",maxHeight:"90vh",display:"flex",flexDirection:"column",padding:0}},
+      el("div",{style:{padding:"18px 22px 12px",borderBottom:"1px solid var(--border)",display:"flex",justifyContent:"space-between",gap:12}},
+        el("div",null,el("h3",{style:{fontWeight:800,fontSize:17,color:"var(--text)"}},"Importer des recommandés"),el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:3}},imp.nom+" · "+imp.lignes.length+" ligne(s) · "+ok+" à importer"+(imp.lignes.length-ok?" · "+(imp.lignes.length-ok)+" ignorée(s)":""))),
+        el("button",{type:"button",className:"btn-icon",onClick:()=>setImp(null),"aria-label":"Fermer"},"✕")),
+      el("div",{style:{overflow:"auto",padding:"0 22px"}},el("table",{style:{width:"100%",borderCollapse:"collapse",fontSize:12.5}},
+        el("thead",null,el("tr",null,["Envoyé le","N° de suivi","Destinataire","Expéditeur / service",""].map((h,i)=>el("th",{key:i,style:{...th,position:"sticky",top:0,background:"var(--surface)",borderBottom:"1px solid var(--border)"}},h)))),
+        el("tbody",null,imp.lignes.map((l,i)=>el("tr",{key:i,style:{borderTop:"1px solid var(--border)",opacity:l.pb?.5:1}},
+          el("td",{style:{padding:"7px 12px",whiteSpace:"nowrap"}},fr(l.envoye_le)),el("td",{style:{padding:"7px 12px",fontFamily:"ui-monospace,monospace",fontWeight:700,whiteSpace:"nowrap"}},numF(l.numero)||"—"),
+          el("td",{style:{padding:"7px 12px"}},l.destinataire||"—"),el("td",{style:{padding:"7px 12px",color:"var(--text2)"}},[l.service,l.demandeur].filter(Boolean).join(" · ")||"—"),
+          el("td",{style:{padding:"7px 12px",fontSize:11.5,color:"#B45309",whiteSpace:"nowrap"}},l.pb)))))),
+      el("div",{style:{padding:"14px 22px",borderTop:"1px solid var(--border)",display:"flex",justifyContent:"space-between",alignItems:"center",gap:10}},
+        el("div",{style:{fontSize:12,color:"var(--text3)"}},"Colonnes reconnues : Destinataire, Numéro de suivi, Date d'envoi, Expéditeur / Secteur, Adresse, Objet."),
+        el("button",{type:"button",className:"btn btn-primary",disabled:!ok||imp.enCours,onClick:importer},imp.enCours?"Import en cours…":"Importer "+ok+" recommandé"+(ok>1?"s":"")))));})();
   const enCoursL=(liste||[]).filter(y=>y.statut==="envoye");
   const ficheAr=ar&&!ar.x&&fenetre("Accusé de réception",()=>setAr(null),el("div",{style:{display:"flex",flexDirection:"column",gap:12}},
     el("div",{style:{display:"flex",gap:12,alignItems:"center"}},el("img",{src:ar.photo,alt:"",style:{width:72,height:72,objectFit:"cover",borderRadius:6,border:"1px solid var(--border)"}}),
@@ -4343,6 +4382,8 @@ function VueRecommandes({showToast,addLog,badges,session}){
       el("div",{style:{fontSize:13,color:"var(--text3)"}},"Accueil Levallois · suivi des lettres recommandées envoyées"),
       el("div",{style:{display:"flex",gap:8,alignItems:"center"}},lecture&&!form&&!ar&&el("span",{style:{fontSize:12,color:"var(--text3)"}},lecture),
         L.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick:exporter},"📥 Exporter"),
+        el("label",{className:"btn btn-outline",style:{cursor:"pointer"},title:"Importer une liste Excel (Destinataire, Numéro de suivi, Date d'envoi…)"},"📤 Importer Excel",
+          el("input",{type:"file",accept:".xlsx,.xls,.xlsm,.csv",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";lireImport(f);}})),
         el("label",{className:"btn btn-outline",style:{cursor:"pointer"},title:"Photographie l'accusé de réception : le recommandé est retrouvé tout seul"},"📷 AR reçu",
           el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";photoAr(f);}})),el("button",{type:"button",className:"btn btn-primary",onClick:nouveau},"+ Nouveau recommandé"))),
     el("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12,marginBottom:14}},kpi(L.filter(x=>String(x.envoye_le).slice(0,7)===mois).length,"Envoyés ce mois-ci"),kpi(enCours.length,"En cours","en attente d'AR"),
@@ -4371,7 +4412,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
           el("td",{style:{...td,textAlign:"right",whiteSpace:"nowrap"}},
             x.statut==="envoye"&&el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 12px",fontWeight:700},onClick:()=>setAr({x,date:auj})},"Retour / AR"),
             el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 10px",marginLeft:6},title:"Modifier",onClick:()=>x.statut==="envoye"?setForm({...x,numero:numF(x.numero)}):setAr({x,date:x.distribue_le||auj})},"✎")));})))),
-    fiche,ficheAr,
+    fiche,ficheAr,ficheImp,
     voir&&fenetre(voir.titre,()=>setVoir(null),voir.src?el("img",{src:voir.src,alt:voir.titre,style:{width:"100%",borderRadius:8,border:"1px solid var(--border)"}}):el("div",{style:{fontSize:13,color:"var(--text3)"}},voir.vide?"Photo introuvable.":"Chargement…")));
 }
 function VueHistoriqueColis({site}={}){
@@ -11259,6 +11300,45 @@ function VueRecommandes({showToast,addLog,badges,session}){
     el("div",{style:{display:"flex",gap:8,justifyContent:"space-between",marginTop:4}},
       form.id?el("button",{type:"button",className:"btn btn-outline",onClick:()=>supprimer(form)},"Supprimer"):el("span"),
       el("button",{type:"button",className:"btn btn-primary",onClick:enregistrer},form.id?"Enregistrer":"Enregistrer l'envoi"))));
+  const[imp,setImp]=React.useState(null);
+  const lireImport=file=>{if(!file)return;const rd=new FileReader();rd.onload=e=>{try{
+    const wb=XLSX.read(e.target.result,{type:"array"});const norm=x=>String(x||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
+    const lignes=[];
+    wb.SheetNames.forEach(sn=>{const data=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:"",raw:true});let h=-1,col={};
+      for(let i=0;i<Math.min(data.length,30)&&h<0;i++){const r=data[i].map(norm);const f=re=>r.findIndex(v=>re.test(v));
+        const c={numero:f(/numero|suivi|n° ?recommande|tracking/),destinataire:f(/destinataire/),date:f(/date/),service:f(/expediteur|secteur|service/),demandeur:f(/demande|demandeur/),adresse:f(/adresse/),objet:f(/objet|reference/),type:f(/^type/)};
+        if(c.numero>=0&&c.destinataire>=0){h=i;col=c;}}
+      if(h<0)return;
+      for(let i=h+1;i<data.length;i++){const r=data[i];const g=k=>col[k]>=0?r[col[k]]:"";const num=String(g("numero")).replace(/\s/g,"").toUpperCase();const dest=String(g("destinataire")).trim();
+        if(!num&&!dest)continue;let d=g("date"),iso="";
+        if(d instanceof Date)iso=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+        else if(typeof d==="number")iso=new Date(Math.round((d-25569)*864e5)).toISOString().slice(0,10);
+        else{const m=String(d).match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);if(m)iso=(m[3].length===2?"20"+m[3]:m[3])+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");}
+        lignes.push({numero:num,destinataire:dest,envoye_le:iso||auj,service:String(g("service")).trim(),demandeur:String(g("demandeur")).trim(),adresse:String(g("adresse")).trim(),objet:String(g("objet")).trim(),type:/R2|R3|inter/i.test(String(g("type")))?String(g("type")).trim().toUpperCase().slice(0,13):"R1"});}});
+    if(!lignes.length){showToast("⚠️ Colonnes « Destinataire » et « Numéro de suivi » introuvables","err");return;}
+    const deja=new Set((liste||[]).map(x=>String(x.numero).replace(/\s/g,"").toUpperCase()));const vus=new Set();
+    lignes.forEach(l=>{l.pb=!l.numero?"Numéro manquant":!l.destinataire?"Destinataire manquant":deja.has(l.numero)?"Déjà enregistré":vus.has(l.numero)?"En double dans le fichier":"";vus.add(l.numero);});
+    setImp({nom:file.name,lignes});}catch(x){showToast("⚠️ Fichier illisible : "+x.message,"err");}};rd.readAsArrayBuffer(file);};
+  const importer=async()=>{const ok=imp.lignes.filter(l=>!l.pb);if(!ok.length)return;setImp(i=>({...i,enCours:true}));
+    try{const now=new Date().toISOString();const rows=ok.map(l=>({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),numero:l.numero,envoye_le:l.envoye_le,type:l.type,avec_ar:true,demandeur:l.demandeur,service:l.service,
+      destinataire:l.destinataire,adresse:l.adresse,objet:l.objet,note:"",site:SITE,statut:"envoye",cree_par:(session&&session.label)||"",maj:now}));
+      for(let i=0;i<rows.length;i+=200){const r=await sb.from("lp24_recommandes").insert(rows.slice(i,i+200));if(r.error)throw r.error;}
+      addLog&&addLog("Import de "+rows.length+" recommandés ("+imp.nom+")");showToast("✅ "+rows.length+" recommandé(s) importé(s)");setImp(null);charger();}
+    catch(e){setImp(i=>({...i,enCours:false}));showToast("❌ "+(e.message||e),"err");}};
+  const ficheImp=imp&&(()=>{const ok=imp.lignes.filter(l=>!l.pb).length;
+    return el("div",{className:"modal-overlay",onClick:e=>{if(e.target===e.currentTarget&&!imp.enCours)setImp(null);}},el("div",{className:"modal",style:{maxWidth:900,width:"100%",maxHeight:"90vh",display:"flex",flexDirection:"column",padding:0}},
+      el("div",{style:{padding:"18px 22px 12px",borderBottom:"1px solid var(--border)",display:"flex",justifyContent:"space-between",gap:12}},
+        el("div",null,el("h3",{style:{fontWeight:800,fontSize:17,color:"var(--text)"}},"Importer des recommandés"),el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:3}},imp.nom+" · "+imp.lignes.length+" ligne(s) · "+ok+" à importer"+(imp.lignes.length-ok?" · "+(imp.lignes.length-ok)+" ignorée(s)":""))),
+        el("button",{type:"button",className:"btn-icon",onClick:()=>setImp(null),"aria-label":"Fermer"},"✕")),
+      el("div",{style:{overflow:"auto",padding:"0 22px"}},el("table",{style:{width:"100%",borderCollapse:"collapse",fontSize:12.5}},
+        el("thead",null,el("tr",null,["Envoyé le","N° de suivi","Destinataire","Expéditeur / service",""].map((h,i)=>el("th",{key:i,style:{...th,position:"sticky",top:0,background:"var(--surface)",borderBottom:"1px solid var(--border)"}},h)))),
+        el("tbody",null,imp.lignes.map((l,i)=>el("tr",{key:i,style:{borderTop:"1px solid var(--border)",opacity:l.pb?.5:1}},
+          el("td",{style:{padding:"7px 12px",whiteSpace:"nowrap"}},fr(l.envoye_le)),el("td",{style:{padding:"7px 12px",fontFamily:"ui-monospace,monospace",fontWeight:700,whiteSpace:"nowrap"}},numF(l.numero)||"—"),
+          el("td",{style:{padding:"7px 12px"}},l.destinataire||"—"),el("td",{style:{padding:"7px 12px",color:"var(--text2)"}},[l.service,l.demandeur].filter(Boolean).join(" · ")||"—"),
+          el("td",{style:{padding:"7px 12px",fontSize:11.5,color:"#B45309",whiteSpace:"nowrap"}},l.pb)))))),
+      el("div",{style:{padding:"14px 22px",borderTop:"1px solid var(--border)",display:"flex",justifyContent:"space-between",alignItems:"center",gap:10}},
+        el("div",{style:{fontSize:12,color:"var(--text3)"}},"Colonnes reconnues : Destinataire, Numéro de suivi, Date d'envoi, Expéditeur / Secteur, Adresse, Objet."),
+        el("button",{type:"button",className:"btn btn-primary",disabled:!ok||imp.enCours,onClick:importer},imp.enCours?"Import en cours…":"Importer "+ok+" recommandé"+(ok>1?"s":"")))));})();
   const enCoursL=(liste||[]).filter(y=>y.statut==="envoye");
   const ficheAr=ar&&!ar.x&&fenetre("Accusé de réception",()=>setAr(null),el("div",{style:{display:"flex",flexDirection:"column",gap:12}},
     el("div",{style:{display:"flex",gap:12,alignItems:"center"}},el("img",{src:ar.photo,alt:"",style:{width:72,height:72,objectFit:"cover",borderRadius:6,border:"1px solid var(--border)"}}),
@@ -11285,6 +11365,8 @@ function VueRecommandes({showToast,addLog,badges,session}){
       el("div",{style:{fontSize:13,color:"var(--text3)"}},"Accueil Levallois · suivi des lettres recommandées envoyées"),
       el("div",{style:{display:"flex",gap:8,alignItems:"center"}},lecture&&!form&&!ar&&el("span",{style:{fontSize:12,color:"var(--text3)"}},lecture),
         L.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick:exporter},"📥 Exporter"),
+        el("label",{className:"btn btn-outline",style:{cursor:"pointer"},title:"Importer une liste Excel (Destinataire, Numéro de suivi, Date d'envoi…)"},"📤 Importer Excel",
+          el("input",{type:"file",accept:".xlsx,.xls,.xlsm,.csv",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";lireImport(f);}})),
         el("label",{className:"btn btn-outline",style:{cursor:"pointer"},title:"Photographie l'accusé de réception : le recommandé est retrouvé tout seul"},"📷 AR reçu",
           el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";photoAr(f);}})),el("button",{type:"button",className:"btn btn-primary",onClick:nouveau},"+ Nouveau recommandé"))),
     el("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12,marginBottom:14}},kpi(L.filter(x=>String(x.envoye_le).slice(0,7)===mois).length,"Envoyés ce mois-ci"),kpi(enCours.length,"En cours","en attente d'AR"),
@@ -11313,7 +11395,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
           el("td",{style:{...td,textAlign:"right",whiteSpace:"nowrap"}},
             x.statut==="envoye"&&el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 12px",fontWeight:700},onClick:()=>setAr({x,date:auj})},"Retour / AR"),
             el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 10px",marginLeft:6},title:"Modifier",onClick:()=>x.statut==="envoye"?setForm({...x,numero:numF(x.numero)}):setAr({x,date:x.distribue_le||auj})},"✎")));})))),
-    fiche,ficheAr,
+    fiche,ficheAr,ficheImp,
     voir&&fenetre(voir.titre,()=>setVoir(null),voir.src?el("img",{src:voir.src,alt:voir.titre,style:{width:"100%",borderRadius:8,border:"1px solid var(--border)"}}):el("div",{style:{fontSize:13,color:"var(--text3)"}},voir.vide?"Photo introuvable.":"Chargement…")));
 }
 function VueHistoriqueColis({site}={}){
@@ -14595,7 +14677,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v139';var affiche=false,dernier=0;
+    var VERSION_PAGE='v140';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
