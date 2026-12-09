@@ -4242,8 +4242,31 @@ async function recLirePhoto(file,etape){
   try{if("BarcodeDetector" in window){const bm=await createImageBitmap(file);const d=await new window.BarcodeDetector().detect(bm);for(const x of d){const n=recLireNumero(x.rawValue);if(n)return n;}}}catch(e){}
   await chargerTesseract();const r=await window.Tesseract.recognize(file,"fra",{logger:m=>{if(m&&m.status==="recognizing text"&&etape)etape(Math.round((m.progress||0)*100));}});
   return recLireNumero((r&&r.data&&r.data.text)||"");}
+// Lecture complète d'une preuve de dépôt : numéro + blocs Expéditeur / Destinataire
+async function recLirePhotoComplet(file,etape){
+  let numero="";try{if("BarcodeDetector" in window){const bm=await createImageBitmap(file);const d=await new window.BarcodeDetector().detect(bm);for(const x of d){const n=recLireNumero(x.rawValue);if(n){numero=n;break;}}}}catch(e){}
+  await chargerTesseract();const r=await window.Tesseract.recognize(file,"fra",{logger:m=>{if(m&&m.status==="recognizing text"&&etape)etape(Math.round((m.progress||0)*100));}});
+  const texte=(r&&r.data&&r.data.text)||"";if(!numero)numero=recLireNumero(texte);
+  const sa=t=>t.normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase();
+  const lignes=texte.split(/\n+/).map(l=>l.replace(/[|_~=«»"]+/g," ").replace(/\s+/g," ").trim()).filter(Boolean);
+  const bloc=re=>{const i=lignes.findIndex(l=>re.test(sa(l)));if(i<0)return [];const out=[];
+    const apres=lignes[i].replace(/^.*?(EXP[EÉ]DITEUR|DESTINATAIRE)\s*:?\s*/i,"").trim();if(apres.length>2)out.push(apres);
+    for(let j=i+1;j<lignes.length&&out.length<5;j++){const L=sa(lignes[j]);if(/EXPEDITEUR|DESTINATAIRE|PREUVE DE DEPOT|AVIS DE RECEPTION|RECOMMANDE|LA POSTE|N[°O] ?D|CODE|SIGNATURE|DATE/.test(L)&&out.length)break;
+      if(/^(NOM|PRENOM|ADRESSE|RAISON SOCIALE)\b/.test(L)){const v=lignes[j].replace(/^[^:]*:?\s*/,"").trim();if(v.length>1)out.push(v);continue;}
+      if(lignes[j].length>2&&/[A-Za-zÀ-ÿ]/.test(lignes[j]))out.push(lignes[j]);}
+    return out;};
+  const dest=bloc(/DESTINATAIRE/),exp=bloc(/EXPEDITEUR/);
+  const nom=b=>(b.find(l=>!/^\d/.test(l)&&!/\b\d{5}\b/.test(l))||"").slice(0,80);
+  const adr=b=>b.filter(l=>l!==nom(b)).join(", ").slice(0,200);
+  return {numero,destinataire:nom(dest),adresse:adr(dest),expediteur:nom(exp),texte};}
+// Rapproche un texte lu (souvent mal écrit) d'une liste de valeurs connues
+function recRapprocher(lu,choix){const n=t=>String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
+  const a=n(lu);if(a.length<3)return null;const lev=(x,y)=>{const d=Array.from({length:x.length+1},(_,i)=>[i]);for(let j=1;j<=y.length;j++)d[0][j]=j;
+    for(let i=1;i<=x.length;i++)for(let j=1;j<=y.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(x[i-1]===y[j-1]?0:1));return d[x.length][y.length];};
+  let best=null,bs=0;[...new Set(choix.filter(Boolean))].forEach(c=>{const b=n(c);if(!b)return;const sc=b.includes(a)||a.includes(b)?.9:1-lev(a,b)/Math.max(a.length,b.length);if(sc>bs){bs=sc;best=c;}});
+  return bs>=.72?best:null;}
 function VueRecommandes({showToast,addLog,badges,session}){
-  const el=React.createElement;const SITE="Levallois";
+  const el=React.createElement;const SITE="Levallois";const MAJ=t=>String(t||"").replace(/\s+/g," ").trim().toLocaleUpperCase("fr-FR");
   const[photos,setPhotos]=React.useState({});const[lecture,setLecture]=React.useState("");const[voir,setVoir]=React.useState(null);const refAr=React.useRef(null);
   const[liste,setListe]=React.useState(null);const[err,setErr]=React.useState("");const[filtre,setFiltre]=React.useState("cours");const[q,setQ]=React.useState("");
   const[form,setForm]=React.useState(null);const[ar,setAr]=React.useState(null);
@@ -4251,15 +4274,25 @@ function VueRecommandes({showToast,addLog,badges,session}){
   const charger=async()=>{if(!sb){setListe([]);return;}try{const r=await sb.from("lp24_recommandes").select("*").order("envoye_le",{ascending:false}).limit(2000);
     if(r.error){console.error("Recommandés",r.error);const m=(r.error.code?r.error.code+" · ":"")+(r.error.message||"Erreur")+(r.error.hint?" — "+r.error.hint:"");
       setErr(r.error.code==="42P01"||r.error.code==="PGRST205"||/lp24_recommandes.*(does not exist|schema cache)|(does not exist|schema cache).*lp24_recommandes/i.test(r.error.message||"")?"absent:"+m:m);setListe([]);return;}
-    setListe((r.data||[]).filter(x=>String(x.site||"Levallois")===SITE));
+    setListe((r.data||[]).filter(x=>String(x.site||"Levallois")===SITE).map(x=>({...x,destinataire:MAJ(x.destinataire),service:MAJ(x.service),adresse:MAJ(x.adresse)})));
     const p=await sb.from("lp24_recommandes_photos").select("rec_id,type");const m={};(p.data||[]).forEach(x=>{m[x.rec_id]=m[x.rec_id]||{};m[x.rec_id][x.type]=true;});setPhotos(m);}catch(e){setErr(e.message);setListe([]);}};
   const enregPhoto=async(recId,type,data)=>{if(!data)return;const r=await sb.from("lp24_recommandes_photos").upsert({id:recId+"-"+type,rec_id:recId,type,data,le:new Date().toISOString()});if(r.error)throw r.error;};
   const ouvrirPhoto=async(x,type)=>{setVoir({titre:(type==="ar"?"Accusé de réception":"Preuve de dépôt")+" — "+numF(x.numero),src:""});
     const r=await sb.from("lp24_recommandes_photos").select("data").eq("id",x.id+"-"+type).maybeSingle();setVoir(v=>v&&{...v,src:(r.data&&r.data.data)||"",vide:!(r.data&&r.data.data)});};
   const etapeTxt=p=>setLecture("📷 Lecture de la photo… "+p+" %");
   const photoDepot=async file=>{if(!file)return;setLecture("📷 Lecture de la photo…");
-    try{const data=await recCompresser(file);setForm(f=>f&&({...f,photo_depot:data}));const n=await recLirePhoto(file,etapeTxt);
-      if(n){setForm(f=>f&&({...f,numero:numF(n)}));setLecture("✅ Numéro lu : "+numF(n)+" — vérifie-le avant d'enregistrer");}else setLecture("⚠️ Numéro non reconnu : saisis-le à la main (la photo est gardée)");}
+    try{const data=await recCompresser(file);setForm(f=>f&&({...f,photo_depot:data}));const r=await recLirePhotoComplet(file,etapeTxt);
+      const L=liste||[];const collabNoms=(badges||[]).filter(b=>b.statut!=="Archivé").map(b=>(String(b.prenom||"")+" "+String(b.nom||"").toUpperCase()).trim());
+      const dest=r.destinataire?(recRapprocher(r.destinataire,L.map(x=>x.destinataire))||r.destinataire):"";
+      const dem=r.expediteur?recRapprocher(r.expediteur,collabNoms):null;const serv=r.expediteur&&!dem?recRapprocher(r.expediteur,L.map(x=>x.service)):null;
+      const lus=[];setForm(f=>{if(!f)return f;const g={...f,lus:{}};
+        if(r.numero&&!f.numero){g.numero=numF(r.numero);g.lus.numero=1;lus.push("numéro");}
+        if(dest&&!f.destinataire){g.destinataire=MAJ(dest);g.lus.destinataire=1;lus.push("destinataire");}
+        if(r.adresse&&!f.adresse){g.adresse=MAJ(r.adresse);g.lus.adresse=1;}
+        if(dem&&!f.demandeur){g.demandeur=dem;g.lus.demandeur=1;lus.push("demandeur");}
+        if(serv&&!f.service){g.service=MAJ(serv);g.lus.service=1;lus.push("service");}
+        return g;});
+      setLecture(r.numero||dest?"✅ Lu sur la photo : vérifie les champs en orange avant de valider":"⚠️ Rien de lisible : remplis à la main (la photo est gardée)");}
     catch(e){setLecture("⚠️ Lecture impossible ("+(e.message||"erreur")+") — la photo est gardée");}};
   const photoAr=async file=>{if(!file)return;setLecture("📷 Lecture de l'accusé de réception…");
     try{const data=await recCompresser(file);const n=await recLirePhoto(file,p=>setLecture("📷 Lecture de l'accusé de réception… "+p+" %"));setLecture("");
@@ -4283,8 +4316,8 @@ function VueRecommandes({showToast,addLog,badges,session}){
   const enregistrer=async()=>{const f=form;const num=String(f.numero||"").replace(/\s/g,"").toUpperCase();
     if(!num){showToast("⚠️ Indique le numéro du recommandé","err");return;}if(!String(f.destinataire||"").trim()){showToast("⚠️ Indique le destinataire","err");return;}
     if(!f.id&&(liste||[]).some(x=>String(x.numero).replace(/\s/g,"").toUpperCase()===num)){showToast("⚠️ Ce numéro est déjà enregistré","err");return;}
-    const row={numero:num,envoye_le:f.envoye_le||auj,type:f.type,avec_ar:!!f.avec_ar,demandeur:String(f.demandeur||"").trim(),service:String(f.service||"").trim(),destinataire:String(f.destinataire||"").trim(),
-      adresse:String(f.adresse||"").trim(),objet:String(f.objet||"").trim(),note:String(f.note||"").trim(),site:SITE,maj:new Date().toISOString(),...(f.id?{statut:f.statut||"envoye",distribue_le:f.statut&&f.statut!=="envoye"?(f.distribue_le||auj):null}:{})};
+    const row={numero:num,envoye_le:f.envoye_le||auj,type:f.type,avec_ar:!!f.avec_ar,demandeur:String(f.demandeur||"").trim(),service:MAJ(f.service),destinataire:MAJ(f.destinataire),
+      adresse:MAJ(f.adresse),objet:String(f.objet||"").trim(),note:String(f.note||"").trim(),site:SITE,maj:new Date().toISOString(),...(f.id?{statut:f.statut||"envoye",distribue_le:f.statut&&f.statut!=="envoye"?(f.distribue_le||auj):null}:{})};
     try{const nid=f.id||(crypto.randomUUID?crypto.randomUUID():String(Date.now()));
       const r=f.id?await sb.from("lp24_recommandes").update(row).eq("id",f.id):await sb.from("lp24_recommandes").insert({...row,id:nid,statut:"envoye",cree_par:(session&&session.label)||""});
       if(r.error)throw r.error;if(f.photo_depot)await enregPhoto(nid,"depot",f.photo_depot);addLog&&addLog((f.id?"Recommandé modifié ":"Recommandé envoyé ")+numF(num)+" → "+row.destinataire);showToast(f.id?"✅ Recommandé modifié":"✉️ Recommandé enregistré");setForm(null);setLecture("");charger();}
@@ -4302,7 +4335,8 @@ function VueRecommandes({showToast,addLog,badges,session}){
     el("div",{style:{...carte,padding:"14px 16px"}},el("div",{style:{fontSize:26,fontWeight:800,color:"var(--text)"}},v),el("div",{style:{fontSize:12,fontWeight:700,color:"var(--text)"}},t),s&&el("div",{style:{fontSize:11,color:"var(--text3)"}},s));
   const th={textAlign:"left",padding:"9px 12px",fontSize:10.5,fontWeight:700,textTransform:"uppercase",letterSpacing:".4px",color:"var(--text2)",whiteSpace:"nowrap"};const td={padding:"10px 12px",verticalAlign:"middle"};
   const champ=(l,x)=>el("label",{style:{display:"block"}},el("div",{style:{fontSize:10.5,fontWeight:700,textTransform:"uppercase",letterSpacing:".4px",color:"var(--text2)",marginBottom:5}},l),x);
-  const inp=(k,ph,o)=>el("input",{className:"inp",value:form[k]||"",placeholder:ph||"",onChange:e=>setForm(f=>({...f,[k]:e.target.value})),style:{width:"100%"},...(o||{})});
+  const lu=k=>form&&form.lus&&form.lus[k]?{border:"1.5px solid #F59E0B",background:"#FFFBEB"}:{};
+  const inp=(k,ph,o)=>{const oo=o||{};return el("input",{className:"inp",value:form[k]||"",placeholder:ph||"",onChange:e=>{const v=e.target.value;setForm(f=>({...f,[k]:v,lus:{...(f.lus||{}),[k]:0}}));},...oo,style:{width:"100%",...(oo.style||{}),...lu(k)}});};
   const fenetre=(titre,fermer,corps)=>el("div",{className:"modal-overlay",onClick:e=>{if(e.target===e.currentTarget)fermer();}},el("div",{className:"modal",style:{maxWidth:620,width:"100%",maxHeight:"92vh",overflow:"auto",padding:22}},
     el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}},el("h3",{style:{fontWeight:800,fontSize:17,color:"var(--text)"}},titre),el("button",{type:"button",className:"btn-icon",onClick:fermer,"aria-label":"Fermer"},"✕")),corps));
   const collabs=(badges||[]).filter(b=>b.statut!=="Archivé");
@@ -4311,19 +4345,19 @@ function VueRecommandes({showToast,addLog,badges,session}){
     el("div",{style:{flex:1}},el("div",{style:{fontWeight:700,fontSize:13,color:"var(--text)"}},src?"Remplacer la photo":titre),el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:2}},lecture||aide)),
     el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";onFile(f);}}));
   const fiche=form&&fenetre(form.id?"Recommandé "+numF(form.numero):"Nouveau recommandé",()=>{setForm(null);setLecture("");},el("div",{style:{display:"flex",flexDirection:"column",gap:12}},
-    !form.id&&zonePhoto("Prendre en photo la preuve de dépôt",form.photo_depot,photoDepot,"Le numéro est lu automatiquement et la photo est gardée."),
+    !form.id&&zonePhoto("Prendre en photo la preuve de dépôt",form.photo_depot,photoDepot,"Le numéro, le destinataire et l'expéditeur sont lus sur la photo, puis tu vérifies avant de valider."),
     el("div",{style:{display:"grid",gridTemplateColumns:"1.6fr 1fr",gap:10}},champ("N° du recommandé *",inp("numero","1A 123 456 7890 1",{style:{width:"100%",fontFamily:"ui-monospace,monospace",fontWeight:700,textTransform:"uppercase"}})),champ("Envoyé le",inp("envoye_le","",{type:"date"}))),
     el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,alignItems:"end"}},champ("Type",el("select",{className:"inp",value:form.type,onChange:e=>setForm(f=>({...f,type:e.target.value})),style:{width:"100%"}},["R1","R2","R3","International"].map(t=>el("option",{key:t},t)))),
       el("label",{style:{display:"flex",alignItems:"center",gap:8,fontSize:13,color:"var(--text)",paddingBottom:9,cursor:"pointer"}},el("input",{type:"checkbox",checked:!!form.avec_ar,onChange:e=>setForm(f=>({...f,avec_ar:e.target.checked}))}),"Avec avis de réception")),
-    champ("Destinataire *",inp("destinataire","Nom ou société")),
-    champ("Adresse",el("textarea",{className:"inp",rows:2,value:form.adresse||"",onChange:e=>setForm(f=>({...f,adresse:e.target.value})),style:{width:"100%",resize:"vertical"},placeholder:"N°, rue, code postal, ville"})),
-    el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},champ("Demandé par",el(React.Fragment,null,inp("demandeur","Collaborateur",{list:"rec-collab"}),el("datalist",{id:"rec-collab"},collabs.map(b=>el("option",{key:b.id,value:(String(b.prenom||"")+" "+String(b.nom||"").toUpperCase()).trim()}))))),champ("Service",inp("service","RH, Juridique, Achats…"))),
+    champ("Destinataire *",el(React.Fragment,null,inp("destinataire","Nom ou société",{list:"rec-dest",style:{textTransform:"uppercase"}}),el("datalist",{id:"rec-dest"},[...new Set((liste||[]).map(x=>x.destinataire).filter(Boolean))].sort().map(d=>el("option",{key:d,value:d}))))),
+    champ("Adresse",el("textarea",{className:"inp",rows:2,value:form.adresse||"",onChange:e=>{const v=e.target.value;setForm(f=>({...f,adresse:v,lus:{...(f.lus||{}),adresse:0}}));},style:{width:"100%",resize:"vertical",...lu("adresse")},placeholder:"N°, rue, code postal, ville"})),
+    el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},champ("Demandé par",el(React.Fragment,null,inp("demandeur","Collaborateur",{list:"rec-collab"}),el("datalist",{id:"rec-collab"},collabs.map(b=>el("option",{key:b.id,value:(String(b.prenom||"")+" "+String(b.nom||"").toUpperCase()).trim()}))))),champ("Expéditeur / service",el(React.Fragment,null,inp("service","ACHATS INDIRECTS, FLOTTE, RH…",{list:"rec-serv",style:{textTransform:"uppercase"}}),el("datalist",{id:"rec-serv"},[...new Set((liste||[]).map(x=>x.service).filter(Boolean))].sort().map(d=>el("option",{key:d,value:d})))))),
     form.id&&el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},champ("Statut",el("select",{className:"inp",value:form.statut||"envoye",onChange:e=>setForm(f=>({...f,statut:e.target.value})),style:{width:"100%"}},[["envoye","En cours"],["distribue","Distribué (AR reçu)"],["retourne","Retourné"],["perdu","Perdu"]].map(([v,l])=>el("option",{key:v,value:v},l)))),
       form.statut&&form.statut!=="envoye"?champ("Le",inp("distribue_le","",{type:"date"})):el("span")),
     champ("Note",inp("note","")),
     el("div",{style:{display:"flex",gap:8,justifyContent:"space-between",marginTop:4}},
       form.id?el("button",{type:"button",className:"btn btn-outline",onClick:()=>supprimer(form)},"Supprimer"):el("span"),
-      el("button",{type:"button",className:"btn btn-primary",onClick:enregistrer},form.id?"Enregistrer":"Enregistrer l'envoi"))));
+      el("button",{type:"button",className:"btn btn-primary",onClick:enregistrer},form.id?"Enregistrer":form.lus&&Object.values(form.lus).some(Boolean)?"J'ai vérifié, valider":"Enregistrer l'envoi"))));
   const[imp,setImp]=React.useState(null);const[lots,setLots]=React.useState(null);const[suiviEnCours,setSuiviEnCours]=React.useState(false);
   const suiviLaPoste=async()=>{if(!sb)return;setSuiviEnCours(true);
     try{const r=await sb.rpc("lp24_suivi_maintenant",{p_etape:"lancer"});
@@ -11299,8 +11333,31 @@ async function recLirePhoto(file,etape){
   try{if("BarcodeDetector" in window){const bm=await createImageBitmap(file);const d=await new window.BarcodeDetector().detect(bm);for(const x of d){const n=recLireNumero(x.rawValue);if(n)return n;}}}catch(e){}
   await chargerTesseract();const r=await window.Tesseract.recognize(file,"fra",{logger:m=>{if(m&&m.status==="recognizing text"&&etape)etape(Math.round((m.progress||0)*100));}});
   return recLireNumero((r&&r.data&&r.data.text)||"");}
+// Lecture complète d'une preuve de dépôt : numéro + blocs Expéditeur / Destinataire
+async function recLirePhotoComplet(file,etape){
+  let numero="";try{if("BarcodeDetector" in window){const bm=await createImageBitmap(file);const d=await new window.BarcodeDetector().detect(bm);for(const x of d){const n=recLireNumero(x.rawValue);if(n){numero=n;break;}}}}catch(e){}
+  await chargerTesseract();const r=await window.Tesseract.recognize(file,"fra",{logger:m=>{if(m&&m.status==="recognizing text"&&etape)etape(Math.round((m.progress||0)*100));}});
+  const texte=(r&&r.data&&r.data.text)||"";if(!numero)numero=recLireNumero(texte);
+  const sa=t=>t.normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase();
+  const lignes=texte.split(/\n+/).map(l=>l.replace(/[|_~=«»"]+/g," ").replace(/\s+/g," ").trim()).filter(Boolean);
+  const bloc=re=>{const i=lignes.findIndex(l=>re.test(sa(l)));if(i<0)return [];const out=[];
+    const apres=lignes[i].replace(/^.*?(EXP[EÉ]DITEUR|DESTINATAIRE)\s*:?\s*/i,"").trim();if(apres.length>2)out.push(apres);
+    for(let j=i+1;j<lignes.length&&out.length<5;j++){const L=sa(lignes[j]);if(/EXPEDITEUR|DESTINATAIRE|PREUVE DE DEPOT|AVIS DE RECEPTION|RECOMMANDE|LA POSTE|N[°O] ?D|CODE|SIGNATURE|DATE/.test(L)&&out.length)break;
+      if(/^(NOM|PRENOM|ADRESSE|RAISON SOCIALE)\b/.test(L)){const v=lignes[j].replace(/^[^:]*:?\s*/,"").trim();if(v.length>1)out.push(v);continue;}
+      if(lignes[j].length>2&&/[A-Za-zÀ-ÿ]/.test(lignes[j]))out.push(lignes[j]);}
+    return out;};
+  const dest=bloc(/DESTINATAIRE/),exp=bloc(/EXPEDITEUR/);
+  const nom=b=>(b.find(l=>!/^\d/.test(l)&&!/\b\d{5}\b/.test(l))||"").slice(0,80);
+  const adr=b=>b.filter(l=>l!==nom(b)).join(", ").slice(0,200);
+  return {numero,destinataire:nom(dest),adresse:adr(dest),expediteur:nom(exp),texte};}
+// Rapproche un texte lu (souvent mal écrit) d'une liste de valeurs connues
+function recRapprocher(lu,choix){const n=t=>String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
+  const a=n(lu);if(a.length<3)return null;const lev=(x,y)=>{const d=Array.from({length:x.length+1},(_,i)=>[i]);for(let j=1;j<=y.length;j++)d[0][j]=j;
+    for(let i=1;i<=x.length;i++)for(let j=1;j<=y.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(x[i-1]===y[j-1]?0:1));return d[x.length][y.length];};
+  let best=null,bs=0;[...new Set(choix.filter(Boolean))].forEach(c=>{const b=n(c);if(!b)return;const sc=b.includes(a)||a.includes(b)?.9:1-lev(a,b)/Math.max(a.length,b.length);if(sc>bs){bs=sc;best=c;}});
+  return bs>=.72?best:null;}
 function VueRecommandes({showToast,addLog,badges,session}){
-  const el=React.createElement;const SITE="Levallois";
+  const el=React.createElement;const SITE="Levallois";const MAJ=t=>String(t||"").replace(/\s+/g," ").trim().toLocaleUpperCase("fr-FR");
   const[photos,setPhotos]=React.useState({});const[lecture,setLecture]=React.useState("");const[voir,setVoir]=React.useState(null);const refAr=React.useRef(null);
   const[liste,setListe]=React.useState(null);const[err,setErr]=React.useState("");const[filtre,setFiltre]=React.useState("cours");const[q,setQ]=React.useState("");
   const[form,setForm]=React.useState(null);const[ar,setAr]=React.useState(null);
@@ -11308,15 +11365,25 @@ function VueRecommandes({showToast,addLog,badges,session}){
   const charger=async()=>{if(!sb){setListe([]);return;}try{const r=await sb.from("lp24_recommandes").select("*").order("envoye_le",{ascending:false}).limit(2000);
     if(r.error){console.error("Recommandés",r.error);const m=(r.error.code?r.error.code+" · ":"")+(r.error.message||"Erreur")+(r.error.hint?" — "+r.error.hint:"");
       setErr(r.error.code==="42P01"||r.error.code==="PGRST205"||/lp24_recommandes.*(does not exist|schema cache)|(does not exist|schema cache).*lp24_recommandes/i.test(r.error.message||"")?"absent:"+m:m);setListe([]);return;}
-    setListe((r.data||[]).filter(x=>String(x.site||"Levallois")===SITE));
+    setListe((r.data||[]).filter(x=>String(x.site||"Levallois")===SITE).map(x=>({...x,destinataire:MAJ(x.destinataire),service:MAJ(x.service),adresse:MAJ(x.adresse)})));
     const p=await sb.from("lp24_recommandes_photos").select("rec_id,type");const m={};(p.data||[]).forEach(x=>{m[x.rec_id]=m[x.rec_id]||{};m[x.rec_id][x.type]=true;});setPhotos(m);}catch(e){setErr(e.message);setListe([]);}};
   const enregPhoto=async(recId,type,data)=>{if(!data)return;const r=await sb.from("lp24_recommandes_photos").upsert({id:recId+"-"+type,rec_id:recId,type,data,le:new Date().toISOString()});if(r.error)throw r.error;};
   const ouvrirPhoto=async(x,type)=>{setVoir({titre:(type==="ar"?"Accusé de réception":"Preuve de dépôt")+" — "+numF(x.numero),src:""});
     const r=await sb.from("lp24_recommandes_photos").select("data").eq("id",x.id+"-"+type).maybeSingle();setVoir(v=>v&&{...v,src:(r.data&&r.data.data)||"",vide:!(r.data&&r.data.data)});};
   const etapeTxt=p=>setLecture("📷 Lecture de la photo… "+p+" %");
   const photoDepot=async file=>{if(!file)return;setLecture("📷 Lecture de la photo…");
-    try{const data=await recCompresser(file);setForm(f=>f&&({...f,photo_depot:data}));const n=await recLirePhoto(file,etapeTxt);
-      if(n){setForm(f=>f&&({...f,numero:numF(n)}));setLecture("✅ Numéro lu : "+numF(n)+" — vérifie-le avant d'enregistrer");}else setLecture("⚠️ Numéro non reconnu : saisis-le à la main (la photo est gardée)");}
+    try{const data=await recCompresser(file);setForm(f=>f&&({...f,photo_depot:data}));const r=await recLirePhotoComplet(file,etapeTxt);
+      const L=liste||[];const collabNoms=(badges||[]).filter(b=>b.statut!=="Archivé").map(b=>(String(b.prenom||"")+" "+String(b.nom||"").toUpperCase()).trim());
+      const dest=r.destinataire?(recRapprocher(r.destinataire,L.map(x=>x.destinataire))||r.destinataire):"";
+      const dem=r.expediteur?recRapprocher(r.expediteur,collabNoms):null;const serv=r.expediteur&&!dem?recRapprocher(r.expediteur,L.map(x=>x.service)):null;
+      const lus=[];setForm(f=>{if(!f)return f;const g={...f,lus:{}};
+        if(r.numero&&!f.numero){g.numero=numF(r.numero);g.lus.numero=1;lus.push("numéro");}
+        if(dest&&!f.destinataire){g.destinataire=MAJ(dest);g.lus.destinataire=1;lus.push("destinataire");}
+        if(r.adresse&&!f.adresse){g.adresse=MAJ(r.adresse);g.lus.adresse=1;}
+        if(dem&&!f.demandeur){g.demandeur=dem;g.lus.demandeur=1;lus.push("demandeur");}
+        if(serv&&!f.service){g.service=MAJ(serv);g.lus.service=1;lus.push("service");}
+        return g;});
+      setLecture(r.numero||dest?"✅ Lu sur la photo : vérifie les champs en orange avant de valider":"⚠️ Rien de lisible : remplis à la main (la photo est gardée)");}
     catch(e){setLecture("⚠️ Lecture impossible ("+(e.message||"erreur")+") — la photo est gardée");}};
   const photoAr=async file=>{if(!file)return;setLecture("📷 Lecture de l'accusé de réception…");
     try{const data=await recCompresser(file);const n=await recLirePhoto(file,p=>setLecture("📷 Lecture de l'accusé de réception… "+p+" %"));setLecture("");
@@ -11340,8 +11407,8 @@ function VueRecommandes({showToast,addLog,badges,session}){
   const enregistrer=async()=>{const f=form;const num=String(f.numero||"").replace(/\s/g,"").toUpperCase();
     if(!num){showToast("⚠️ Indique le numéro du recommandé","err");return;}if(!String(f.destinataire||"").trim()){showToast("⚠️ Indique le destinataire","err");return;}
     if(!f.id&&(liste||[]).some(x=>String(x.numero).replace(/\s/g,"").toUpperCase()===num)){showToast("⚠️ Ce numéro est déjà enregistré","err");return;}
-    const row={numero:num,envoye_le:f.envoye_le||auj,type:f.type,avec_ar:!!f.avec_ar,demandeur:String(f.demandeur||"").trim(),service:String(f.service||"").trim(),destinataire:String(f.destinataire||"").trim(),
-      adresse:String(f.adresse||"").trim(),objet:String(f.objet||"").trim(),note:String(f.note||"").trim(),site:SITE,maj:new Date().toISOString(),...(f.id?{statut:f.statut||"envoye",distribue_le:f.statut&&f.statut!=="envoye"?(f.distribue_le||auj):null}:{})};
+    const row={numero:num,envoye_le:f.envoye_le||auj,type:f.type,avec_ar:!!f.avec_ar,demandeur:String(f.demandeur||"").trim(),service:MAJ(f.service),destinataire:MAJ(f.destinataire),
+      adresse:MAJ(f.adresse),objet:String(f.objet||"").trim(),note:String(f.note||"").trim(),site:SITE,maj:new Date().toISOString(),...(f.id?{statut:f.statut||"envoye",distribue_le:f.statut&&f.statut!=="envoye"?(f.distribue_le||auj):null}:{})};
     try{const nid=f.id||(crypto.randomUUID?crypto.randomUUID():String(Date.now()));
       const r=f.id?await sb.from("lp24_recommandes").update(row).eq("id",f.id):await sb.from("lp24_recommandes").insert({...row,id:nid,statut:"envoye",cree_par:(session&&session.label)||""});
       if(r.error)throw r.error;if(f.photo_depot)await enregPhoto(nid,"depot",f.photo_depot);addLog&&addLog((f.id?"Recommandé modifié ":"Recommandé envoyé ")+numF(num)+" → "+row.destinataire);showToast(f.id?"✅ Recommandé modifié":"✉️ Recommandé enregistré");setForm(null);setLecture("");charger();}
@@ -11359,7 +11426,8 @@ function VueRecommandes({showToast,addLog,badges,session}){
     el("div",{style:{...carte,padding:"14px 16px"}},el("div",{style:{fontSize:26,fontWeight:800,color:"var(--text)"}},v),el("div",{style:{fontSize:12,fontWeight:700,color:"var(--text)"}},t),s&&el("div",{style:{fontSize:11,color:"var(--text3)"}},s));
   const th={textAlign:"left",padding:"9px 12px",fontSize:10.5,fontWeight:700,textTransform:"uppercase",letterSpacing:".4px",color:"var(--text2)",whiteSpace:"nowrap"};const td={padding:"10px 12px",verticalAlign:"middle"};
   const champ=(l,x)=>el("label",{style:{display:"block"}},el("div",{style:{fontSize:10.5,fontWeight:700,textTransform:"uppercase",letterSpacing:".4px",color:"var(--text2)",marginBottom:5}},l),x);
-  const inp=(k,ph,o)=>el("input",{className:"inp",value:form[k]||"",placeholder:ph||"",onChange:e=>setForm(f=>({...f,[k]:e.target.value})),style:{width:"100%"},...(o||{})});
+  const lu=k=>form&&form.lus&&form.lus[k]?{border:"1.5px solid #F59E0B",background:"#FFFBEB"}:{};
+  const inp=(k,ph,o)=>{const oo=o||{};return el("input",{className:"inp",value:form[k]||"",placeholder:ph||"",onChange:e=>{const v=e.target.value;setForm(f=>({...f,[k]:v,lus:{...(f.lus||{}),[k]:0}}));},...oo,style:{width:"100%",...(oo.style||{}),...lu(k)}});};
   const fenetre=(titre,fermer,corps)=>el("div",{className:"modal-overlay",onClick:e=>{if(e.target===e.currentTarget)fermer();}},el("div",{className:"modal",style:{maxWidth:620,width:"100%",maxHeight:"92vh",overflow:"auto",padding:22}},
     el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}},el("h3",{style:{fontWeight:800,fontSize:17,color:"var(--text)"}},titre),el("button",{type:"button",className:"btn-icon",onClick:fermer,"aria-label":"Fermer"},"✕")),corps));
   const collabs=(badges||[]).filter(b=>b.statut!=="Archivé");
@@ -11368,19 +11436,19 @@ function VueRecommandes({showToast,addLog,badges,session}){
     el("div",{style:{flex:1}},el("div",{style:{fontWeight:700,fontSize:13,color:"var(--text)"}},src?"Remplacer la photo":titre),el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:2}},lecture||aide)),
     el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";onFile(f);}}));
   const fiche=form&&fenetre(form.id?"Recommandé "+numF(form.numero):"Nouveau recommandé",()=>{setForm(null);setLecture("");},el("div",{style:{display:"flex",flexDirection:"column",gap:12}},
-    !form.id&&zonePhoto("Prendre en photo la preuve de dépôt",form.photo_depot,photoDepot,"Le numéro est lu automatiquement et la photo est gardée."),
+    !form.id&&zonePhoto("Prendre en photo la preuve de dépôt",form.photo_depot,photoDepot,"Le numéro, le destinataire et l'expéditeur sont lus sur la photo, puis tu vérifies avant de valider."),
     el("div",{style:{display:"grid",gridTemplateColumns:"1.6fr 1fr",gap:10}},champ("N° du recommandé *",inp("numero","1A 123 456 7890 1",{style:{width:"100%",fontFamily:"ui-monospace,monospace",fontWeight:700,textTransform:"uppercase"}})),champ("Envoyé le",inp("envoye_le","",{type:"date"}))),
     el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,alignItems:"end"}},champ("Type",el("select",{className:"inp",value:form.type,onChange:e=>setForm(f=>({...f,type:e.target.value})),style:{width:"100%"}},["R1","R2","R3","International"].map(t=>el("option",{key:t},t)))),
       el("label",{style:{display:"flex",alignItems:"center",gap:8,fontSize:13,color:"var(--text)",paddingBottom:9,cursor:"pointer"}},el("input",{type:"checkbox",checked:!!form.avec_ar,onChange:e=>setForm(f=>({...f,avec_ar:e.target.checked}))}),"Avec avis de réception")),
-    champ("Destinataire *",inp("destinataire","Nom ou société")),
-    champ("Adresse",el("textarea",{className:"inp",rows:2,value:form.adresse||"",onChange:e=>setForm(f=>({...f,adresse:e.target.value})),style:{width:"100%",resize:"vertical"},placeholder:"N°, rue, code postal, ville"})),
-    el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},champ("Demandé par",el(React.Fragment,null,inp("demandeur","Collaborateur",{list:"rec-collab"}),el("datalist",{id:"rec-collab"},collabs.map(b=>el("option",{key:b.id,value:(String(b.prenom||"")+" "+String(b.nom||"").toUpperCase()).trim()}))))),champ("Service",inp("service","RH, Juridique, Achats…"))),
+    champ("Destinataire *",el(React.Fragment,null,inp("destinataire","Nom ou société",{list:"rec-dest",style:{textTransform:"uppercase"}}),el("datalist",{id:"rec-dest"},[...new Set((liste||[]).map(x=>x.destinataire).filter(Boolean))].sort().map(d=>el("option",{key:d,value:d}))))),
+    champ("Adresse",el("textarea",{className:"inp",rows:2,value:form.adresse||"",onChange:e=>{const v=e.target.value;setForm(f=>({...f,adresse:v,lus:{...(f.lus||{}),adresse:0}}));},style:{width:"100%",resize:"vertical",...lu("adresse")},placeholder:"N°, rue, code postal, ville"})),
+    el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},champ("Demandé par",el(React.Fragment,null,inp("demandeur","Collaborateur",{list:"rec-collab"}),el("datalist",{id:"rec-collab"},collabs.map(b=>el("option",{key:b.id,value:(String(b.prenom||"")+" "+String(b.nom||"").toUpperCase()).trim()}))))),champ("Expéditeur / service",el(React.Fragment,null,inp("service","ACHATS INDIRECTS, FLOTTE, RH…",{list:"rec-serv",style:{textTransform:"uppercase"}}),el("datalist",{id:"rec-serv"},[...new Set((liste||[]).map(x=>x.service).filter(Boolean))].sort().map(d=>el("option",{key:d,value:d})))))),
     form.id&&el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},champ("Statut",el("select",{className:"inp",value:form.statut||"envoye",onChange:e=>setForm(f=>({...f,statut:e.target.value})),style:{width:"100%"}},[["envoye","En cours"],["distribue","Distribué (AR reçu)"],["retourne","Retourné"],["perdu","Perdu"]].map(([v,l])=>el("option",{key:v,value:v},l)))),
       form.statut&&form.statut!=="envoye"?champ("Le",inp("distribue_le","",{type:"date"})):el("span")),
     champ("Note",inp("note","")),
     el("div",{style:{display:"flex",gap:8,justifyContent:"space-between",marginTop:4}},
       form.id?el("button",{type:"button",className:"btn btn-outline",onClick:()=>supprimer(form)},"Supprimer"):el("span"),
-      el("button",{type:"button",className:"btn btn-primary",onClick:enregistrer},form.id?"Enregistrer":"Enregistrer l'envoi"))));
+      el("button",{type:"button",className:"btn btn-primary",onClick:enregistrer},form.id?"Enregistrer":form.lus&&Object.values(form.lus).some(Boolean)?"J'ai vérifié, valider":"Enregistrer l'envoi"))));
   const[imp,setImp]=React.useState(null);const[lots,setLots]=React.useState(null);const[suiviEnCours,setSuiviEnCours]=React.useState(false);
   const suiviLaPoste=async()=>{if(!sb)return;setSuiviEnCours(true);
     try{const r=await sb.rpc("lp24_suivi_maintenant",{p_etape:"lancer"});
@@ -14826,7 +14894,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v145';var affiche=false,dernier=0;
+    var VERSION_PAGE='v146';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
