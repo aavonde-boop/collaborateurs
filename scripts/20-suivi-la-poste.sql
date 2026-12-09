@@ -59,7 +59,7 @@ end $f$;
 -- 2) Lit les réponses reçues et met à jour les recommandés
 create or replace function public.lp24_suivi_traiter() returns integer
 language plpgsql security definer set search_path = public, extensions as $f$
-declare q record; js jsonb; ev jsonb; code text; lab text; dt timestamptz; n int := 0;
+declare q record; js jsonb; ev jsonb; code text; lab text; dt timestamptz; dep timestamptz; n int := 0;
 begin
   for q in select rq.rid, rq.rec_id, rs.status_code, rs.content
              from public.lp24_laposte_requetes rq join net._http_response rs on rs.id = rq.rid loop
@@ -69,7 +69,10 @@ begin
         select e into ev from jsonb_array_elements(coalesce(js->'shipment'->'event', '[]'::jsonb)) e
           order by (e->>'date')::timestamptz desc nulls last limit 1;
         code := ev->>'code'; lab := ev->>'label'; dt := (ev->>'date')::timestamptz;
+        -- date d'envoi réelle = premier événement La Poste (dépôt / prise en charge)
+        select min((e->>'date')::timestamptz) into dep from jsonb_array_elements(coalesce(js->'shipment'->'event', '[]'::jsonb)) e;
         update public.lp24_recommandes set suivi_code = code, suivi_label = lab, suivi_date = dt, suivi_maj = now(),
+               envoye_le = coalesce((dep at time zone 'Europe/Paris')::date, envoye_le),
                statut = case when statut <> 'envoye' then statut
                              when code = 'DI1' then 'distribue'
                              when code in ('DI2','RE1') then 'retourne' else statut end,

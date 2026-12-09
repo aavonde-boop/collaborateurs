@@ -4268,6 +4268,11 @@ function VueRecommandes({showToast,addLog,badges,session}){
       else{setAr({x:null,date:auj,photo:data,lu:n});}}
     catch(e){setLecture("");showToast("⚠️ Lecture impossible : "+(e.message||"erreur"),"err");}};
   React.useEffect(()=>{charger();},[]);
+  const autoFait=React.useRef(false);
+  React.useEffect(()=>{if(!liste||autoFait.current||!sb)return;autoFait.current=true;
+    const vieux=liste.filter(x=>x.statut==="envoye"&&(!x.suivi_maj||Date.now()-new Date(x.suivi_maj)>2*36e5));if(!vieux.length)return;
+    (async()=>{try{const r=await sb.rpc("lp24_suivi_maintenant",{p_etape:"lancer"});if(r.error||!(r.data>0))return;setSuiviEnCours(true);
+      await new Promise(ok=>setTimeout(ok,8000));await sb.rpc("lp24_suivi_maintenant",{p_etape:"traiter"});await charger();}catch(e){}setSuiviEnCours(false);})();},[liste]);
   const jours=d=>Math.floor((new Date(auj)-new Date(d))/864e5);
   const etat=x=>x.statut==="distribue"?["AR reçu","#1E3A8A","#E0E7FF"]:x.statut==="retourne"?["Retourné","#475569","#E2E8F0"]:x.statut==="perdu"?["Perdu","#475569","#E2E8F0"]:jours(x.envoye_le)>15?["À relancer","#B45309","#FEF3C7"]:["En cours","#334155","#F1F5F9"];
   const pill=(t,c,b)=>el("span",{style:{display:"inline-block",fontSize:11,fontWeight:700,color:c,background:b,borderRadius:999,padding:"3px 9px",whiteSpace:"nowrap"}},t);
@@ -4279,7 +4284,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
     if(!num){showToast("⚠️ Indique le numéro du recommandé","err");return;}if(!String(f.destinataire||"").trim()){showToast("⚠️ Indique le destinataire","err");return;}
     if(!f.id&&(liste||[]).some(x=>String(x.numero).replace(/\s/g,"").toUpperCase()===num)){showToast("⚠️ Ce numéro est déjà enregistré","err");return;}
     const row={numero:num,envoye_le:f.envoye_le||auj,type:f.type,avec_ar:!!f.avec_ar,demandeur:String(f.demandeur||"").trim(),service:String(f.service||"").trim(),destinataire:String(f.destinataire||"").trim(),
-      adresse:String(f.adresse||"").trim(),objet:String(f.objet||"").trim(),note:String(f.note||"").trim(),site:SITE,maj:new Date().toISOString()};
+      adresse:String(f.adresse||"").trim(),objet:String(f.objet||"").trim(),note:String(f.note||"").trim(),site:SITE,maj:new Date().toISOString(),...(f.id?{statut:f.statut||"envoye",distribue_le:f.statut&&f.statut!=="envoye"?(f.distribue_le||auj):null}:{})};
     try{const nid=f.id||(crypto.randomUUID?crypto.randomUUID():String(Date.now()));
       const r=f.id?await sb.from("lp24_recommandes").update(row).eq("id",f.id):await sb.from("lp24_recommandes").insert({...row,id:nid,statut:"envoye",cree_par:(session&&session.label)||""});
       if(r.error)throw r.error;if(f.photo_depot)await enregPhoto(nid,"depot",f.photo_depot);addLog&&addLog((f.id?"Recommandé modifié ":"Recommandé envoyé ")+numF(num)+" → "+row.destinataire);showToast(f.id?"✅ Recommandé modifié":"✉️ Recommandé enregistré");setForm(null);setLecture("");charger();}
@@ -4312,8 +4317,9 @@ function VueRecommandes({showToast,addLog,badges,session}){
       el("label",{style:{display:"flex",alignItems:"center",gap:8,fontSize:13,color:"var(--text)",paddingBottom:9,cursor:"pointer"}},el("input",{type:"checkbox",checked:!!form.avec_ar,onChange:e=>setForm(f=>({...f,avec_ar:e.target.checked}))}),"Avec avis de réception")),
     champ("Destinataire *",inp("destinataire","Nom ou société")),
     champ("Adresse",el("textarea",{className:"inp",rows:2,value:form.adresse||"",onChange:e=>setForm(f=>({...f,adresse:e.target.value})),style:{width:"100%",resize:"vertical"},placeholder:"N°, rue, code postal, ville"})),
-    champ("Objet / référence",inp("objet","Mise en demeure, résiliation, dossier n°…")),
     el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},champ("Demandé par",el(React.Fragment,null,inp("demandeur","Collaborateur",{list:"rec-collab"}),el("datalist",{id:"rec-collab"},collabs.map(b=>el("option",{key:b.id,value:(String(b.prenom||"")+" "+String(b.nom||"").toUpperCase()).trim()}))))),champ("Service",inp("service","RH, Juridique, Achats…"))),
+    form.id&&el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},champ("Statut",el("select",{className:"inp",value:form.statut||"envoye",onChange:e=>setForm(f=>({...f,statut:e.target.value})),style:{width:"100%"}},[["envoye","En cours"],["distribue","Distribué (AR reçu)"],["retourne","Retourné"],["perdu","Perdu"]].map(([v,l])=>el("option",{key:v,value:v},l)))),
+      form.statut&&form.statut!=="envoye"?champ("Le",inp("distribue_le","",{type:"date"})):el("span")),
     champ("Note",inp("note","")),
     el("div",{style:{display:"flex",gap:8,justifyContent:"space-between",marginTop:4}},
       form.id?el("button",{type:"button",className:"btn btn-outline",onClick:()=>supprimer(form)},"Supprimer"):el("span"),
@@ -4390,20 +4396,15 @@ function VueRecommandes({showToast,addLog,badges,session}){
   const seg=[["cours","En cours",enCours.length],["relance","À relancer",relance.length],["distribue","AR reçus",L.filter(x=>x.statut==="distribue").length],["retourne","Retournés",L.filter(x=>x.statut==="retourne"||x.statut==="perdu").length],["tous","Tous",L.length]];
   return el("div",null,
     el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginBottom:14,flexWrap:"wrap"}},
-      !mobile&&el("div",{style:{fontSize:13,color:"var(--text3)"}},"Accueil Levallois · suivi des lettres recommandées envoyées"),
+      !mobile&&el("div",{style:{fontSize:13,color:"var(--text3)"}},"Accueil Levallois · suivi La Poste automatique (7h, 13h et à l'ouverture)"+(suiviEnCours?" · vérification en cours…":"")),
       el("div",{style:{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",width:mobile?"100%":"auto"},className:mobile?"rec-actions":""},lecture&&!form&&!ar&&el("span",{style:{fontSize:12,color:"var(--text3)"}},lecture),
-        !mobile&&L.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick:exporter},"📥 Exporter"),
-        el("button",{type:"button",className:"btn btn-outline",disabled:suiviEnCours,onClick:suiviLaPoste,title:"Interroge La Poste pour les recommandés en cours (automatique chaque jour à 7h et 13h)"},suiviEnCours?"Vérification…":mobile?"🔄 Suivi":"🔄 Suivi La Poste"),
-        !mobile&&el("label",{className:"btn btn-outline",style:{cursor:"pointer"},title:"Importer une liste Excel (Destinataire, Numéro de suivi, Date d'envoi…)"},"📤 Importer Excel",
-          el("input",{type:"file",accept:".xlsx,.xls,.xlsm,.csv",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";lireImport(f);}})),
-        el("label",{className:"btn btn-outline",style:{cursor:"pointer"},title:"Photographie l'accusé de réception : le recommandé est retrouvé tout seul"},"📷 AR reçu",
-          el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";photoAr(f);}})),el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mobile?{whiteSpace:"nowrap"}:null},mobile?"+ Nouveau":"+ Nouveau recommandé"))),
+el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mobile?{whiteSpace:"nowrap"}:null},mobile?"+ Nouveau":"+ Nouveau recommandé"))),
     el("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:mobile?6:12,marginBottom:14}},kpi(L.filter(x=>String(x.envoye_le).slice(0,7)===mois).length,"Envoyés ce mois-ci"),kpi(enCours.length,"En cours","en attente d'AR"),
       kpi(relance.length,"À relancer","sans AR depuis plus de 15 jours"),kpi(L.filter(x=>x.statut==="distribue"&&String(x.distribue_le||"").slice(0,7)===mois).length,"AR reçus ce mois-ci")),
     el("div",{style:{display:"flex",gap:10,alignItems:"center",marginBottom:12,flexWrap:"wrap"}},
       el("div",{style:{display:"inline-flex",background:"var(--surface2)",borderRadius:10,padding:3,gap:2,maxWidth:"100%",overflowX:"auto",scrollbarWidth:"none"}},seg.map(([k,l,n])=>el("button",{key:k,type:"button",onClick:()=>setFiltre(k),
         style:{border:"none",cursor:"pointer",borderRadius:8,padding:"6px 12px",whiteSpace:"nowrap",flexShrink:0,fontSize:12.5,fontWeight:filtre===k?700:500,background:filtre===k?"var(--surface)":"transparent",color:filtre===k?"var(--text)":"var(--text2)",boxShadow:filtre===k?"0 1px 2px rgba(0,0,0,.08)":"none"}},l,el("span",{style:{marginLeft:6,fontSize:11,color:"var(--text3)"}},n)))),
-      el("input",{className:"inp",value:q,onChange:e=>setQ(e.target.value),placeholder:"🔍 N°, destinataire, objet…",style:{maxWidth:mobile?"none":280,width:mobile?"100%":undefined}})),
+      el("input",{className:"inp",value:q,onChange:e=>setQ(e.target.value),placeholder:"🔍 N°, destinataire, service…",style:{maxWidth:mobile?"none":280,width:mobile?"100%":undefined}})),
     el("div",{style:{...carte,overflow:"auto"}},
       !liste?el("div",{style:{padding:24,fontSize:13,color:"var(--text3)"}},"Chargement…"):
       err?el("div",{style:{padding:24,fontSize:13,color:"var(--text2)"}},el("b",null,"Supabase refuse la lecture des recommandés."),el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:6,fontFamily:"ui-monospace,monospace"}},err)):
@@ -4416,19 +4417,17 @@ function VueRecommandes({showToast,addLog,badges,session}){
           pill(t,c,b)),
         x.suivi_label&&el("div",{style:{fontSize:12,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:6}},"📮 "+x.suivi_label+(x.suivi_date?" ("+new Date(x.suivi_date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+")":"")),
         el("div",{style:{display:"flex",gap:8,marginTop:8,flexWrap:"wrap",alignItems:"center"}},
-          x.statut==="envoye"?el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 12px",fontWeight:700},onClick:()=>setAr({x,date:auj})},"Retour / AR"):
-            el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 12px"},onClick:()=>setAr({x,date:x.distribue_le||auj})},"Modifier le retour"),
+          el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 12px"},onClick:()=>{setLecture("");setForm({...x,numero:numF(x.numero)});}},"✎ Modifier"),
           ph.depot&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"depot"),style:{border:"none",background:"none",cursor:"pointer",fontSize:12,color:"#1E3A8A",fontWeight:600}},"📎 Dépôt"),
           ph.ar&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"ar"),style:{border:"none",background:"none",cursor:"pointer",fontSize:12,color:"#1E3A8A",fontWeight:600}},"📎 AR")));})):
       el("table",{style:{width:"100%",borderCollapse:"collapse",fontSize:13}},
-        el("thead",null,el("tr",{style:{background:"var(--surface2)"}},["Envoyé le","N° recommandé","Destinataire","Objet","Demandé par","Statut",""].map((h,i)=>el("th",{key:i,style:th},h)))),
+        el("thead",null,el("tr",{style:{background:"var(--surface2)"}},["Envoyé le","N° recommandé","Destinataire","Expéditeur / service","Statut La Poste",""].map((h,i)=>el("th",{key:i,style:th},h)))),
         el("tbody",null,vis.map(x=>{const[t,c,b]=etat(x);return el("tr",{key:x.id,style:{borderTop:"1px solid var(--border)"}},
           el("td",{style:{...td,whiteSpace:"nowrap"}},el("b",null,fr(x.envoye_le)),el("div",{style:{fontSize:11.5,color:"var(--text3)"}},x.statut==="envoye"?"il y a "+jours(x.envoye_le)+" j":"")),
           el("td",{style:{...td,whiteSpace:"nowrap"}},el("a",{href:suivi(x.numero),target:"_blank",rel:"noopener",title:"Suivre sur laposte.fr",style:{fontFamily:"ui-monospace,monospace",fontWeight:700,color:"var(--text)",textDecoration:"none",borderBottom:"1px dashed var(--text3)"}},numF(x.numero)),
             el("div",{style:{fontSize:11.5,color:"var(--text3)"}},x.type+(x.avec_ar?" · avec AR":""))),
           el("td",{style:td},el("b",null,x.destinataire),x.adresse&&el("div",{style:{fontSize:11.5,color:"var(--text3)",maxWidth:240,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},title:x.adresse},x.adresse.replace(/\n/g,", "))),
-          el("td",{style:{...td,color:"var(--text2)",maxWidth:220}},x.objet||"—"),
-          el("td",{style:{...td,color:"var(--text2)"}},x.demandeur||"—",x.service&&el("div",{style:{fontSize:11.5,color:"var(--text3)"}},x.service)),
+          el("td",{style:{...td,color:"var(--text2)"}},x.service||x.demandeur||"—",x.service&&x.demandeur&&el("div",{style:{fontSize:11.5,color:"var(--text3)"}},x.demandeur)),
           el("td",{style:{...td,maxWidth:230}},pill(t,c,b),x.distribue_le&&el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:3}},"le "+fr(x.distribue_le)),
             x.suivi_label&&el("div",{title:"La Poste"+(x.suivi_maj?" · vérifié le "+new Date(x.suivi_maj).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""),style:{fontSize:11.5,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:4,lineHeight:1.35}},
               "📮 "+x.suivi_label+(x.suivi_date?" ("+new Date(x.suivi_date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+")":"")),
@@ -4436,8 +4435,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
               (photos[x.id]||{}).depot&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"depot"),style:{border:"none",background:"none",padding:0,cursor:"pointer",fontSize:11.5,color:"#1E3A8A",fontWeight:600}},"📎 Dépôt"),
               (photos[x.id]||{}).ar&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"ar"),style:{border:"none",background:"none",padding:0,cursor:"pointer",fontSize:11.5,color:"#1E3A8A",fontWeight:600}},"📎 AR")):null),
           el("td",{style:{...td,textAlign:"right",whiteSpace:"nowrap"}},
-            x.statut==="envoye"&&el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 12px",fontWeight:700},onClick:()=>setAr({x,date:auj})},"Retour / AR"),
-            el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 10px",marginLeft:6},title:"Modifier",onClick:()=>x.statut==="envoye"?setForm({...x,numero:numF(x.numero)}):setAr({x,date:x.distribue_le||auj})},"✎")));})))),
+            el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 10px",marginLeft:6},title:"Modifier",onClick:()=>{setLecture("");setForm({...x,numero:numF(x.numero)});}},"✎")));})))),
     fiche,ficheAr,ficheImp,
     voir&&fenetre(voir.titre,()=>setVoir(null),voir.src?el("img",{src:voir.src,alt:voir.titre,style:{width:"100%",borderRadius:8,border:"1px solid var(--border)"}}):el("div",{style:{fontSize:13,color:"var(--text3)"}},voir.vide?"Photo introuvable.":"Chargement…")));
 }
@@ -11283,6 +11281,11 @@ function VueRecommandes({showToast,addLog,badges,session}){
       else{setAr({x:null,date:auj,photo:data,lu:n});}}
     catch(e){setLecture("");showToast("⚠️ Lecture impossible : "+(e.message||"erreur"),"err");}};
   React.useEffect(()=>{charger();},[]);
+  const autoFait=React.useRef(false);
+  React.useEffect(()=>{if(!liste||autoFait.current||!sb)return;autoFait.current=true;
+    const vieux=liste.filter(x=>x.statut==="envoye"&&(!x.suivi_maj||Date.now()-new Date(x.suivi_maj)>2*36e5));if(!vieux.length)return;
+    (async()=>{try{const r=await sb.rpc("lp24_suivi_maintenant",{p_etape:"lancer"});if(r.error||!(r.data>0))return;setSuiviEnCours(true);
+      await new Promise(ok=>setTimeout(ok,8000));await sb.rpc("lp24_suivi_maintenant",{p_etape:"traiter"});await charger();}catch(e){}setSuiviEnCours(false);})();},[liste]);
   const jours=d=>Math.floor((new Date(auj)-new Date(d))/864e5);
   const etat=x=>x.statut==="distribue"?["AR reçu","#1E3A8A","#E0E7FF"]:x.statut==="retourne"?["Retourné","#475569","#E2E8F0"]:x.statut==="perdu"?["Perdu","#475569","#E2E8F0"]:jours(x.envoye_le)>15?["À relancer","#B45309","#FEF3C7"]:["En cours","#334155","#F1F5F9"];
   const pill=(t,c,b)=>el("span",{style:{display:"inline-block",fontSize:11,fontWeight:700,color:c,background:b,borderRadius:999,padding:"3px 9px",whiteSpace:"nowrap"}},t);
@@ -11294,7 +11297,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
     if(!num){showToast("⚠️ Indique le numéro du recommandé","err");return;}if(!String(f.destinataire||"").trim()){showToast("⚠️ Indique le destinataire","err");return;}
     if(!f.id&&(liste||[]).some(x=>String(x.numero).replace(/\s/g,"").toUpperCase()===num)){showToast("⚠️ Ce numéro est déjà enregistré","err");return;}
     const row={numero:num,envoye_le:f.envoye_le||auj,type:f.type,avec_ar:!!f.avec_ar,demandeur:String(f.demandeur||"").trim(),service:String(f.service||"").trim(),destinataire:String(f.destinataire||"").trim(),
-      adresse:String(f.adresse||"").trim(),objet:String(f.objet||"").trim(),note:String(f.note||"").trim(),site:SITE,maj:new Date().toISOString()};
+      adresse:String(f.adresse||"").trim(),objet:String(f.objet||"").trim(),note:String(f.note||"").trim(),site:SITE,maj:new Date().toISOString(),...(f.id?{statut:f.statut||"envoye",distribue_le:f.statut&&f.statut!=="envoye"?(f.distribue_le||auj):null}:{})};
     try{const nid=f.id||(crypto.randomUUID?crypto.randomUUID():String(Date.now()));
       const r=f.id?await sb.from("lp24_recommandes").update(row).eq("id",f.id):await sb.from("lp24_recommandes").insert({...row,id:nid,statut:"envoye",cree_par:(session&&session.label)||""});
       if(r.error)throw r.error;if(f.photo_depot)await enregPhoto(nid,"depot",f.photo_depot);addLog&&addLog((f.id?"Recommandé modifié ":"Recommandé envoyé ")+numF(num)+" → "+row.destinataire);showToast(f.id?"✅ Recommandé modifié":"✉️ Recommandé enregistré");setForm(null);setLecture("");charger();}
@@ -11327,8 +11330,9 @@ function VueRecommandes({showToast,addLog,badges,session}){
       el("label",{style:{display:"flex",alignItems:"center",gap:8,fontSize:13,color:"var(--text)",paddingBottom:9,cursor:"pointer"}},el("input",{type:"checkbox",checked:!!form.avec_ar,onChange:e=>setForm(f=>({...f,avec_ar:e.target.checked}))}),"Avec avis de réception")),
     champ("Destinataire *",inp("destinataire","Nom ou société")),
     champ("Adresse",el("textarea",{className:"inp",rows:2,value:form.adresse||"",onChange:e=>setForm(f=>({...f,adresse:e.target.value})),style:{width:"100%",resize:"vertical"},placeholder:"N°, rue, code postal, ville"})),
-    champ("Objet / référence",inp("objet","Mise en demeure, résiliation, dossier n°…")),
     el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},champ("Demandé par",el(React.Fragment,null,inp("demandeur","Collaborateur",{list:"rec-collab"}),el("datalist",{id:"rec-collab"},collabs.map(b=>el("option",{key:b.id,value:(String(b.prenom||"")+" "+String(b.nom||"").toUpperCase()).trim()}))))),champ("Service",inp("service","RH, Juridique, Achats…"))),
+    form.id&&el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},champ("Statut",el("select",{className:"inp",value:form.statut||"envoye",onChange:e=>setForm(f=>({...f,statut:e.target.value})),style:{width:"100%"}},[["envoye","En cours"],["distribue","Distribué (AR reçu)"],["retourne","Retourné"],["perdu","Perdu"]].map(([v,l])=>el("option",{key:v,value:v},l)))),
+      form.statut&&form.statut!=="envoye"?champ("Le",inp("distribue_le","",{type:"date"})):el("span")),
     champ("Note",inp("note","")),
     el("div",{style:{display:"flex",gap:8,justifyContent:"space-between",marginTop:4}},
       form.id?el("button",{type:"button",className:"btn btn-outline",onClick:()=>supprimer(form)},"Supprimer"):el("span"),
@@ -11405,20 +11409,15 @@ function VueRecommandes({showToast,addLog,badges,session}){
   const seg=[["cours","En cours",enCours.length],["relance","À relancer",relance.length],["distribue","AR reçus",L.filter(x=>x.statut==="distribue").length],["retourne","Retournés",L.filter(x=>x.statut==="retourne"||x.statut==="perdu").length],["tous","Tous",L.length]];
   return el("div",null,
     el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginBottom:14,flexWrap:"wrap"}},
-      !mobile&&el("div",{style:{fontSize:13,color:"var(--text3)"}},"Accueil Levallois · suivi des lettres recommandées envoyées"),
+      !mobile&&el("div",{style:{fontSize:13,color:"var(--text3)"}},"Accueil Levallois · suivi La Poste automatique (7h, 13h et à l'ouverture)"+(suiviEnCours?" · vérification en cours…":"")),
       el("div",{style:{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",width:mobile?"100%":"auto"},className:mobile?"rec-actions":""},lecture&&!form&&!ar&&el("span",{style:{fontSize:12,color:"var(--text3)"}},lecture),
-        !mobile&&L.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick:exporter},"📥 Exporter"),
-        el("button",{type:"button",className:"btn btn-outline",disabled:suiviEnCours,onClick:suiviLaPoste,title:"Interroge La Poste pour les recommandés en cours (automatique chaque jour à 7h et 13h)"},suiviEnCours?"Vérification…":mobile?"🔄 Suivi":"🔄 Suivi La Poste"),
-        !mobile&&el("label",{className:"btn btn-outline",style:{cursor:"pointer"},title:"Importer une liste Excel (Destinataire, Numéro de suivi, Date d'envoi…)"},"📤 Importer Excel",
-          el("input",{type:"file",accept:".xlsx,.xls,.xlsm,.csv",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";lireImport(f);}})),
-        el("label",{className:"btn btn-outline",style:{cursor:"pointer"},title:"Photographie l'accusé de réception : le recommandé est retrouvé tout seul"},"📷 AR reçu",
-          el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";photoAr(f);}})),el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mobile?{whiteSpace:"nowrap"}:null},mobile?"+ Nouveau":"+ Nouveau recommandé"))),
+el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mobile?{whiteSpace:"nowrap"}:null},mobile?"+ Nouveau":"+ Nouveau recommandé"))),
     el("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:mobile?6:12,marginBottom:14}},kpi(L.filter(x=>String(x.envoye_le).slice(0,7)===mois).length,"Envoyés ce mois-ci"),kpi(enCours.length,"En cours","en attente d'AR"),
       kpi(relance.length,"À relancer","sans AR depuis plus de 15 jours"),kpi(L.filter(x=>x.statut==="distribue"&&String(x.distribue_le||"").slice(0,7)===mois).length,"AR reçus ce mois-ci")),
     el("div",{style:{display:"flex",gap:10,alignItems:"center",marginBottom:12,flexWrap:"wrap"}},
       el("div",{style:{display:"inline-flex",background:"var(--surface2)",borderRadius:10,padding:3,gap:2,maxWidth:"100%",overflowX:"auto",scrollbarWidth:"none"}},seg.map(([k,l,n])=>el("button",{key:k,type:"button",onClick:()=>setFiltre(k),
         style:{border:"none",cursor:"pointer",borderRadius:8,padding:"6px 12px",whiteSpace:"nowrap",flexShrink:0,fontSize:12.5,fontWeight:filtre===k?700:500,background:filtre===k?"var(--surface)":"transparent",color:filtre===k?"var(--text)":"var(--text2)",boxShadow:filtre===k?"0 1px 2px rgba(0,0,0,.08)":"none"}},l,el("span",{style:{marginLeft:6,fontSize:11,color:"var(--text3)"}},n)))),
-      el("input",{className:"inp",value:q,onChange:e=>setQ(e.target.value),placeholder:"🔍 N°, destinataire, objet…",style:{maxWidth:mobile?"none":280,width:mobile?"100%":undefined}})),
+      el("input",{className:"inp",value:q,onChange:e=>setQ(e.target.value),placeholder:"🔍 N°, destinataire, service…",style:{maxWidth:mobile?"none":280,width:mobile?"100%":undefined}})),
     el("div",{style:{...carte,overflow:"auto"}},
       !liste?el("div",{style:{padding:24,fontSize:13,color:"var(--text3)"}},"Chargement…"):
       err?el("div",{style:{padding:24,fontSize:13,color:"var(--text2)"}},el("b",null,"Supabase refuse la lecture des recommandés."),el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:6,fontFamily:"ui-monospace,monospace"}},err)):
@@ -11431,19 +11430,17 @@ function VueRecommandes({showToast,addLog,badges,session}){
           pill(t,c,b)),
         x.suivi_label&&el("div",{style:{fontSize:12,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:6}},"📮 "+x.suivi_label+(x.suivi_date?" ("+new Date(x.suivi_date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+")":"")),
         el("div",{style:{display:"flex",gap:8,marginTop:8,flexWrap:"wrap",alignItems:"center"}},
-          x.statut==="envoye"?el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 12px",fontWeight:700},onClick:()=>setAr({x,date:auj})},"Retour / AR"):
-            el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 12px"},onClick:()=>setAr({x,date:x.distribue_le||auj})},"Modifier le retour"),
+          el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 12px"},onClick:()=>{setLecture("");setForm({...x,numero:numF(x.numero)});}},"✎ Modifier"),
           ph.depot&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"depot"),style:{border:"none",background:"none",cursor:"pointer",fontSize:12,color:"#1E3A8A",fontWeight:600}},"📎 Dépôt"),
           ph.ar&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"ar"),style:{border:"none",background:"none",cursor:"pointer",fontSize:12,color:"#1E3A8A",fontWeight:600}},"📎 AR")));})):
       el("table",{style:{width:"100%",borderCollapse:"collapse",fontSize:13}},
-        el("thead",null,el("tr",{style:{background:"var(--surface2)"}},["Envoyé le","N° recommandé","Destinataire","Objet","Demandé par","Statut",""].map((h,i)=>el("th",{key:i,style:th},h)))),
+        el("thead",null,el("tr",{style:{background:"var(--surface2)"}},["Envoyé le","N° recommandé","Destinataire","Expéditeur / service","Statut La Poste",""].map((h,i)=>el("th",{key:i,style:th},h)))),
         el("tbody",null,vis.map(x=>{const[t,c,b]=etat(x);return el("tr",{key:x.id,style:{borderTop:"1px solid var(--border)"}},
           el("td",{style:{...td,whiteSpace:"nowrap"}},el("b",null,fr(x.envoye_le)),el("div",{style:{fontSize:11.5,color:"var(--text3)"}},x.statut==="envoye"?"il y a "+jours(x.envoye_le)+" j":"")),
           el("td",{style:{...td,whiteSpace:"nowrap"}},el("a",{href:suivi(x.numero),target:"_blank",rel:"noopener",title:"Suivre sur laposte.fr",style:{fontFamily:"ui-monospace,monospace",fontWeight:700,color:"var(--text)",textDecoration:"none",borderBottom:"1px dashed var(--text3)"}},numF(x.numero)),
             el("div",{style:{fontSize:11.5,color:"var(--text3)"}},x.type+(x.avec_ar?" · avec AR":""))),
           el("td",{style:td},el("b",null,x.destinataire),x.adresse&&el("div",{style:{fontSize:11.5,color:"var(--text3)",maxWidth:240,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},title:x.adresse},x.adresse.replace(/\n/g,", "))),
-          el("td",{style:{...td,color:"var(--text2)",maxWidth:220}},x.objet||"—"),
-          el("td",{style:{...td,color:"var(--text2)"}},x.demandeur||"—",x.service&&el("div",{style:{fontSize:11.5,color:"var(--text3)"}},x.service)),
+          el("td",{style:{...td,color:"var(--text2)"}},x.service||x.demandeur||"—",x.service&&x.demandeur&&el("div",{style:{fontSize:11.5,color:"var(--text3)"}},x.demandeur)),
           el("td",{style:{...td,maxWidth:230}},pill(t,c,b),x.distribue_le&&el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:3}},"le "+fr(x.distribue_le)),
             x.suivi_label&&el("div",{title:"La Poste"+(x.suivi_maj?" · vérifié le "+new Date(x.suivi_maj).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""),style:{fontSize:11.5,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:4,lineHeight:1.35}},
               "📮 "+x.suivi_label+(x.suivi_date?" ("+new Date(x.suivi_date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+")":"")),
@@ -11451,8 +11448,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
               (photos[x.id]||{}).depot&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"depot"),style:{border:"none",background:"none",padding:0,cursor:"pointer",fontSize:11.5,color:"#1E3A8A",fontWeight:600}},"📎 Dépôt"),
               (photos[x.id]||{}).ar&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"ar"),style:{border:"none",background:"none",padding:0,cursor:"pointer",fontSize:11.5,color:"#1E3A8A",fontWeight:600}},"📎 AR")):null),
           el("td",{style:{...td,textAlign:"right",whiteSpace:"nowrap"}},
-            x.statut==="envoye"&&el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 12px",fontWeight:700},onClick:()=>setAr({x,date:auj})},"Retour / AR"),
-            el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 10px",marginLeft:6},title:"Modifier",onClick:()=>x.statut==="envoye"?setForm({...x,numero:numF(x.numero)}):setAr({x,date:x.distribue_le||auj})},"✎")));})))),
+            el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 10px",marginLeft:6},title:"Modifier",onClick:()=>{setLecture("");setForm({...x,numero:numF(x.numero)});}},"✎")));})))),
     fiche,ficheAr,ficheImp,
     voir&&fenetre(voir.titre,()=>setVoir(null),voir.src?el("img",{src:voir.src,alt:voir.titre,style:{width:"100%",borderRadius:8,border:"1px solid var(--border)"}}):el("div",{style:{fontSize:13,color:"var(--text3)"}},voir.vide?"Photo introuvable.":"Chargement…")));
 }
@@ -14742,7 +14738,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v142';var affiche=false,dernier=0;
+    var VERSION_PAGE='v143';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
