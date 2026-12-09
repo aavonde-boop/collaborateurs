@@ -2,84 +2,77 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mes points</title>
-<meta name="claude:search" content="Application familiale pour compter les points gagnés par des enfants grâce à leurs bonnes actions. On ajoute ou retire des points, on vise une récompense, on suit les séries de jours, les badges, un graphique par semaine et une tirelire en euros. Plusieurs profils d'enfants et un code parent. Thème foot aux couleurs bleu nuit, rouge et blanc, avec pelouse et ballon.">
-<meta name="theme-color" content="#004170">
+<meta name="claude:search" content="Application familiale pour compter les points gagnés par des enfants grâce à leurs bonnes actions. On ajoute ou retire des points, on vise une récompense, on suit les séries de jours, les badges, un graphique par semaine et une tirelire en euros. Plusieurs profils d'enfants et un code parent. Style application de club de foot, sombre, bleu nuit, rouge et blanc, avec tableau de score, pelouse et barre d'onglets en bas.">
+<meta name="theme-color" content="#050f22">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mes points">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800;1,900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: ambiance stade, énergique mais lisible par un enfant
-   IDEA: un tableau d'affichage de match au bord d'une pelouse, aux couleurs bleu, rouge et blanc
-   PICTURE: le ballon-compteur de points, l'objectif et les récompenses comme des numéros de maillot
-   COLOUR and TYPE: bleu nuit #004170, rouge #da291c, blanc, pelouse rayée en tête; Barlow Condensed + Barlow
-   LAYOUT: en-tête pelouse (profil, ballon, objectif, chemin), bande rouge et blanche, puis onglets */
-:root{color-scheme:light dark;--bg:light-dark(#f1f4f9,#061226);--card:light-dark(#fff,#0b2143);--ink:light-dark(#0a1f3f,#eef3ff);--mute:light-dark(#566683,#a4b3d1);--sky:light-dark(#004170,#2a6db5);--navy:#004170;--sun:#da291c;--coral:light-dark(#da291c,#ff5a4a);--line:light-dark(#d8e0ee,#1d355f)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+/* VOICE: application officielle d'un club, soir de match : sombre, nette, énergique
+   IDEA: la carte de match d'un joueur : score géant, maillot rayé, pelouse qui mène au but
+   PICTURE: la carte « score » avec la bande rouge et blanche du maillot et le ballon qui avance vers le filet
+   COLOUR and TYPE: nuit #050f22, bleu #004170, rouge #da291c, blanc; Barlow Condensed italique 800 + Barlow
+   LAYOUT: barre du club en haut, carte score, contenu en cartes sombres, barre d'onglets fixe en bas */
+:root{color-scheme:dark;--bg:#050f22;--s1:#0b1a33;--s2:#112446;--line:rgba(255,255,255,.08);--ink:#f3f6fc;--mute:#8fa3c4;--red:#da291c;--red2:#ff3d2e;--blue:#004170;--sky:#2f7fd6;--card:var(--s1);--coral:#ff4f40;--navy:#004170}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;background:radial-gradient(120% 50% at 50% 0,#0d2a55 0,var(--bg) 60%) no-repeat,var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-style:italic;font-weight:800;line-height:1;margin:0;text-wrap:balance}
 button,input{font:inherit;font-size:16px}
-button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;font-weight:800}
-button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #da291c;outline-offset:2px}
-.wrap{max-width:920px;margin:0 auto;padding:0 max(4vw,14px)}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;font-weight:700;transition:transform .12s}
+button:active{transform:scale(.96)}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--red2);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,16px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-.top{background:radial-gradient(90% 55% at 50% -8%,#1f5596 0,#0b2a52 45%,#071c38 100%);color:#fff;padding:18px 0 26px;border-bottom:5px solid #da291c}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.bar h1{font-size:clamp(28px,6.5vw,44px);font-weight:800;display:flex;align-items:center;gap:10px}
-.crest{width:clamp(46px,10vw,58px);height:auto;flex:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+.top{padding:calc(14px + env(safe-area-inset-top)) 0 6px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .brand{display:flex;align-items:center;gap:12px}
-.tabs{display:flex;gap:4px;flex-wrap:wrap}
-.tabs a{color:#fff;text-decoration:none;font-weight:800;padding:8px 12px;border-radius:12px;min-height:44px;display:inline-flex;align-items:center}
-.tabs a[aria-current=page]{background:rgba(255,255,255,.22)}
-.kids{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.kids button{background:rgba(255,255,255,.15);color:#fff}
-.kids button[aria-pressed=true]{background:#fff;color:var(--navy)}
-.lockb{background:rgba(255,255,255,.15);color:#fff;font-size:14px}
-.hero{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:22px;margin-top:16px;align-items:start}
-.coin{border-radius:18px;background:#040b16;box-shadow:inset 0 0 0 2px #1b3a66,0 14px 30px rgba(0,0,0,.35);display:grid;place-items:center;text-align:center;color:#fff;padding:20px 12px 16px}
-.coin span{display:block;font-weight:600;color:#9fb3d4;font-size:15px}
-.coin b{display:block;font:800 clamp(72px,16vw,104px)/.95 "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 0 18px rgba(218,41,28,.55)}
-.coin.pop b{animation:pop .45s}
-@keyframes pop{40%{transform:scale(1.12)}}
-.streak{margin-top:12px;text-align:center;font-weight:600;color:#c9d6ec;font-size:15px}
-.goal{background:#fff;color:var(--ink);border-radius:18px;padding:14px 16px;margin-bottom:12px;color-scheme:light}
-.goal small{color:#5a6a8c;font-weight:700}
-.goal h3{font-size:22px;margin:2px 0 6px;color:#10224a}
-.goal .big{font:800 clamp(28px,5.5vw,38px)/1.05 "Barlow Condensed",sans-serif;color:#071c38}
-.pitch{position:relative;height:92px;margin-top:10px;border-radius:12px;overflow:hidden;background:repeating-linear-gradient(90deg,#2f8f45 0 30px,#2a8240 30px 60px)}
-.pitch i{position:absolute;display:block;border:2px solid rgba(255,255,255,.9)}
+.crest{width:48px;height:auto;flex:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+.bar h1{font-size:clamp(26px,7vw,36px)}
+.lockb{background:var(--s2);color:var(--mute);font-size:14px;border-radius:999px;padding:0 14px}
+.kids{display:flex;gap:8px;overflow-x:auto;margin-top:12px;scrollbar-width:none}
+.kids:empty{display:none}
+.kids button{flex:none;background:var(--s1);color:var(--mute);border-radius:999px;border:1px solid var(--line)}
+.kids button[aria-pressed=true]{background:#fff;color:var(--bg)}
+.hero{position:relative;margin-top:14px;border-radius:24px;overflow:hidden;background:linear-gradient(150deg,#0e3a73 0,#06244a 55%,#04182f 100%);box-shadow:0 24px 50px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.07);padding:20px 20px 18px}
+.hero::before{content:'';position:absolute;top:0;bottom:0;right:-2px;width:74px;background:linear-gradient(90deg,#fff 0 7px,var(--red) 7px 67px,#fff 67px);transform:skewX(-12deg);opacity:.95}
+.hero::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,24,47,.92) 0,rgba(4,24,47,.55) 52%,rgba(4,24,47,0) 75%);pointer-events:none}
+.hero>*{position:relative;z-index:1}
+.hero .lab,.coin,.goal small,.goal h3,.goal .big{max-width:calc(100% - 72px)}
+.coin{display:flex;align-items:flex-end;gap:10px}
+.coin>div{display:flex;align-items:baseline;gap:8px}
+.coin b{font:italic 900 clamp(84px,24vw,128px)/.85 "Barlow Condensed",sans-serif;letter-spacing:-2px;color:#fff;text-shadow:0 6px 24px rgba(0,0,0,.4)}
+.coin span{font:italic 800 26px "Barlow Condensed",sans-serif;color:var(--red2)}
+.coin.pop b{display:inline-block;animation:pop .45s}
+@keyframes pop{40%{transform:scale(1.12) rotate(-3deg)}}
+.lab{font-size:14px;font-weight:600;color:#b9c8e2}
+.streak{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:14px;font-weight:700;color:#fff;background:rgba(255,255,255,.12);border-radius:999px;padding:4px 12px}
+.streak::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--red2);box-shadow:0 0 0 4px rgba(255,61,46,.25)}
+.goal{margin-top:16px}
+.goal small{color:#b9c8e2;font-weight:600;font-size:14px}
+.goal h3{font-size:22px;margin:2px 0 4px;color:#fff}
+.goal .big{font:italic 800 clamp(24px,6vw,30px)/1.05 "Barlow Condensed",sans-serif;color:#fff}
+.pitch{position:relative;height:84px;margin-top:12px;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(90deg,#1f7a3a 0 30px,#1b6f35 30px 60px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 10px 20px rgba(0,0,0,.3)}
+.pitch i{position:absolute;display:block;border:2px solid rgba(255,255,255,.85)}
 .pitch .ln{inset:6px;border-radius:4px;border-right:0}
-.pitch .box{right:0;top:14px;bottom:14px;width:24%;border-right:0}
-.pitch .six{right:0;top:32px;bottom:32px;width:9%;border-right:0}
-.pitch .arc{right:calc(24% - 14px);top:50%;width:28px;height:36px;margin-top:-18px;border-radius:50%;clip-path:inset(0 50% 0 0)}
-.pitch .net{right:0;top:30px;bottom:30px;width:12px;border:0;border-left:3px solid #fff;background:repeating-linear-gradient(0deg,rgba(255,255,255,.7) 0 1px,transparent 1px 5px),repeating-linear-gradient(90deg,rgba(255,255,255,.7) 0 1px,transparent 1px 5px)}
-.pitch .ball{position:absolute;top:50%;width:26px;height:26px;margin-top:-13px;transition:left .7s cubic-bezier(.3,1.4,.6,1);filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}
-.pitch .tag{position:absolute;left:12px;bottom:8px;color:#fff;font-size:13px;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.4)}
-.goal .meter i{display:block;height:100%;background:#da291c;transition:width .5s}
-.path{display:grid;gap:0}
-.step{display:grid;grid-template-columns:48px minmax(0,1fr) 44px auto;gap:8px;align-items:center;border-top:1px solid rgba(255,255,255,.12);padding:10px 0 4px}
-.step .n{width:48px;height:48px;border-radius:10px 10px 14px 14px;font-size:22px!important;display:grid;place-items:center;font:800 18px "Barlow Condensed",sans-serif;background:rgba(255,255,255,.18)}
-.step.ok .n{background:#da291c;color:#fff}
-.step .lbl{font-weight:700;line-height:1.25}
-.step .meter{height:4px;border-radius:4px;background:rgba(255,255,255,.15);margin-top:6px;overflow:hidden}
-.step .meter i{display:block;height:100%;background:#fff}
-.star{background:transparent;color:rgba(255,255,255,.55);padding:0;font-size:22px}
-.star[aria-pressed=true]{color:#fff}
-.step .ex{background:#da291c;color:#fff;white-space:nowrap;padding:0 12px}
-.step .ex:disabled{background:transparent;color:rgba(255,255,255,.65);cursor:default;font-weight:700}
-.sure{background:var(--coral)!important;color:#fff!important}
-@media(max-width:600px){.hero{grid-template-columns:1fr}.coin{max-width:260px;margin:0 auto;width:100%}}
+.pitch .box{right:0;top:12px;bottom:12px;width:24%;border-right:0}
+.pitch .six{right:0;top:29px;bottom:29px;width:9%;border-right:0}
+.pitch .arc{right:calc(24% - 14px);top:50%;width:28px;height:34px;margin-top:-17px;border-radius:50%;clip-path:inset(0 50% 0 0)}
+.pitch .net{right:0;top:27px;bottom:27px;width:12px;border:0;border-left:3px solid #fff;background:repeating-linear-gradient(0deg,rgba(255,255,255,.7) 0 1px,transparent 1px 5px),repeating-linear-gradient(90deg,rgba(255,255,255,.7) 0 1px,transparent 1px 5px)}
+.pitch .ball{position:absolute;top:50%;width:26px;height:26px;margin-top:-13px;transition:left .7s cubic-bezier(.3,1.4,.6,1);filter:drop-shadow(0 3px 2px rgba(0,0,0,.4))}
+.pitch .tag{position:absolute;left:14px;bottom:8px;font:italic 800 20px "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.5)}
 </style>
 <header class="top">
  <div class="wrap">
@@ -91,48 +84,74 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
  <path d="M0-1.5V-8.5M4.8 2L11.5 0M3 7.6L7 13.5M-3 7.6L-7 13.5M-4.8 2L-11.5 0" stroke="#071c38" stroke-width="1.6"/>
  <text id="crestL" y="30" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="13" fill="#fff">★</text>
 </svg><h1 id="title">Les points</h1></div>
-   <nav class="tabs">
-    <a href="#points" data-v="points">Points</a>
-    <a href="#suivi" data-v="suivi">Suivi</a>
-    <a href="#historique" data-v="historique">Historique</a>
-    <a href="#reglages" data-v="reglages">Réglages</a>
-   </nav>
+   <button class="lockb" id="lockb" hidden></button>
   </div>
-  <div class="bar"><div class="kids" id="kids"></div><button class="lockb" id="lockb" hidden></button></div>
+  <div class="kids" id="kids"></div>
   <div class="hero">
-   <div><div class="coin" id="coin"><div><b id="bal">0</b><span>points</span></div></div><div class="streak" id="streak"></div></div>
-   <div><div id="goal"></div><div class="path" id="path"></div></div>
+   <div class="lab">Total</div>
+   <div class="coin" id="coin"><div><b id="bal">0</b><span>pts</span></div></div>
+   <div class="streak" id="streak"></div>
+   <div id="goal"></div>
   </div>
  </div>
 </header>
 
 <style>
-main{padding:24px 0 48px}
-.view{display:none}.view.on{display:block}
-h2{font-size:30px;margin:26px 0 12px;font-weight:800}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:rgba(5,15,34,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px max(env(safe-area-inset-left),6px) calc(6px + env(safe-area-inset-bottom))}
+.tabs a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:600;border-radius:12px}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs a[aria-current=page]{color:#fff}
+.tabs a[aria-current=page]::before{content:'';position:absolute;top:-7px;width:32px;height:3px;border-radius:0 0 3px 3px;background:var(--red2)}
+.tabs a[aria-current=page] svg{stroke:var(--red2)}
+main{padding:22px 0 24px}
+.view{display:none}.view.on{display:block;animation:in .25s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+h2{font-size:28px;margin:30px 0 12px}
 section>h2:first-child{margin-top:4px}
-.hint{color:var(--mute);font-size:14px;margin:-4px 0 12px}
-.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px}
-.act{background:var(--card);color:var(--ink);border:2px solid var(--line);text-align:left;padding:12px 14px;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:64px}
-.act:hover{border-color:var(--sky)}
-.act em{font-style:normal;background:var(--navy);color:#fff;font-weight:700;border-radius:10px;padding:2px 10px;white-space:nowrap}
-.act.m em{background:#da291c;color:#fff}
-.free{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;background:var(--card);border:2px dashed var(--line);border-radius:14px;padding:12px}
-.free input{flex:1 1 180px;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink)}
-.free input[type=number]{flex:0 0 90px}
-.go{background:var(--sky);color:#fff}
-details.mal{margin-top:14px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:4px 14px}
-details.mal summary{cursor:pointer;font-weight:800;color:var(--coral);min-height:44px;display:flex;align-items:center}
-details.mal .acts{padding:4px 0 12px}
+.hint{color:var(--mute);font-size:14px;margin:-6px 0 12px}
+.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
+.act{position:relative;overflow:hidden;background:var(--s1);color:var(--ink);border:1px solid var(--line);text-align:left;padding:14px;display:flex;flex-direction:column-reverse;justify-content:space-between;align-items:flex-start;gap:8px;min-height:112px;border-radius:18px;font-weight:600;line-height:1.25}
+.act::after{content:'';position:absolute;right:-30px;bottom:-30px;width:90px;height:90px;border-radius:50%;border:2px solid rgba(255,255,255,.05)}
+.act:hover{border-color:rgba(255,255,255,.2)}
+.act em{font:italic 900 34px/1 "Barlow Condensed",sans-serif;font-style:italic;color:var(--red2)}
+.act.m em{color:var(--mute)}
+.free{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:10px}
+.free input,.set input{min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink)}
+.free input{flex:1 1 160px}
+.free input[type=number]{flex:0 0 80px;text-align:right}
+.go{background:var(--red);color:#fff;font-weight:700}
+details.mal{margin-top:12px;background:transparent;border:1px solid var(--line);border-radius:18px;padding:2px 14px}
+details.mal summary{cursor:pointer;font-weight:600;color:var(--mute);min-height:46px;display:flex;align-items:center}
+details.mal .acts{padding:4px 0 14px}
+.path{display:grid;gap:8px}
+.step{display:grid;grid-template-columns:52px minmax(0,1fr) 40px auto;gap:10px;align-items:center;background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:10px 10px 10px 12px}
+.step .n{width:52px;height:56px;display:grid;place-items:center;font:italic 900 26px "Barlow Condensed",sans-serif;color:var(--mute);background:var(--s2);clip-path:polygon(22% 0,78% 0,100% 16%,90% 34%,86% 100%,14% 100%,10% 34%,0 16%)}
+.step.ok{border-color:rgba(255,61,46,.45);background:linear-gradient(90deg,rgba(218,41,28,.16),var(--s1) 60%)}
+.step.ok .n{background:var(--red);color:#fff}
+.step .lbl{font-weight:600;line-height:1.25}
+.step .meter{height:4px;border-radius:4px;background:var(--s2);margin-top:8px;overflow:hidden}
+.step .meter i{display:block;height:100%;background:var(--red2)}
+.star{background:transparent;color:var(--mute);padding:0;font-size:22px;min-height:44px}
+.star[aria-pressed=true]{color:#ffd23f}
+.step .ex{background:var(--red);color:#fff;white-space:nowrap;padding:0 14px}
+.step .ex:disabled{background:transparent;color:var(--mute);cursor:default;font-weight:600;padding:0 4px;font-size:14px}
+.sure{background:#fff!important;color:var(--red)!important}
 .todo{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.todo li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:2px solid var(--coral);border-radius:14px;padding:8px 8px 8px 14px}
+.todo li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--s1);border:1px solid rgba(255,61,46,.45);border-radius:18px;padding:10px 10px 10px 14px}
 .todo small{display:block;color:var(--mute)}
-.todo button{background:var(--coral);color:#fff}
+.todo button{background:var(--red);color:#fff}
+@media(max-width:420px){.step{grid-template-columns:44px minmax(0,1fr) 34px auto;gap:8px}.step .n{width:44px;height:48px;font-size:22px}}
 </style>
+<nav class="tabs" aria-label="Onglets">
+ <a href="#points" data-v="points"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/><path d="M12 7V3M16 10l4-1.5M14.5 14.5l2.5 4M9.5 14.5L7 18.5M8 10L4 8.5"/></svg>Points</a>
+ <a href="#suivi" data-v="suivi"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</a>
+ <a href="#historique" data-v="historique"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historique</a>
+ <a href="#reglages" data-v="reglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</a>
+</nav>
 <main class="wrap">
  <section class="view" id="v-points">
   <h2>Une bonne action, un but !</h2>
-  <p class="hint">Touchez une action pour ajouter ses points.</p>
+  <p class="hint">Touchez une action pour marquer ses points.</p>
   <div class="acts" id="acts"></div>
   <form class="free" id="free">
    <input id="fLbl" placeholder="Autre bonne action…" aria-label="Autre bonne action">
@@ -140,42 +159,47 @@ details.mal .acts{padding:4px 0 12px}
    <button class="go">Ajouter</button>
   </form>
   <details class="mal" id="malBox"><summary>Retirer des points</summary><div class="acts" id="mal"></div></details>
-  <div id="todoBox"><h2>Récompenses à utiliser</h2><p class="hint">Échangées, pas encore profitées. Touchez quand c'est fait.</p><ul class="todo" id="todo"></ul></div>
+  <h2>Récompenses</h2>
+  <p class="hint">Touchez l’étoile pour en faire l’objectif.</p>
+  <div class="path" id="path"></div>
+  <div id="todoBox"><h2>À utiliser</h2><p class="hint">Échangées, pas encore profitées. Touchez quand c'est fait.</p><ul class="todo" id="todo"></ul></div>
   <h2>Dernières actions</h2>
   <ul class="log" id="last"></ul>
  </section>
 
 <style>
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
-.stats div{background:var(--card);border-radius:14px;padding:12px;border:2px solid var(--line)}
-.stats b{display:block;font:800 28px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px}
+.stats div{background:var(--s1);border-radius:18px;padding:14px;border:1px solid var(--line)}
+.stats b{display:block;font:italic 900 34px/1 "Barlow Condensed",sans-serif;white-space:nowrap;color:#fff}
 .stats span{color:var(--mute);font-size:14px}
-.chart{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:200px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 10px 8px}
+.stats div:first-child b{color:var(--red2)}
+.stats:not(.euro) div:last-child:nth-child(odd){grid-column:1/-1}
+.chart{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:210px;background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:16px 10px 10px}
 .col{display:flex;flex-direction:column;justify-content:end;align-items:center;height:100%;gap:4px}
-.col i{display:block;width:100%;max-width:42px;background:var(--sky);border-radius:8px 8px 3px 3px;min-height:3px}
-.col.now i{background:#da291c}
+.col i{display:block;width:100%;max-width:36px;background:linear-gradient(#2f7fd6,#0e3a73);border-radius:8px 8px 3px 3px;min-height:3px}
+.col.now i{background:linear-gradient(var(--red2),var(--red))}
 .col b{font-size:14px}
 .col span{font-size:13px;color:var(--mute);white-space:nowrap}
 .fav{display:grid;gap:8px}
-.fav div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 12px}
-.fav s{grid-column:1/-1;display:block;height:8px;border-radius:6px;background:var(--line);text-decoration:none;overflow:hidden}
-.fav s i{display:block;height:100%;background:var(--sky)}
+.fav div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:10px 14px}
+.fav s{grid-column:1/-1;display:block;height:6px;border-radius:6px;background:var(--s2);text-decoration:none;overflow:hidden}
+.fav s i{display:block;height:100%;background:var(--red2)}
 .never{color:var(--mute)}
-.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
-.bd{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;text-align:center}
-.bd .m{width:56px;height:56px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;font:800 18px "Barlow Condensed",sans-serif;background:var(--line);color:var(--mute)}
-.bd.on{border-color:#da291c}
-.bd.on .m{background:var(--navy);color:#fff}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:10px}
+.bd{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:14px 10px;text-align:center}
+.bd .m{width:60px;height:66px;margin:0 auto 8px;display:grid;place-items:center;font:italic 900 20px "Barlow Condensed",sans-serif;background:var(--s2);color:var(--mute);clip-path:polygon(50% 0,100% 18%,100% 62%,50% 100%,0 62%,0 18%)}
+.bd.on{border-color:rgba(255,61,46,.4)}
+.bd.on .m{background:linear-gradient(160deg,var(--red2),var(--red) 60%,#8f160d);color:#fff}
 .bd b{display:block;line-height:1.2}
 .bd small{color:var(--mute)}
-.bd:not(.on){opacity:.6}
-.euro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bd:not(.on){opacity:.55}
+.euro{grid-template-columns:repeat(3,minmax(0,1fr))}
 </style>
  <section class="view" id="v-suivi">
   <h2>En un coup d'œil</h2>
   <div class="stats" id="stats"></div>
   <h2>Points par semaine</h2>
-  <p class="hint">Les 8 dernières semaines (date du lundi). La barre jaune est la semaine en cours.</p>
+  <p class="hint">Les 8 dernières semaines (date du lundi). La barre rouge est la semaine en cours.</p>
   <div class="chart" id="chart"></div>
   <h2>Tirelire</h2>
   <div class="stats euro" id="euro"></div>
@@ -187,14 +211,14 @@ details.mal .acts{padding:4px 0 12px}
  </section>
 
 <style>
-.log{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.log li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:8px 8px 8px 14px;border:2px solid var(--line)}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.log li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--s1);border-radius:16px;padding:10px 8px 10px 14px;border:1px solid var(--line)}
 .log small{display:block;color:var(--mute)}
-.log .p{font:800 18px "Barlow Condensed",sans-serif;white-space:nowrap;color:var(--sky)}
+.log .p{font:italic 900 22px "Barlow Condensed",sans-serif;white-space:nowrap;color:#fff}
 .log .p.m{color:var(--coral)}
 .x{background:transparent;color:var(--mute);padding:0 10px}
 .x:hover{color:var(--coral)}
-.empty{color:var(--mute);padding:14px;background:var(--card);border-radius:12px;border:2px dashed var(--line);display:block!important}
+.empty{color:var(--mute);padding:16px;background:transparent;border-radius:16px;border:1px dashed rgba(255,255,255,.15);display:block!important}
 </style>
  <section class="view" id="v-historique">
   <h2>Historique</h2>
@@ -203,25 +227,25 @@ details.mal .acts{padding:4px 0 12px}
  </section>
 
 <style>
-.set{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;margin-bottom:18px}
-.set h3{font-size:22px;margin-bottom:10px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 96px 44px;gap:8px;margin-bottom:8px}
+.set{background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px}
+.set h3{font-size:24px;margin-bottom:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 86px 44px;gap:8px;margin-bottom:8px}
 .row.k{grid-template-columns:minmax(0,1fr) 44px}
-.set input{min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink);width:100%}
+.set input{width:100%}
 .row input[type=number]{text-align:right}
-.add{background:transparent;color:var(--sky);border:2px dashed var(--line);width:100%}
-.danger{background:transparent;color:var(--coral);border:2px solid var(--coral)}
-.cols{display:grid;grid-template-columns:minmax(0,1fr) 96px 44px;gap:8px;color:var(--mute);font-size:13px;margin-bottom:4px}
+.add{background:transparent;color:#fff;border:1px dashed rgba(255,255,255,.2);width:100%}
+.danger{background:transparent;color:var(--coral);border:1px solid var(--coral)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 86px 44px;gap:8px;color:var(--mute);font-size:13px;margin-bottom:4px}
 .inl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.inl input{width:110px}
-.status{font-size:13px;color:var(--mute);text-align:center;margin-top:18px}
+.inl input{width:100px}
+.status{font-size:13px;color:var(--mute);text-align:center;margin-top:20px}
 .locked{text-align:center;padding:30px 16px}
 </style>
  <section class="view" id="v-reglages">
   <h2>Réglages</h2>
   <div class="set locked" id="setLock"><h3>Réglages protégés</h3><p class="hint">Entrez le code parent pour les modifier.</p><button class="go" id="setUnlock">Déverrouiller</button></div>
   <div id="setBody">
-   <div class="set"><h3>Enfants</h3><p class="hint">Chaque enfant a ses points, son objectif et son historique.</p><div id="eKids"></div><button class="add" id="addKid">+ Ajouter un enfant</button></div>
+   <div class="set"><h3>Enfants</h3><p class="hint">Chaque enfant a ses points, son objectif et son historique. L’initiale du prénom s’affiche dans l’écusson.</p><div id="eKids"></div><button class="add" id="addKid">+ Ajouter un enfant</button></div>
    <div class="set"><h3>Actions et points</h3><p class="hint">Les actions d'exemple sont à modifier ou supprimer librement.</p><div class="cols"><span>Action</span><span>Points</span><span></span></div><div id="eActs"></div><button class="add" data-add="actions">+ Ajouter une action</button></div>
    <div class="set"><h3>Récompenses</h3><p class="hint">Échanger retire les points. Toutes peuvent être prises plusieurs fois. Écrire un montant en € dans le nom (ex. « 3 € ») le compte dans la tirelire.</p><div class="cols"><span>Récompense</span><span>Points</span><span></span></div><div id="eRew"></div><button class="add" data-add="rewards">+ Ajouter une récompense</button></div>
    <div class="set"><h3>Retraits de points</h3><p class="hint">Exemples à adapter. À utiliser avec modération : les points gagnés motivent plus que les points perdus. Videz la liste pour masquer ce bouton.</p><div class="cols"><span>Comportement</span><span>Points</span><span></span></div><div id="eMal"></div><button class="add" data-add="malus">+ Ajouter un retrait</button></div>
@@ -236,16 +260,16 @@ details.mal .acts{padding:4px 0 12px}
 </main>
 
 <style>
-.modal{position:fixed;inset:0;background:rgba(10,20,50,.55);display:grid;place-items:center;padding:16px;z-index:20}
+.modal{position:fixed;inset:0;background:rgba(2,8,20,.7);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px;z-index:20}
 .modal[hidden]{display:none}
-.modal form{background:var(--card);border-radius:20px;padding:22px;width:min(100%,340px);text-align:center;display:grid;gap:12px}
-.modal input{min-height:52px;border:2px solid var(--line);border-radius:12px;text-align:center;font-size:24px;letter-spacing:6px;background:var(--bg);color:var(--ink)}
+.modal form{background:var(--s1);border:1px solid var(--line);border-radius:24px;padding:24px;width:min(100%,340px);text-align:center;display:grid;gap:12px}
+.modal input{min-height:56px;border:1px solid var(--line);border-radius:14px;text-align:center;font-size:26px;letter-spacing:8px;background:var(--bg);color:var(--ink)}
 .modal .err{color:var(--coral);min-height:1.5em;margin:0}
 .modal .row2{display:flex;gap:8px}.modal .row2 button{flex:1}
-.cancel{background:var(--line);color:var(--ink)}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:800;z-index:30;max-width:calc(100% - 32px);text-align:center;transition:opacity .3s}
+.cancel{background:var(--s2);color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:var(--bg);padding:12px 18px;border-radius:16px;font-weight:700;z-index:30;max-width:calc(100% - 32px);text-align:center;box-shadow:0 14px 30px rgba(0,0,0,.4)}
 .toast[hidden]{display:none}
-.cf{position:fixed;top:-12px;width:10px;height:14px;z-index:25;pointer-events:none;animation:fall 2.2s ease-in forwards}
+.cf{position:fixed;top:-12px;width:9px;height:14px;z-index:25;pointer-events:none;animation:fall 2.2s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
 </style>
 <div class="modal" id="modal" hidden><form id="pinForm"><h3>Code parent</h3><input id="pinIn" type="password" inputmode="numeric" maxlength="8" aria-label="Code parent" autocomplete="off"><p class="err" id="pinErr"></p><div class="row2"><button type="button" class="cancel" id="pinCancel">Annuler</button><button class="go">Valider</button></div></form></div>
@@ -353,7 +377,7 @@ function status(t){$('#status').textContent=t}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3200)}
 function confetti(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const cols=['#004170','#da291c','#ffffff','#da291c','#004170'];
+ const cols=['#ff3d2e','#ffffff','#2f7fd6','#da291c','#ffffff'];
  for(let i=0;i<90;i++){const s=document.createElement('span');s.className='cf';s.style.left=Math.random()*100+'vw';s.style.background=cols[i%5];s.style.animationDelay=Math.random()*.6+'s';s.style.animationDuration=1.6+Math.random()*1.4+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),3800)}
 }
 function pop(){const c=$('#coin');c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}
