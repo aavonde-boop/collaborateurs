@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mes points</title>
-<meta name="claude:search" content="Application familiale pour compter les points gagnés par des enfants grâce à leurs bonnes actions. On ajoute ou retire des points, on vise une récompense, on suit les séries de jours, les badges, un graphique par semaine et une tirelire en euros. Plusieurs profils d'enfants et un code parent. Ressemble à une tirelire ou un tableau de récompenses coloré.">
-<meta name="theme-color" content="#2f6fde">
+<meta name="claude:search" content="Application familiale pour compter les points gagnés par des enfants grâce à leurs bonnes actions. On ajoute ou retire des points, on vise une récompense, on suit les séries de jours, les badges, un graphique par semaine et une tirelire en euros. Plusieurs profils d'enfants et un code parent. Thème foot aux couleurs bleu nuit, rouge et blanc, avec pelouse et ballon.">
+<meta name="theme-color" content="#004170">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mes points">
@@ -13,60 +13,64 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: joyeux, simple, encourageant — un outil de parent, lisible par un enfant
-   IDEA: une tirelire à jetons et un chemin de récompenses, comme un jeu de l'oie
-   PICTURE: la grosse pièce de points, l'objectif choisi et le chemin des récompenses
-   COLOUR and TYPE: bleu ciel franc, jaune soleil pour les points, corail pour les récompenses; Baloo 2 + Nunito
-   LAYOUT: en-tête bleu (profil, pièce, objectif, chemin), puis onglets Points / Suivi / Historique / Réglages */
-:root{color-scheme:light dark;--bg:light-dark(#f4f8ff,#0d1730);--card:light-dark(#fff,#16244a);--ink:light-dark(#10224a,#eef3ff);--mute:light-dark(#5a6a8c,#a8b6d8);--sky:light-dark(#2f6fde,#244f9e);--sun:#ffcf3f;--coral:light-dark(#e8553e,#ff7a63);--line:light-dark(#dbe4f5,#2a3a66)}
+/* VOICE: ambiance stade, énergique mais lisible par un enfant
+   IDEA: un tableau d'affichage de match au bord d'une pelouse, aux couleurs bleu, rouge et blanc
+   PICTURE: le ballon-compteur de points, l'objectif et les récompenses comme des numéros de maillot
+   COLOUR and TYPE: bleu nuit #004170, rouge #da291c, blanc, pelouse rayée en tête; Barlow Condensed + Barlow
+   LAYOUT: en-tête pelouse (profil, ballon, objectif, chemin), bande rouge et blanche, puis onglets */
+:root{color-scheme:light dark;--bg:light-dark(#f1f4f9,#061226);--card:light-dark(#fff,#0b2143);--ink:light-dark(#0a1f3f,#eef3ff);--mute:light-dark(#566683,#a4b3d1);--sky:light-dark(#004170,#2a6db5);--navy:#004170;--sun:#da291c;--coral:light-dark(#da291c,#ff5a4a);--line:light-dark(#d8e0ee,#1d355f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
 button,input{font:inherit;font-size:16px}
 button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;font-weight:800}
-button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #da291c;outline-offset:2px}
 .wrap{max-width:920px;margin:0 auto;padding:0 max(4vw,14px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-.top{background:var(--sky);color:#fff;padding:18px 0 24px}
+.top{background:repeating-linear-gradient(90deg,#00345c 0 70px,#003d6a 70px 140px);color:#fff;padding:18px 0 24px;position:relative;border-bottom:14px solid #da291c;box-shadow:0 5px 0 #fff,0 9px 0 var(--navy)}
+.top::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 100%,transparent 120px,rgba(255,255,255,.14) 121px 123px,transparent 124px),linear-gradient(90deg,transparent calc(50% - 1px),rgba(255,255,255,.14) calc(50% - 1px) calc(50% + 1px),transparent 0)}
+.top>.wrap{position:relative}
+main{margin-top:9px}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.bar h1{font-size:clamp(26px,6vw,40px)}
+.bar h1{font-size:clamp(28px,6.5vw,44px);font-weight:800;letter-spacing:.3px}
 .tabs{display:flex;gap:4px;flex-wrap:wrap}
 .tabs a{color:#fff;text-decoration:none;font-weight:800;padding:8px 12px;border-radius:12px;min-height:44px;display:inline-flex;align-items:center}
 .tabs a[aria-current=page]{background:rgba(255,255,255,.22)}
 .kids{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .kids button{background:rgba(255,255,255,.15);color:#fff}
-.kids button[aria-pressed=true]{background:#fff;color:var(--sky)}
+.kids button[aria-pressed=true]{background:#fff;color:var(--navy)}
 .lockb{background:rgba(255,255,255,.15);color:#fff;font-size:14px}
 .hero{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:22px;margin-top:16px;align-items:start}
-.coin{aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b8,var(--sun) 55%,#e0a800);box-shadow:inset 0 -10px 0 rgba(0,0,0,.12),0 12px 0 rgba(0,0,0,.15);display:grid;place-items:center;text-align:center;color:#5a3d00}
-.coin b{display:block;font:800 clamp(54px,12vw,80px)/1 "Baloo 2",sans-serif}
-.coin span{font-weight:800}
-.coin.pop{animation:pop .45s}
-@keyframes pop{40%{transform:scale(1.08) rotate(-4deg)}}
+.coin{position:relative;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e9eef6 70%,#c9d3e3);border:10px solid #da291c;box-shadow:0 0 0 5px #fff,inset 0 -10px 0 rgba(0,0,0,.08),0 14px 0 rgba(0,0,0,.25);display:grid;place-items:center;text-align:center;color:var(--navy)}
+.coin::after{content:'';position:absolute;width:30%;aspect-ratio:1;right:-6%;top:-6%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Ccircle r='47' fill='%23fff' stroke='%23001a33' stroke-width='4'/%3E%3Cpolygon points='0,-17 16,-5 10,14 -10,14 -16,-5' fill='%23001a33'/%3E%3Cpath d='M0-17V-45M16-5L42-14M10 14L26 37M-10 14L-26 37M-16-5L-42-14' stroke='%23001a33' stroke-width='4'/%3E%3Cpolygon points='-12,-47 12,-47 0,-38' fill='%23001a33'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 4px 0 rgba(0,0,0,.25))}
+.coin b{display:block;font:800 clamp(54px,12vw,80px)/1 "Barlow Condensed",sans-serif}
+.coin span{font-weight:700;text-transform:none}
+.coin.pop{animation:pop .5s}
+@keyframes pop{30%{transform:scale(1.1) rotate(-12deg)}60%{transform:scale(.97) rotate(6deg)}}
 .streak{margin-top:18px;text-align:center;font-weight:800;background:rgba(255,255,255,.15);border-radius:12px;padding:6px 10px}
-.goal{background:#fff;color:var(--ink);border-radius:18px;padding:14px 16px;margin-bottom:12px;color-scheme:light}
+.goal{background:#fff;color:var(--ink);border-radius:18px;padding:14px 16px;margin-bottom:12px;color-scheme:light;border-left:10px solid #da291c}
 .goal small{color:#5a6a8c;font-weight:700}
 .goal h3{font-size:22px;margin:2px 0 6px;color:#10224a}
-.goal .big{font:800 clamp(26px,5vw,34px)/1.1 "Baloo 2",sans-serif;color:var(--coral)}
+.goal .big{font:800 clamp(28px,5.5vw,38px)/1.05 "Barlow Condensed",sans-serif;color:#da291c}
 .goal .meter{height:14px;border-radius:10px;background:#e6edf9;overflow:hidden;margin-top:8px}
-.goal .meter i{display:block;height:100%;background:linear-gradient(90deg,var(--sun),#ffb100);transition:width .5s}
+.goal .meter i{display:block;height:100%;background:linear-gradient(90deg,#004170,#da291c);transition:width .5s}
 .path{display:grid;gap:8px}
 .step{display:grid;grid-template-columns:48px minmax(0,1fr) 44px auto;gap:8px;align-items:center;background:rgba(255,255,255,.12);border-radius:14px;padding:8px}
-.step .n{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font:800 18px "Baloo 2",sans-serif;background:rgba(255,255,255,.18)}
-.step.ok .n{background:var(--sun);color:#5a3d00}
+.step .n{width:48px;height:48px;border-radius:10px 10px 14px 14px;font-size:22px!important;display:grid;place-items:center;font:800 18px "Barlow Condensed",sans-serif;background:rgba(255,255,255,.18)}
+.step.ok .n{background:#da291c;color:#fff;box-shadow:inset 0 0 0 3px #fff}
 .step .lbl{font-weight:700;line-height:1.25}
 .step .meter{height:6px;border-radius:6px;background:rgba(255,255,255,.2);margin-top:6px;overflow:hidden}
-.step .meter i{display:block;height:100%;background:var(--sun)}
+.step .meter i{display:block;height:100%;background:#fff}
 .star{background:transparent;color:rgba(255,255,255,.55);padding:0;font-size:22px}
-.star[aria-pressed=true]{color:var(--sun)}
-.step .ex{background:#fff;color:var(--coral);white-space:nowrap;padding:0 12px}
+.star[aria-pressed=true]{color:#fff;text-shadow:0 0 8px #da291c}
+.step .ex{background:#da291c;color:#fff;white-space:nowrap;padding:0 12px}
 .step .ex:disabled{background:transparent;color:rgba(255,255,255,.65);cursor:default;font-weight:700}
 .sure{background:var(--coral)!important;color:#fff!important}
 @media(max-width:600px){.hero{grid-template-columns:1fr}.coin{width:170px;margin:0 auto}.streak{max-width:240px;margin:12px auto 0}}
@@ -93,14 +97,14 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 <style>
 main{padding:24px 0 48px}
 .view{display:none}.view.on{display:block}
-h2{font-size:28px;margin:26px 0 12px}
+h2{font-size:30px;margin:26px 0 12px;font-weight:800}
 section>h2:first-child{margin-top:4px}
 .hint{color:var(--mute);font-size:14px;margin:-4px 0 12px}
 .acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px}
 .act{background:var(--card);color:var(--ink);border:2px solid var(--line);text-align:left;padding:12px 14px;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:64px}
-.act:hover{border-color:var(--sky)}
-.act em{font-style:normal;background:var(--sun);color:#5a3d00;border-radius:10px;padding:2px 10px;white-space:nowrap}
-.act.m em{background:var(--coral);color:#fff}
+.act{border-left:6px solid #da291c!important}.act:hover{border-color:var(--sky)}
+.act em{font-style:normal;background:var(--navy);color:#fff;font-weight:700;border-radius:10px;padding:2px 10px;white-space:nowrap}
+.act.m em{background:#da291c;color:#fff}
 .free{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;background:var(--card);border:2px dashed var(--line);border-radius:14px;padding:12px}
 .free input{flex:1 1 180px;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink)}
 .free input[type=number]{flex:0 0 90px}
@@ -115,7 +119,7 @@ details.mal .acts{padding:4px 0 12px}
 </style>
 <main class="wrap">
  <section class="view" id="v-points">
-  <h2>Une bonne action ?</h2>
+  <h2>Une bonne action, un but !</h2>
   <p class="hint">Touchez une action pour ajouter ses points.</p>
   <div class="acts" id="acts"></div>
   <form class="free" id="free">
@@ -132,12 +136,12 @@ details.mal .acts{padding:4px 0 12px}
 <style>
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
 .stats div{background:var(--card);border-radius:14px;padding:12px;border:2px solid var(--line)}
-.stats b{display:block;font:800 28px/1.1 "Baloo 2",sans-serif;white-space:nowrap}
+.stats b{display:block;font:800 28px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
 .stats span{color:var(--mute);font-size:14px}
 .chart{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:200px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 10px 8px}
 .col{display:flex;flex-direction:column;justify-content:end;align-items:center;height:100%;gap:4px}
 .col i{display:block;width:100%;max-width:42px;background:var(--sky);border-radius:8px 8px 3px 3px;min-height:3px}
-.col.now i{background:var(--sun)}
+.col.now i{background:#da291c}
 .col b{font-size:14px}
 .col span{font-size:13px;color:var(--mute);white-space:nowrap}
 .fav{display:grid;gap:8px}
@@ -147,9 +151,9 @@ details.mal .acts{padding:4px 0 12px}
 .never{color:var(--mute)}
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
 .bd{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;text-align:center}
-.bd .m{width:56px;height:56px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;font:800 18px "Baloo 2",sans-serif;background:var(--line);color:var(--mute)}
-.bd.on{border-color:var(--sun)}
-.bd.on .m{background:radial-gradient(circle at 35% 30%,#fff3b8,var(--sun) 60%,#e0a800);color:#5a3d00}
+.bd .m{width:56px;height:56px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;font:800 18px "Barlow Condensed",sans-serif;background:var(--line);color:var(--mute)}
+.bd.on{border-color:#da291c}
+.bd.on .m{background:var(--navy);color:#fff;box-shadow:0 0 0 3px #fff,0 0 0 6px #da291c}
 .bd b{display:block;line-height:1.2}
 .bd small{color:var(--mute)}
 .bd:not(.on){opacity:.6}
@@ -174,7 +178,7 @@ details.mal .acts{padding:4px 0 12px}
 .log{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .log li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:8px 8px 8px 14px;border:2px solid var(--line)}
 .log small{display:block;color:var(--mute)}
-.log .p{font:800 18px "Baloo 2",sans-serif;white-space:nowrap;color:var(--sky)}
+.log .p{font:800 18px "Barlow Condensed",sans-serif;white-space:nowrap;color:var(--sky)}
 .log .p.m{color:var(--coral)}
 .x{background:transparent;color:var(--mute);padding:0 10px}
 .x:hover{color:var(--coral)}
@@ -295,11 +299,11 @@ function streaks(){
 }
 function badges(){
  const g=mine().filter(e=>e.type==='gain'),tot=g.reduce((s,e)=>s+e.pts,0),s=streaks(),out=[];
- [[50,'Bon début'],[100,'Cent points'],[250,'Super héros'],[500,'Légende']].forEach(([n,l])=>out.push({id:'t'+n,m:n,label:l,sub:n+' points gagnés',on:tot>=n}));
- [[3,'Bien parti'],[7,'Une semaine'],[30,'Un mois']].forEach(([n,l])=>out.push({id:'s'+n,m:n+'j',label:l,sub:n+' jours d’affilée',on:s.best>=n}));
- out.push({id:'r1',m:'1',label:'Première récompense',sub:'1 récompense échangée',on:mine().some(e=>e.type==='spend')});
+ [[50,'Coup d’envoi'],[100,'Titulaire'],[250,'Capitaine'],[500,'Légende du club']].forEach(([n,l])=>out.push({id:'t'+n,m:n,label:l,sub:n+' points gagnés',on:tot>=n}));
+ [[3,'Échauffement'],[7,'Série de victoires'],[30,'Saison parfaite']].forEach(([n,l])=>out.push({id:'s'+n,m:n+'j',label:l,sub:n+' jours d’affilée',on:s.best>=n}));
+ out.push({id:'r1',m:'1',label:'Premier trophée',sub:'1 récompense échangée',on:mine().some(e=>e.type==='spend')});
  const c={};g.filter(e=>!e.bonus).forEach(e=>c[e.label]=(c[e.label]||0)+1);
- Object.entries(c).filter(([,n])=>n>=10).forEach(([l,n])=>out.push({id:'a:'+l,m:'×10',label:'Champion',sub:l,on:true}));
+ Object.entries(c).filter(([,n])=>n>=10).forEach(([l,n])=>out.push({id:'a:'+l,m:'×10',label:'Homme du match',sub:l,on:true}));
  return out;
 }
 
@@ -337,7 +341,7 @@ function status(t){$('#status').textContent=t}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3200)}
 function confetti(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const cols=['#ffcf3f','#e8553e','#2f6fde','#3cc48a','#ff8fc8'];
+ const cols=['#004170','#da291c','#ffffff','#da291c','#004170'];
  for(let i=0;i<90;i++){const s=document.createElement('span');s.className='cf';s.style.left=Math.random()*100+'vw';s.style.background=cols[i%5];s.style.animationDelay=Math.random()*.6+'s';s.style.animationDuration=1.6+Math.random()*1.4+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),3800)}
 }
 function pop(){const c=$('#coin');c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}
@@ -371,9 +375,9 @@ function renderTop(){
  $('#title').textContent=k.name?'Les points de '+k.name:'Les points';
  $('#kids').innerHTML=st.kids.length>1?st.kids.map(x=>`<button data-kid="${esc(x.id)}" aria-pressed="${x.id===kid}">${esc(x.name||'Sans prénom')}</button>`).join(''):'';
  const left=st.streak.days-(s.cur%st.streak.days);
- $('#streak').textContent=s.cur?`Série : ${s.cur} jour${s.cur>1?'s':''} · bonus dans ${left} j`:'Série : 0 jour';
+ $('#streak').textContent=s.cur?`Série : ${s.cur} jour${s.cur>1?'s':''} · bonus dans ${left}\u00a0j`:'Série : 0 jour';
  const g=st.rewards.find(r=>r.id===k.goal);
- $('#goal').innerHTML=g?`<div class="goal"><small>Mon objectif</small><h3>${esc(g.label)}</h3><div class="big">${b>=g.cost?'Objectif atteint !':'Plus que '+(g.cost-b)+' point'+(g.cost-b>1?'s':'')+' !'}</div><div class="meter"><i style="width:${Math.min(100,Math.max(0,b/g.cost*100))}%"></i></div></div>`
+ $('#goal').innerHTML=g?`<div class="goal"><small>Mon objectif</small><h3>${esc(g.label)}</h3><div class="big">${b>=g.cost?'BUT ! Objectif atteint':'Plus que '+(g.cost-b)+' point'+(g.cost-b>1?'s':'')+' !'}</div><div class="meter"><i style="width:${Math.min(100,Math.max(0,b/g.cost*100))}%"></i></div></div>`
   :`<div class="goal"><small>Mon objectif</small><h3>Choisis ta récompense</h3><small>Touche l’étoile ☆ d’une récompense pour la viser.</small></div>`;
  const rs=[...st.rewards].sort((a,c)=>a.cost-c.cost);
  $('#path').innerHTML=rs.map(r=>{const ok=b>=r.cost,pc=Math.min(100,Math.max(0,b/r.cost*100)),gl=k.goal===r.id;
