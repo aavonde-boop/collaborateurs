@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mes points</title>
+<meta name="claude:search" content="Application familiale pour compter les points gagnés par des enfants grâce à leurs bonnes actions. On ajoute ou retire des points, on vise une récompense, on suit les séries de jours, les badges, un graphique par semaine et une tirelire en euros. Plusieurs profils d'enfants et un code parent. Ressemble à une tirelire ou un tableau de récompenses coloré.">
+<meta name="theme-color" content="#2f6fde">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mes points">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: joyeux, simple, encourageant — un outil de parent, lisible par un enfant
+   IDEA: une tirelire à jetons et un chemin de récompenses, comme un jeu de l'oie
+   PICTURE: la grosse pièce de points, l'objectif choisi et le chemin des récompenses
+   COLOUR and TYPE: bleu ciel franc, jaune soleil pour les points, corail pour les récompenses; Baloo 2 + Nunito
+   LAYOUT: en-tête bleu (profil, pièce, objectif, chemin), puis onglets Points / Suivi / Historique / Réglages */
+:root{color-scheme:light dark;--bg:light-dark(#f4f8ff,#0d1730);--card:light-dark(#fff,#16244a);--ink:light-dark(#10224a,#eef3ff);--mute:light-dark(#5a6a8c,#a8b6d8);--sky:light-dark(#2f6fde,#244f9e);--sun:#ffcf3f;--coral:light-dark(#e8553e,#ff7a63);--line:light-dark(#dbe4f5,#2a3a66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;font-weight:800}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{max-width:920px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--sky);color:#fff;padding:18px 0 24px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.bar h1{font-size:clamp(26px,6vw,40px)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs a{color:#fff;text-decoration:none;font-weight:800;padding:8px 12px;border-radius:12px;min-height:44px;display:inline-flex;align-items:center}
+.tabs a[aria-current=page]{background:rgba(255,255,255,.22)}
+.kids{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.kids button{background:rgba(255,255,255,.15);color:#fff}
+.kids button[aria-pressed=true]{background:#fff;color:var(--sky)}
+.lockb{background:rgba(255,255,255,.15);color:#fff;font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:22px;margin-top:16px;align-items:start}
+.coin{aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b8,var(--sun) 55%,#e0a800);box-shadow:inset 0 -10px 0 rgba(0,0,0,.12),0 12px 0 rgba(0,0,0,.15);display:grid;place-items:center;text-align:center;color:#5a3d00}
+.coin b{display:block;font:800 clamp(54px,12vw,80px)/1 "Baloo 2",sans-serif}
+.coin span{font-weight:800}
+.coin.pop{animation:pop .45s}
+@keyframes pop{40%{transform:scale(1.08) rotate(-4deg)}}
+.streak{margin-top:18px;text-align:center;font-weight:800;background:rgba(255,255,255,.15);border-radius:12px;padding:6px 10px}
+.goal{background:#fff;color:var(--ink);border-radius:18px;padding:14px 16px;margin-bottom:12px;color-scheme:light}
+.goal small{color:#5a6a8c;font-weight:700}
+.goal h3{font-size:22px;margin:2px 0 6px;color:#10224a}
+.goal .big{font:800 clamp(26px,5vw,34px)/1.1 "Baloo 2",sans-serif;color:var(--coral)}
+.goal .meter{height:14px;border-radius:10px;background:#e6edf9;overflow:hidden;margin-top:8px}
+.goal .meter i{display:block;height:100%;background:linear-gradient(90deg,var(--sun),#ffb100);transition:width .5s}
+.path{display:grid;gap:8px}
+.step{display:grid;grid-template-columns:48px minmax(0,1fr) 44px auto;gap:8px;align-items:center;background:rgba(255,255,255,.12);border-radius:14px;padding:8px}
+.step .n{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font:800 18px "Baloo 2",sans-serif;background:rgba(255,255,255,.18)}
+.step.ok .n{background:var(--sun);color:#5a3d00}
+.step .lbl{font-weight:700;line-height:1.25}
+.step .meter{height:6px;border-radius:6px;background:rgba(255,255,255,.2);margin-top:6px;overflow:hidden}
+.step .meter i{display:block;height:100%;background:var(--sun)}
+.star{background:transparent;color:rgba(255,255,255,.55);padding:0;font-size:22px}
+.star[aria-pressed=true]{color:var(--sun)}
+.step .ex{background:#fff;color:var(--coral);white-space:nowrap;padding:0 12px}
+.step .ex:disabled{background:transparent;color:rgba(255,255,255,.65);cursor:default;font-weight:700}
+.sure{background:var(--coral)!important;color:#fff!important}
+@media(max-width:600px){.hero{grid-template-columns:1fr}.coin{width:170px;margin:0 auto}.streak{max-width:240px;margin:12px auto 0}}
+</style>
+<header class="top">
+ <div class="wrap">
+  <div class="bar">
+   <h1 id="title">Les points</h1>
+   <nav class="tabs">
+    <a href="#points" data-v="points">Points</a>
+    <a href="#suivi" data-v="suivi">Suivi</a>
+    <a href="#historique" data-v="historique">Historique</a>
+    <a href="#reglages" data-v="reglages">Réglages</a>
+   </nav>
+  </div>
+  <div class="bar"><div class="kids" id="kids"></div><button class="lockb" id="lockb" hidden></button></div>
+  <div class="hero">
+   <div><div class="coin" id="coin"><div><b id="bal">0</b><span>points</span></div></div><div class="streak" id="streak"></div></div>
+   <div><div id="goal"></div><div class="path" id="path"></div></div>
+  </div>
+ </div>
+</header>
+
+<style>
+main{padding:24px 0 48px}
+.view{display:none}.view.on{display:block}
+h2{font-size:28px;margin:26px 0 12px}
+section>h2:first-child{margin-top:4px}
+.hint{color:var(--mute);font-size:14px;margin:-4px 0 12px}
+.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px}
+.act{background:var(--card);color:var(--ink);border:2px solid var(--line);text-align:left;padding:12px 14px;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:64px}
+.act:hover{border-color:var(--sky)}
+.act em{font-style:normal;background:var(--sun);color:#5a3d00;border-radius:10px;padding:2px 10px;white-space:nowrap}
+.act.m em{background:var(--coral);color:#fff}
+.free{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;background:var(--card);border:2px dashed var(--line);border-radius:14px;padding:12px}
+.free input{flex:1 1 180px;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink)}
+.free input[type=number]{flex:0 0 90px}
+.go{background:var(--sky);color:#fff}
+details.mal{margin-top:14px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:4px 14px}
+details.mal summary{cursor:pointer;font-weight:800;color:var(--coral);min-height:44px;display:flex;align-items:center}
+details.mal .acts{padding:4px 0 12px}
+.todo{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.todo li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:2px solid var(--coral);border-radius:14px;padding:8px 8px 8px 14px}
+.todo small{display:block;color:var(--mute)}
+.todo button{background:var(--coral);color:#fff}
+</style>
+<main class="wrap">
+ <section class="view" id="v-points">
+  <h2>Une bonne action ?</h2>
+  <p class="hint">Touchez une action pour ajouter ses points.</p>
+  <div class="acts" id="acts"></div>
+  <form class="free" id="free">
+   <input id="fLbl" placeholder="Autre bonne action…" aria-label="Autre bonne action">
+   <input id="fPts" type="number" min="1" value="1" aria-label="Points">
+   <button class="go">Ajouter</button>
+  </form>
+  <details class="mal" id="malBox"><summary>Retirer des points</summary><div class="acts" id="mal"></div></details>
+  <div id="todoBox"><h2>Récompenses à utiliser</h2><p class="hint">Échangées, pas encore profitées. Touchez quand c'est fait.</p><ul class="todo" id="todo"></ul></div>
+  <h2>Dernières actions</h2>
+  <ul class="log" id="last"></ul>
+ </section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.stats div{background:var(--card);border-radius:14px;padding:12px;border:2px solid var(--line)}
+.stats b{display:block;font:800 28px/1.1 "Baloo 2",sans-serif;white-space:nowrap}
+.stats span{color:var(--mute);font-size:14px}
+.chart{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:200px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 10px 8px}
+.col{display:flex;flex-direction:column;justify-content:end;align-items:center;height:100%;gap:4px}
+.col i{display:block;width:100%;max-width:42px;background:var(--sky);border-radius:8px 8px 3px 3px;min-height:3px}
+.col.now i{background:var(--sun)}
+.col b{font-size:14px}
+.col span{font-size:13px;color:var(--mute);white-space:nowrap}
+.fav{display:grid;gap:8px}
+.fav div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 12px}
+.fav s{grid-column:1/-1;display:block;height:8px;border-radius:6px;background:var(--line);text-decoration:none;overflow:hidden}
+.fav s i{display:block;height:100%;background:var(--sky)}
+.never{color:var(--mute)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
+.bd{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;text-align:center}
+.bd .m{width:56px;height:56px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;font:800 18px "Baloo 2",sans-serif;background:var(--line);color:var(--mute)}
+.bd.on{border-color:var(--sun)}
+.bd.on .m{background:radial-gradient(circle at 35% 30%,#fff3b8,var(--sun) 60%,#e0a800);color:#5a3d00}
+.bd b{display:block;line-height:1.2}
+.bd small{color:var(--mute)}
+.bd:not(.on){opacity:.6}
+.euro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+</style>
+ <section class="view" id="v-suivi">
+  <h2>En un coup d'œil</h2>
+  <div class="stats" id="stats"></div>
+  <h2>Points par semaine</h2>
+  <p class="hint">Les 8 dernières semaines (date du lundi). La barre jaune est la semaine en cours.</p>
+  <div class="chart" id="chart"></div>
+  <h2>Tirelire</h2>
+  <div class="stats euro" id="euro"></div>
+  <h2>Actions préférées</h2>
+  <div class="fav" id="fav"></div>
+  <p class="never" id="never"></p>
+  <h2>Badges</h2>
+  <div class="badges" id="badges"></div>
+ </section>
+
+<style>
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.log li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:8px 8px 8px 14px;border:2px solid var(--line)}
+.log small{display:block;color:var(--mute)}
+.log .p{font:800 18px "Baloo 2",sans-serif;white-space:nowrap;color:var(--sky)}
+.log .p.m{color:var(--coral)}
+.x{background:transparent;color:var(--mute);padding:0 10px}
+.x:hover{color:var(--coral)}
+.empty{color:var(--mute);padding:14px;background:var(--card);border-radius:12px;border:2px dashed var(--line);display:block!important}
+</style>
+ <section class="view" id="v-historique">
+  <h2>Historique</h2>
+  <p class="hint">Une erreur ? Le bouton ✕ annule la ligne et corrige le total.</p>
+  <ul class="log" id="hist"></ul>
+ </section>
+
+<style>
+.set{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;margin-bottom:18px}
+.set h3{font-size:22px;margin-bottom:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 96px 44px;gap:8px;margin-bottom:8px}
+.row.k{grid-template-columns:minmax(0,1fr) 44px}
+.set input{min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink);width:100%}
+.row input[type=number]{text-align:right}
+.add{background:transparent;color:var(--sky);border:2px dashed var(--line);width:100%}
+.danger{background:transparent;color:var(--coral);border:2px solid var(--coral)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 96px 44px;gap:8px;color:var(--mute);font-size:13px;margin-bottom:4px}
+.inl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.inl input{width:110px}
+.status{font-size:13px;color:var(--mute);text-align:center;margin-top:18px}
+.locked{text-align:center;padding:30px 16px}
+</style>
+ <section class="view" id="v-reglages">
+  <h2>Réglages</h2>
+  <div class="set locked" id="setLock"><h3>Réglages protégés</h3><p class="hint">Entrez le code parent pour les modifier.</p><button class="go" id="setUnlock">Déverrouiller</button></div>
+  <div id="setBody">
+   <div class="set"><h3>Enfants</h3><p class="hint">Chaque enfant a ses points, son objectif et son historique.</p><div id="eKids"></div><button class="add" id="addKid">+ Ajouter un enfant</button></div>
+   <div class="set"><h3>Actions et points</h3><p class="hint">Les actions d'exemple sont à modifier ou supprimer librement.</p><div class="cols"><span>Action</span><span>Points</span><span></span></div><div id="eActs"></div><button class="add" data-add="actions">+ Ajouter une action</button></div>
+   <div class="set"><h3>Récompenses</h3><p class="hint">Échanger retire les points. Toutes peuvent être prises plusieurs fois. Écrire un montant en € dans le nom (ex. « 3 € ») le compte dans la tirelire.</p><div class="cols"><span>Récompense</span><span>Points</span><span></span></div><div id="eRew"></div><button class="add" data-add="rewards">+ Ajouter une récompense</button></div>
+   <div class="set"><h3>Retraits de points</h3><p class="hint">Exemples à adapter. À utiliser avec modération : les points gagnés motivent plus que les points perdus. Videz la liste pour masquer ce bouton.</p><div class="cols"><span>Comportement</span><span>Points</span><span></span></div><div id="eMal"></div><button class="add" data-add="malus">+ Ajouter un retrait</button></div>
+   <div class="set"><h3>Série de jours</h3><p class="hint">Bonus donné automatiquement après plusieurs jours d'affilée avec au moins une bonne action.</p>
+    <div class="inl"><label>Tous les <input type="number" min="2" id="sDays" aria-label="Nombre de jours"> jours</label><label>bonus de <input type="number" min="1" id="sBonus" aria-label="Points de bonus"> points</label></div></div>
+   <div class="set"><h3>Code parent</h3><p class="hint" id="pinHint"></p>
+    <div class="inl"><input id="pin1" type="password" inputmode="numeric" maxlength="8" placeholder="Nouveau code" aria-label="Nouveau code" style="width:160px"><button class="go" id="pinSet">Enregistrer</button><button class="danger" id="pinOff">Retirer le code</button><button class="danger" id="lockNow">Verrouiller</button></div></div>
+   <div class="set"><h3>Remettre à zéro</h3><p class="hint">Efface l'historique et les points de l'enfant affiché, garde les réglages.</p><button class="danger" id="reset">Remettre à zéro</button></div>
+  </div>
+ </section>
+ <p class="status" id="status"></p>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(10,20,50,.55);display:grid;place-items:center;padding:16px;z-index:20}
+.modal[hidden]{display:none}
+.modal form{background:var(--card);border-radius:20px;padding:22px;width:min(100%,340px);text-align:center;display:grid;gap:12px}
+.modal input{min-height:52px;border:2px solid var(--line);border-radius:12px;text-align:center;font-size:24px;letter-spacing:6px;background:var(--bg);color:var(--ink)}
+.modal .err{color:var(--coral);min-height:1.5em;margin:0}
+.modal .row2{display:flex;gap:8px}.modal .row2 button{flex:1}
+.cancel{background:var(--line);color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:800;z-index:30;max-width:calc(100% - 32px);text-align:center;transition:opacity .3s}
+.toast[hidden]{display:none}
+.cf{position:fixed;top:-12px;width:10px;height:14px;z-index:25;pointer-events:none;animation:fall 2.2s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+</style>
+<div class="modal" id="modal" hidden><form id="pinForm"><h3>Code parent</h3><input id="pinIn" type="password" inputmode="numeric" maxlength="8" aria-label="Code parent" autocomplete="off"><p class="err" id="pinErr"></p><div class="row2"><button type="button" class="cancel" id="pinCancel">Annuler</button><button class="go">Valider</button></div></form></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
+const LS='points-enfant-v1';
+const DEF={rev:0,name:'',actions:[
+ {id:'a1',label:'Ranger sa chambre',pts:5},{id:'a2',label:'Mettre la table',pts:3},
+ {id:'a3',label:'Devoirs faits sans qu’on le demande',pts:5},{id:'a4',label:'Aider quelqu’un',pts:3},
+ {id:'a5',label:'Se brosser les dents sans rappel',pts:2}],
+ rewards:[
+ {id:'r1',label:'Lire 15 minutes avant de se coucher',cost:10},
+ {id:'r2',label:'Sortie de son choix le week-end, sans dépense',cost:20},
+ {id:'r3',label:'3 € (cumulable)',cost:30,euro:3},
+ {id:'r4',label:'Un match complet, même s’il y a école le lendemain',cost:40},
+ {id:'r5',label:'Organiser un truc avec un copain',cost:50}],
+ log:[]};
+let st=null;
+const SB='https://jymobewqenhcjtzniytb.supabase.co',SBK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp5bW9iZXdxZW5oY2p0em5peXRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY2MjQ5NTEsImV4cCI6MjA5MjIwMDk1MX0.CpqOnvJ4YtsYHw6fSE7Xyj5MOXkXx-gBwT69J0F46p0';
+let CLE=new URLSearchParams(location.search).get('cle');
+try{if(CLE)localStorage.setItem('points-cle',CLE);else CLE=localStorage.getItem('points-cle')}catch(e){}
+const GS=!!CLE;
+const rpc=(n,b)=>fetch(SB+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.ok?r.text().then(t=>t?JSON.parse(t):null):Promise.reject(r.status));
+function migrate(x){
+ if(!x)x=JSON.parse(JSON.stringify(DEF));
+ if(!x.kids){x.kids=[{id:'k1',name:x.name||'',goal:null}];x.log.forEach(e=>{e.kid='k1';if(e.type==='spend'&&e.used===undefined)e.used=true})}
+ if(!x.malus)x.malus=[{id:'m1',label:'Grosse dispute',pts:3},{id:'m2',label:'Mot blessant',pts:2}];
+ if(!x.streak)x.streak={days:7,bonus:5};
+ if(x.pin===undefined)x.pin=null;
+ if(!x.rev)x.rev=0;
+ x.rewards.forEach(r=>{if(r.euro===undefined)r.euro=euroOf(r.label)});
+ return x;
+}
+let cache=null;try{cache=JSON.parse(localStorage.getItem(LS))}catch(e){}
+st=migrate(cache);
+function euroOf(l){const m=String(l).match(/(\d+(?:[.,]\d+)?)\s*€/);return m?parseFloat(m[1].replace(',','.')):0}
+
+let kid=ss.get('kid');if(!st.kids.some(k=>k.id===kid))kid=st.kids[0].id;
+const K=()=>st.kids.find(k=>k.id===kid)||(kid=st.kids[0].id,st.kids[0]);
+const mine=()=>st.log.filter(e=>e.kid===kid);
+const val=e=>e.type==='gain'?e.pts:-e.pts;
+const bal=()=>mine().reduce((s,e)=>s+val(e),0);
+const dk=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
+const dayStart=(t,o=0)=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()+o).getTime()};
+const fmt=t=>new Date(t).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const eur=n=>(Math.round(n*100)/100).toLocaleString('fr-FR')+' €';
+
+function streaks(){
+ const days=new Set(mine().filter(e=>e.type==='gain').map(e=>dk(e.t)));
+ let cur=0,t=dayStart(Date.now());
+ if(!days.has(dk(t)))t=dayStart(t,-1);
+ while(days.has(dk(t))){cur++;t=dayStart(t,-1)}
+ const sorted=[...new Set(mine().filter(e=>e.type==='gain').map(e=>dayStart(e.t)))].sort((a,b)=>a-b);
+ let best=0,run=0,prev=null;
+ for(const d of sorted){run=(prev!==null&&dk(dayStart(prev,1))===dk(d))?run+1:1;best=Math.max(best,run);prev=d}
+ return{cur,best,today:days.has(dk(Date.now()))};
+}
+function badges(){
+ const g=mine().filter(e=>e.type==='gain'),tot=g.reduce((s,e)=>s+e.pts,0),s=streaks(),out=[];
+ [[50,'Bon début'],[100,'Cent points'],[250,'Super héros'],[500,'Légende']].forEach(([n,l])=>out.push({id:'t'+n,m:n,label:l,sub:n+' points gagnés',on:tot>=n}));
+ [[3,'Bien parti'],[7,'Une semaine'],[30,'Un mois']].forEach(([n,l])=>out.push({id:'s'+n,m:n+'j',label:l,sub:n+' jours d’affilée',on:s.best>=n}));
+ out.push({id:'r1',m:'1',label:'Première récompense',sub:'1 récompense échangée',on:mine().some(e=>e.type==='spend')});
+ const c={};g.filter(e=>!e.bonus).forEach(e=>c[e.label]=(c[e.label]||0)+1);
+ Object.entries(c).filter(([,n])=>n>=10).forEach(([l,n])=>out.push({id:'a:'+l,m:'×10',label:'Champion',sub:l,on:true}));
+ return out;
+}
+
+let saving=false,again=false,srvRev=null;
+function cacheIt(){try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}}
+function save(){
+ st.rev=(st.rev||0)+1;cacheIt();
+ if(!GS){status('Enregistré sur cet appareil');return}
+ if(saving||srvRev===null){again=true;return}
+ send();
+}
+function send(){
+ saving=true;again=false;status('Enregistrement…');
+ const sent=st.rev;
+ rpc('points_enregistrer',{p_cle:CLE,p_donnees:st,p_base:srvRev}).then(r=>{
+  saving=false;
+  if(r.conflict){srvRev=r.state.rev;st=migrate(r.state);cacheIt();all();toast('Modifié sur un autre téléphone : mis à jour. Refaites votre dernière action si besoin.');status('À jour');return}
+  srvRev=sent;status('Enregistré');
+  if(again)send();
+ }).catch(()=>{saving=false;again=true;status('Pas de connexion : pas encore enregistré');toast('Pas de connexion : ce sera réessayé')});
+}
+function pull(){
+ if(!GS||saving||document.hidden)return;
+ if(again&&srvRev!==null){send();return}
+ rpc('points_charger',{p_cle:CLE}).then(srv=>{
+  if(saving)return;
+  if(!srv){srvRev=0;if(st.rev>0||again)send();else status('Prêt');return}
+  srvRev=srv.rev;
+  if(again){st=migrate(srv);cacheIt();all();again=false;toast('Les points ont été mis à jour depuis un autre téléphone');status('À jour');return}
+  if(srv.rev!==st.rev){st=migrate(srv);cacheIt();const f=document.activeElement;if(f&&f.matches('input'))soft();else all()}
+  status('À jour');
+ }).catch(e=>status(e===400||e===404?'Lien non reconnu : demandez le lien complet':'Pas de connexion'));
+}
+function status(t){$('#status').textContent=t}
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3200)}
+function confetti(){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const cols=['#ffcf3f','#e8553e','#2f6fde','#3cc48a','#ff8fc8'];
+ for(let i=0;i<90;i++){const s=document.createElement('span');s.className='cf';s.style.left=Math.random()*100+'vw';s.style.background=cols[i%5];s.style.animationDelay=Math.random()*.6+'s';s.style.animationDuration=1.6+Math.random()*1.4+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),3800)}
+}
+function pop(){const c=$('#coin');c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}
+
+// code parent
+async function hash(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pts:'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of 'pts:'+s)h=(h*31+c.charCodeAt(0))|0;return 'h'+h}}
+const unlocked=()=>!st.pin||(+ss.get('unlock')||0)>Date.now();
+let pending=null;
+function parent(fn){if(unlocked())return fn();pending=fn;$('#pinErr').textContent='';$('#pinIn').value='';$('#modal').hidden=false;setTimeout(()=>$('#pinIn').focus(),30)}
+$('#pinForm').addEventListener('submit',async ev=>{ev.preventDefault();
+ if(await hash($('#pinIn').value)===st.pin){ss.set('unlock',Date.now()+10*60000);$('#modal').hidden=true;renderLock();const f=pending;pending=null;f&&f()}
+ else{$('#pinErr').textContent='Code incorrect';$('#pinIn').value=''}});
+$('#pinCancel').onclick=()=>{$('#modal').hidden=true;pending=null};
+function renderLock(){
+ const b=$('#lockb');b.hidden=!st.pin;b.textContent=unlocked()?'Parent : ouvert':'Parent : verrouillé';
+ $('#setLock').hidden=unlocked();$('#setBody').hidden=!unlocked();
+ $('#pinHint').textContent=st.pin?'Un code est actif : il est demandé pour ajouter, retirer ou échanger des points, et pour les réglages. Il reste ouvert 10 minutes.':'Aucun code. Choisissez un code (chiffres) pour que seuls les parents puissent ajouter ou retirer des points.';
+ $('#pinOff').hidden=!st.pin;$('#lockNow').hidden=!st.pin;
+}
+$('#lockb').onclick=()=>{if(unlocked()){ss.set('unlock','0');renderLock();toast('Verrouillé')}else parent(()=>toast('Déverrouillé pour 10 minutes'))};
+$('#setUnlock').onclick=()=>parent(()=>{});
+$('#lockNow').onclick=()=>{ss.set('unlock','0');renderLock();toast('Verrouillé')};
+$('#pinSet').onclick=async()=>{const v=$('#pin1').value.trim();if(v.length<4){toast('4 chiffres minimum');return}st.pin=await hash(v);ss.set('unlock',Date.now()+10*60000);$('#pin1').value='';save();renderLock();toast('Code parent enregistré')};
+$('#pinOff').onclick=e=>confirm2(e.currentTarget,'Retirer le code',()=>{st.pin=null;save();renderLock();toast('Code retiré')});
+function confirm2(b,txt,fn){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Sûr ? Toucher encore';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent=txt}},4000);return}b.classList.remove('sure');b.textContent=txt;fn()}
+
+// rendu
+function renderTop(){
+ const b=bal(),k=K(),s=streaks();
+ $('#bal').textContent=b;
+ $('#title').textContent=k.name?'Les points de '+k.name:'Les points';
+ $('#kids').innerHTML=st.kids.length>1?st.kids.map(x=>`<button data-kid="${esc(x.id)}" aria-pressed="${x.id===kid}">${esc(x.name||'Sans prénom')}</button>`).join(''):'';
+ const left=st.streak.days-(s.cur%st.streak.days);
+ $('#streak').textContent=s.cur?`Série : ${s.cur} jour${s.cur>1?'s':''} · bonus dans ${left} j`:'Série : 0 jour';
+ const g=st.rewards.find(r=>r.id===k.goal);
+ $('#goal').innerHTML=g?`<div class="goal"><small>Mon objectif</small><h3>${esc(g.label)}</h3><div class="big">${b>=g.cost?'Objectif atteint !':'Plus que '+(g.cost-b)+' point'+(g.cost-b>1?'s':'')+' !'}</div><div class="meter"><i style="width:${Math.min(100,Math.max(0,b/g.cost*100))}%"></i></div></div>`
+  :`<div class="goal"><small>Mon objectif</small><h3>Choisis ta récompense</h3><small>Touche l’étoile ☆ d’une récompense pour la viser.</small></div>`;
+ const rs=[...st.rewards].sort((a,c)=>a.cost-c.cost);
+ $('#path').innerHTML=rs.map(r=>{const ok=b>=r.cost,pc=Math.min(100,Math.max(0,b/r.cost*100)),gl=k.goal===r.id;
+  return `<div class="step ${ok?'ok':''}"><div class="n">${+r.cost}</div><div><div class="lbl">${esc(r.label)}</div><div class="meter"><i style="width:${pc}%"></i></div></div><button class="star" data-goal="${esc(r.id)}" aria-pressed="${gl}" aria-label="Choisir comme objectif">${gl?'★':'☆'}</button><button class="ex" data-r="${esc(r.id)}" ${ok?'':'disabled'}>${ok?'Échanger':'encore '+(r.cost-b)}</button></div>`}).join('')||'<div class="step"><div class="lbl">Ajoutez des récompenses dans Réglages.</div></div>';
+}
+function li(e){
+ const sign=e.type==='gain'?'+':'−',cls=e.type==='gain'?'':'m',kind=e.type==='spend'?'Récompense · ':e.type==='malus'?'Retrait · ':'';
+ return `<li><div>${esc(e.label)}<small>${kind}${esc(fmt(e.t))}</small></div><span class="p ${cls}">${sign}${+e.pts}</span><button class="x" data-del="${esc(e.id)}" aria-label="Annuler cette ligne">✕</button></li>`;
+}
+function renderPoints(){
+ $('#acts').innerHTML=st.actions.map(a=>`<button class="act" data-a="${esc(a.id)}"><span>${esc(a.label)}</span><em>+${+a.pts}</em></button>`).join('')||'<p class="empty">Aucune action : ajoutez-en dans Réglages.</p>';
+ $('#malBox').hidden=!st.malus.length;
+ $('#mal').innerHTML=st.malus.map(a=>`<button class="act m" data-m="${esc(a.id)}"><span>${esc(a.label)}</span><em>−${+a.pts}</em></button>`).join('');
+ const td=mine().filter(e=>e.type==='spend'&&!e.used).reverse();
+ $('#todoBox').hidden=!td.length;
+ $('#todo').innerHTML=td.map(e=>`<li><div>${esc(e.label)}<small>Échangée le ${esc(fmt(e.t))}</small></div><button data-use="${esc(e.id)}">${e.euro?'Donné':'Utilisé'}</button></li>`).join('');
+ const last=mine().slice(-5).reverse();
+ $('#last').innerHTML=last.length?last.map(li).join(''):'<li class="empty">Pas encore de points. La première bonne action arrive !</li>';
+}
+function renderSuivi(){
+ const m=mine(),g=m.filter(e=>e.type==='gain'),s=streaks();
+ const tot=g.reduce((a,e)=>a+e.pts,0);
+ const now=Date.now(),mon=dayStart(now,-((new Date().getDay()+6)%7));
+ const wk=[];for(let i=7;i>=0;i--){const a=dayStart(mon,-7*i),b=dayStart(a,7);wk.push({a,v:g.filter(e=>e.t>=a&&e.t<b).reduce((x,e)=>x+e.pts,0)})}
+ $('#stats').innerHTML=[[tot,'points gagnés en tout'],[wk[7].v,'cette semaine'],[s.cur+' j','série en cours'],[s.best+' j','meilleure série'],[m.filter(e=>e.type==='spend').length,'récompenses échangées']].map(([v,l])=>`<div><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+ const mx=Math.max(1,...wk.map(w=>w.v));
+ $('#chart').innerHTML=wk.map((w,i)=>`<div class="col ${i===7?'now':''}"><b>${w.v||''}</b><i style="height:${w.v/mx*100}%"></i><span>${i===7?'Auj.':new Date(w.a).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})}</span></div>`).join('');
+ const sp=m.filter(e=>e.type==='spend'&&e.euro),prom=sp.reduce((a,e)=>a+e.euro,0),given=sp.filter(e=>e.used).reduce((a,e)=>a+e.euro,0);
+ $('#euro').innerHTML=`<div><b>${eur(prom)}</b><span>gagnés en tout</span></div><div><b>${eur(given)}</b><span>déjà donnés</span></div><div><b>${eur(prom-given)}</b><span>à donner</span></div>`;
+ const c={};g.filter(e=>!e.bonus).forEach(e=>c[e.label]=(c[e.label]||0)+1);
+ const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,5),tmx=top.length?top[0][1]:1;
+ $('#fav').innerHTML=top.length?top.map(([l,n])=>`<div><span>${esc(l)}</span><b>${n} fois</b><s><i style="width:${n/tmx*100}%"></i></s></div>`).join(''):'<p class="empty">Pas encore d’actions.</p>';
+ const nv=st.actions.filter(a=>!c[a.label]).map(a=>a.label);
+ $('#never').textContent=nv.length?'Jamais faites : '+nv.join(', ')+'.':'';
+ $('#badges').innerHTML=badges().map(b=>`<div class="bd ${b.on?'on':''}"><div class="m">${esc(b.m)}</div><b>${esc(b.label)}</b><small>${esc(b.sub)}</small></div>`).join('');
+}
+function renderHist(){
+ const h=mine();$('#hist').innerHTML=h.length?[...h].reverse().map(li).join(''):'<li class="empty">L’historique est vide.</li>';
+}
+function row(x,k,f){return `<div class="row ${f?'':'k'}" data-k="${k}" data-id="${esc(x.id)}"><input data-f="${f?'label':'name'}" value="${esc(f?x.label:x.name)}" placeholder="${f?'Nom':'Prénom'}" aria-label="${f?'Nom':'Prénom'}">${f?`<input data-f="${f}" type="number" min="1" value="${+x[f]}" aria-label="Points">`:''}<button class="x" data-rm aria-label="Supprimer">✕</button></div>`}
+function renderSet(){
+ $('#eKids').innerHTML=st.kids.map(x=>row(x,'kids')).join('');
+ $('#eActs').innerHTML=st.actions.map(a=>row(a,'actions','pts')).join('');
+ $('#eRew').innerHTML=st.rewards.map(r=>row(r,'rewards','cost')).join('');
+ $('#eMal').innerHTML=st.malus.map(r=>row(r,'malus','pts')).join('');
+ $('#sDays').value=st.streak.days;$('#sBonus').value=st.streak.bonus;
+}
+function all(){renderTop();renderPoints();renderSuivi();renderHist();renderSet();renderLock()}
+function soft(){renderTop();renderPoints();renderSuivi();renderHist()}
+
+const VIEWS=['points','suivi','historique','reglages'];
+const view=()=>VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'points';
+function show(){
+ const v=view();
+ document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+ document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ renderLock();
+}
+addEventListener('hashchange',show);
+
+// actions
+function gain(label,pts,aid){
+ const b0=bal(),bd0=new Set(badges().filter(b=>b.on).map(b=>b.id)),s0=streaks();
+ st.log.push({id:uid(),t:Date.now(),kid,type:'gain',label,pts,aid:aid||null});
+ const s=streaks();
+ if(!s0.today&&s.cur>0&&s.cur%st.streak.days===0){st.log.push({id:uid(),t:Date.now()+1,kid,type:'gain',label:`Bonus : ${s.cur} jours d’affilée`,pts:st.streak.bonus,bonus:true});toast(`Série de ${s.cur} jours : +${st.streak.bonus} points bonus !`)}
+ const b1=bal(),un=st.rewards.filter(r=>r.cost>b0&&r.cost<=b1);
+ const nb=badges().filter(b=>b.on&&!bd0.has(b.id));
+ if(un.length){confetti();toast('Débloqué : '+un[un.length-1].label)}else if(nb.length){confetti();toast('Nouveau badge : '+nb[0].label)}
+ save();soft();pop();
+}
+document.addEventListener('click',ev=>{
+ const t=ev.target;
+ const kb=t.closest('[data-kid]');if(kb){kid=kb.dataset.kid;ss.set('kid',kid);soft();return}
+ const gl=t.closest('[data-goal]');if(gl){const k=K();k.goal=k.goal===gl.dataset.goal?null:gl.dataset.goal;save();renderTop();return}
+ const a=t.closest('[data-a]');if(a){const x=st.actions.find(y=>y.id===a.dataset.a);if(x)parent(()=>gain(x.label,x.pts,x.id));return}
+ const m=t.closest('[data-m]');if(m){const x=st.malus.find(y=>y.id===m.dataset.m);if(x)parent(()=>{st.log.push({id:uid(),t:Date.now(),kid,type:'malus',label:x.label,pts:x.pts});save();soft()});return}
+ const r=t.closest('[data-r]');
+ if(r&&!r.disabled){
+  if(!r.classList.contains('sure')){r.classList.add('sure');r.textContent='Confirmer ?';setTimeout(()=>{if(r.isConnected&&r.classList.contains('sure')){r.classList.remove('sure');r.textContent='Échanger'}},4000);return}
+  const x=st.rewards.find(y=>y.id===r.dataset.r);
+  parent(()=>{if(x&&bal()>=x.cost){st.log.push({id:uid(),t:Date.now(),kid,type:'spend',label:x.label,pts:x.cost,euro:x.euro||0,used:false});const k=K();if(k.goal===x.id)k.goal=null;save();soft();pop();toast('Échangé : '+x.label)}});
+  return}
+ const u=t.closest('[data-use]');if(u){parent(()=>{const e=st.log.find(y=>y.id===u.dataset.use);if(e){e.used=true;save();soft()}});return}
+ const d=t.closest('[data-del]');if(d){parent(()=>{st.log=st.log.filter(e=>e.id!==d.dataset.del);save();soft()});return}
+ const rm=t.closest('[data-rm]');
+ if(rm){const rw=rm.closest('.row'),k=rw.dataset.k,id=rw.dataset.id;
+  if(k==='kids'){if(st.kids.length<2){toast('Il faut au moins un enfant');return}
+   confirm2(rm,'✕',()=>{st.kids=st.kids.filter(x=>x.id!==id);st.log=st.log.filter(e=>e.kid!==id);if(kid===id)kid=st.kids[0].id;save();all()});return}
+  st[k]=st[k].filter(x=>x.id!==id);st.kids.forEach(x=>{if(x.goal===id)x.goal=null});save();renderSet();soft();return}
+ const ad=t.closest('[data-add]');
+ if(ad){const k=ad.dataset.add;st[k].push(k==='rewards'?{id:uid(),label:'Nouvelle récompense',cost:10,euro:0}:{id:uid(),label:k==='malus'?'Nouveau retrait':'Nouvelle action',pts:1});save();renderSet();soft();const i=$('#e'+{actions:'Acts',rewards:'Rew',malus:'Mal'}[k]).lastElementChild.querySelector('input');i.focus();i.select();return}
+});
+$('#addKid').onclick=()=>{const n={id:uid(),name:'',goal:null};st.kids.push(n);kid=n.id;ss.set('kid',kid);save();all();$('#eKids').lastElementChild.querySelector('input').focus()};
+document.addEventListener('change',ev=>{
+ const t=ev.target;
+ if(t.id==='sDays'||t.id==='sBonus'){st.streak.days=Math.max(2,Math.round(+$('#sDays').value||7));st.streak.bonus=Math.max(1,Math.round(+$('#sBonus').value||5));save();renderTop();return}
+ const rw=t.closest('.row');if(!rw)return;
+ const x=st[rw.dataset.k].find(y=>y.id===rw.dataset.id);if(!x)return;
+ if(t.dataset.f==='name')x.name=t.value.trim();
+ else if(t.dataset.f==='label'){x.label=t.value.trim()||x.label;if(rw.dataset.k==='rewards')x.euro=euroOf(x.label)}
+ else x[t.dataset.f]=Math.max(1,Math.round(+t.value||1));
+ save();soft();
+});
+$('#free').addEventListener('submit',ev=>{ev.preventDefault();const l=$('#fLbl').value.trim()||'Bonne action',p=Math.max(1,Math.round(+$('#fPts').value||1));parent(()=>{gain(l,p);$('#fLbl').value='';$('#fPts').value=1})});
+$('#reset').onclick=e=>confirm2(e.currentTarget,'Remettre à zéro',()=>{st.log=st.log.filter(x=>x.kid!==kid);save();all()});
+
+const sv=ss.get('view');if(sv&&!location.hash&&VIEWS.includes(sv))location.hash=sv;
+show();all();
+setInterval(renderLock,30000);
+if(kid&&!st.kids.some(k=>k.id===kid))kid=st.kids[0].id;
+status(GS?'Chargement…':'Lien incomplet : ouvrez l’application avec le lien complet pour partager les points.');pull();setInterval(pull,20000);document.addEventListener('visibilitychange',pull);
+}
+</script>
+</body>
+</html>
