@@ -37,7 +37,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .top{background:radial-gradient(90% 55% at 50% -8%,#1f5596 0,#0b2a52 45%,#071c38 100%);color:#fff;padding:18px 0 26px;border-bottom:5px solid #da291c}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .bar h1{font-size:clamp(28px,6.5vw,44px);font-weight:800;display:flex;align-items:center;gap:10px}
-.bar h1::before{content:'';flex:none;width:.9em;height:.9em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Ccircle r='46' fill='%23fff'/%3E%3Cpolygon points='0,-17 16,-5 10,14 -10,14 -16,-5' fill='%23071c38'/%3E%3Cpath d='M0-17V-44M16-5L41-13M10 14L25 36M-10 14L-25 36M-16-5L-41-13' stroke='%23071c38' stroke-width='5'/%3E%3C/svg%3E") center/contain no-repeat}
+.crest{width:clamp(46px,10vw,58px);height:auto;flex:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+.brand{display:flex;align-items:center;gap:12px}
 .tabs{display:flex;gap:4px;flex-wrap:wrap}
 .tabs a{color:#fff;text-decoration:none;font-weight:800;padding:8px 12px;border-radius:12px;min-height:44px;display:inline-flex;align-items:center}
 .tabs a[aria-current=page]{background:rgba(255,255,255,.22)}
@@ -56,7 +57,15 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .goal small{color:#5a6a8c;font-weight:700}
 .goal h3{font-size:22px;margin:2px 0 6px;color:#10224a}
 .goal .big{font:800 clamp(28px,5.5vw,38px)/1.05 "Barlow Condensed",sans-serif;color:#071c38}
-.goal .meter{height:14px;border-radius:10px;background:#e6edf9;overflow:hidden;margin-top:8px}
+.pitch{position:relative;height:92px;margin-top:10px;border-radius:12px;overflow:hidden;background:repeating-linear-gradient(90deg,#2f8f45 0 30px,#2a8240 30px 60px)}
+.pitch i{position:absolute;display:block;border:2px solid rgba(255,255,255,.9)}
+.pitch .ln{inset:6px;border-radius:4px;border-right:0}
+.pitch .box{right:0;top:14px;bottom:14px;width:24%;border-right:0}
+.pitch .six{right:0;top:32px;bottom:32px;width:9%;border-right:0}
+.pitch .arc{right:calc(24% - 14px);top:50%;width:28px;height:36px;margin-top:-18px;border-radius:50%;clip-path:inset(0 50% 0 0)}
+.pitch .net{right:0;top:30px;bottom:30px;width:12px;border:0;border-left:3px solid #fff;background:repeating-linear-gradient(0deg,rgba(255,255,255,.7) 0 1px,transparent 1px 5px),repeating-linear-gradient(90deg,rgba(255,255,255,.7) 0 1px,transparent 1px 5px)}
+.pitch .ball{position:absolute;top:50%;width:26px;height:26px;margin-top:-13px;transition:left .7s cubic-bezier(.3,1.4,.6,1);filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}
+.pitch .tag{position:absolute;left:12px;bottom:8px;color:#fff;font-size:13px;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.4)}
 .goal .meter i{display:block;height:100%;background:#da291c;transition:width .5s}
 .path{display:grid;gap:0}
 .step{display:grid;grid-template-columns:48px minmax(0,1fr) 44px auto;gap:8px;align-items:center;border-top:1px solid rgba(255,255,255,.12);padding:10px 0 4px}
@@ -75,7 +84,13 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 <header class="top">
  <div class="wrap">
   <div class="bar">
-   <h1 id="title">Les points</h1>
+   <div class="brand"><svg class="crest" viewBox="-50 -50 100 100" aria-hidden="true">
+ <circle r="48" fill="#fff"/><circle r="45" fill="#da291c"/><circle r="37" fill="#fff"/><circle r="34.5" fill="#071c38"/>
+ <path d="M0-31l2.6 5.3 5.8.8-4.2 4.1 1 5.8L0-17.7l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="#fff"/>
+ <circle cy="4" r="12.5" fill="#fff"/><polygon points="0,-1.5 4.8,2 3,7.6 -3,7.6 -4.8,2" fill="#071c38"/>
+ <path d="M0-1.5V-8.5M4.8 2L11.5 0M3 7.6L7 13.5M-3 7.6L-7 13.5M-4.8 2L-11.5 0" stroke="#071c38" stroke-width="1.6"/>
+ <text id="crestL" y="30" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="13" fill="#fff">★</text>
+</svg><h1 id="title">Les points</h1></div>
    <nav class="tabs">
     <a href="#points" data-v="points">Points</a>
     <a href="#suivi" data-v="suivi">Suivi</a>
@@ -366,16 +381,22 @@ $('#pinOff').onclick=e=>confirm2(e.currentTarget,'Retirer le code',()=>{st.pin=n
 function confirm2(b,txt,fn){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Sûr ? Toucher encore';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent=txt}},4000);return}b.classList.remove('sure');b.textContent=txt;fn()}
 
 // rendu
+const BALL=`<svg class="ball" viewBox="-50 -50 100 100" style="left:LEFT"><circle r="46" fill="#fff" stroke="#111" stroke-width="4"/><polygon points="0,-17 16,-5 10,14 -10,14 -16,-5" fill="#111"/><path d="M0-17V-44M16-5L41-13M10 14L25 36M-10 14L-25 36M-16-5L-41-13" stroke="#111" stroke-width="5"/></svg>`;
+function pitch(p){
+ const left=p>=1?'calc(100% - 24px)':`calc(14px + (76% - 40px) * ${p.toFixed(3)})`;
+ return `<div class="pitch"><i class="ln"></i><i class="box"></i><i class="six"></i><i class="arc"></i><i class="net"></i>${BALL.replace('LEFT',left)}${p>=1?'<span class="tag">BUT !</span>':''}</div>`;
+}
 function renderTop(){
  const b=bal(),k=K(),s=streaks();
  $('#bal').textContent=b;
  $('#title').textContent=k.name?'Les points de '+k.name:'Les points';
+ $('#crestL').textContent=k.name?k.name.trim()[0].toUpperCase():'★';
  $('#kids').innerHTML=st.kids.length>1?st.kids.map(x=>`<button data-kid="${esc(x.id)}" aria-pressed="${x.id===kid}">${esc(x.name||'Sans prénom')}</button>`).join(''):'';
  const left=st.streak.days-(s.cur%st.streak.days);
  $('#streak').textContent=s.cur?`Série : ${s.cur} jour${s.cur>1?'s':''} · bonus dans ${left}\u00a0j`:'Série : 0 jour';
  const g=st.rewards.find(r=>r.id===k.goal);
- $('#goal').innerHTML=g?`<div class="goal"><small>Mon objectif</small><h3>${esc(g.label)}</h3><div class="big">${b>=g.cost?'BUT ! Objectif atteint':'Plus que '+(g.cost-b)+' point'+(g.cost-b>1?'s':'')+' !'}</div><div class="meter"><i style="width:${Math.min(100,Math.max(0,b/g.cost*100))}%"></i></div></div>`
-  :`<div class="goal"><small>Mon objectif</small><h3>Choisis ta récompense</h3><small>Touche l’étoile ☆ d’une récompense pour la viser.</small></div>`;
+ $('#goal').innerHTML=g?`<div class="goal"><small>Mon objectif</small><h3>${esc(g.label)}</h3><div class="big">${b>=g.cost?'BUT ! Objectif atteint':'Plus que '+(g.cost-b)+' point'+(g.cost-b>1?'s':'')+' !'}</div>${pitch(b>=g.cost?1:Math.max(0,b/g.cost))}</div>`
+  :`<div class="goal"><small>Mon objectif</small><h3>Choisis ta récompense</h3><small>Touche l’étoile ☆ d’une récompense pour la viser.</small>${pitch(0)}</div>`;
  const rs=[...st.rewards].sort((a,c)=>a.cost-c.cost);
  $('#path').innerHTML=rs.map(r=>{const ok=b>=r.cost,pc=Math.min(100,Math.max(0,b/r.cost*100)),gl=k.goal===r.id;
   return `<div class="step ${ok?'ok':''}"><div class="n">${+r.cost}</div><div><div class="lbl">${esc(r.label)}</div><div class="meter"><i style="width:${pc}%"></i></div></div><button class="star" data-goal="${esc(r.id)}" aria-pressed="${gl}" aria-label="Choisir comme objectif">${gl?'★':'☆'}</button><button class="ex" data-r="${esc(r.id)}" ${ok?'':'disabled'}>${ok?'Échanger':'encore '+(r.cost-b)}</button></div>`}).join('')||'<div class="step"><div class="lbl">Ajoutez des récompenses dans Réglages.</div></div>';
