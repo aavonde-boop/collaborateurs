@@ -687,7 +687,7 @@ declare
 begin
   lib := case when p_situation ~* &#x27;d[ée]part&#x27; then &#x27;Date de départ&#x27; when p_situation ~* &#x27;arriv&#x27; then &#x27;Date d&#x27;&#x27;arrivée&#x27; else &#x27;Date&#x27; end;
   dfr := case when coalesce(p_date, &#x27;&#x27;) ~ &#x27;^\d{4}-\d{2}-\d{2}&#x27; then to_char(left(p_date, 10)::date, &#x27;DD/MM/YYYY&#x27;) else coalesce(p_date, &#x27;&#x27;) end;
-  url := &#x27;https://aavonde-boop.github.io/collaborateurs/&#x27; || coalesce(&#x27;?fiche=&#x27; || p_id::text, &#x27;&#x27;);
+  url := &#x27;https://aag-site.fr/&#x27; || coalesce(&#x27;?fiche=&#x27; || p_id::text, &#x27;&#x27;);
   foreach r slice 1 in array array[
       [&#x27;Nom&#x27;, upper(coalesce(p_nom, &#x27;&#x27;))], [&#x27;Prénom&#x27;, public.lp24_nom_propre(p_prenom)], [&#x27;Situation&#x27;, coalesce(p_situation, &#x27;&#x27;)],
       [lib, dfr], [&#x27;Manager&#x27;, coalesce(nullif(trim(p_manager), &#x27;&#x27;), &#x27;Non renseigné&#x27;)]] loop

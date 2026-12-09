@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://unpkg.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://jymobewqenhcjtzniytb.supabase.co https://aavonde-boop.github.io https://upload.wikimedia.org; connect-src 'self' data: blob: https://jymobewqenhcjtzniytb.supabase.co wss://jymobewqenhcjtzniytb.supabase.co https://cdn.jsdelivr.net https://unpkg.com https://tessdata.projectnaptha.com https://fr.wikipedia.org; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://unpkg.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://jymobewqenhcjtzniytb.supabase.co https://aag-site.fr https://aavonde-boop.github.io https://upload.wikimedia.org; connect-src 'self' data: blob: https://jymobewqenhcjtzniytb.supabase.co wss://jymobewqenhcjtzniytb.supabase.co https://cdn.jsdelivr.net https://unpkg.com https://tessdata.projectnaptha.com https://fr.wikipedia.org; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>if(window.top!==window.self){try{window.top.location.replace(window.location.href);}catch(e){document.documentElement.style.display="none";}}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
@@ -1031,7 +1031,7 @@ function PiecesJointesBienvenue({showToast}){
 // ── Réglages : envoi des mails types sur une adresse de test (même modèle EmailJS que les envois automatiques) ──
 // ── Textes des mails automatiques (modifiables dans Réglages → Textes des mails ; identiques aux textes d'origine de la base) ──
 // ── Lien vers l'appli dans les mails IT (logo + bouton) ──
-var URL_APPLI=(function(){try{if(/github\.io$/.test(location.hostname))return location.origin+location.pathname.replace(/[^/]*$/,"");}catch(e){}return "https://aavonde-boop.github.io/collaborateurs/";})();
+var URL_APPLI=(function(){try{if(/github\.io$/.test(location.hostname))return location.origin+location.pathname.replace(/[^/]*$/,"");}catch(e){}return "https://aag-site.fr/";})();
 function mailEsc(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 const MAIL_POLICE="font-family:Calibri,Arial,sans-serif;";
 // texte simple (avec retours à la ligne) → HTML lisible dans Outlook
@@ -4425,7 +4425,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
   if(/^absent/.test(err))return el("div",{style:{...carte,padding:26,maxWidth:640}},el("div",{style:{fontWeight:800,fontSize:15,marginBottom:6,color:"var(--text)"}},"Lettres recommandées : une installation à faire"),
     el("div",{style:{fontSize:13,color:"var(--text2)",lineHeight:1.6}},"Lance une fois le script « 19 · Lettres recommandées » dans Supabase → SQL Editor, puis actualise la page."),
     el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:8,fontFamily:"ui-monospace,monospace"}},"Réponse de Supabase : "+err.replace(/^absent:/,"")),
-    el("a",{href:"https://aavonde-boop.github.io/collaborateurs/scripts/",target:"_blank",rel:"noopener",className:"btn btn-primary",style:{display:"inline-block",marginTop:14,textDecoration:"none"}},"Ouvrir la page des scripts"));
+    el("a",{href:"https://aag-site.fr/scripts/",target:"_blank",rel:"noopener",className:"btn btn-primary",style:{display:"inline-block",marginTop:14,textDecoration:"none"}},"Ouvrir la page des scripts"));
   const mobile=window.innerWidth<760;
   const seg=[["cours","En cours",enCours.length],["relance","À relancer",relance.length],["distribue","AR reçus",L.filter(x=>x.statut==="distribue").length],["retourne","Retournés",L.filter(x=>x.statut==="retourne"||x.statut==="perdu").length],["tous","Tous",L.length]];
   return el("div",null,
@@ -8033,7 +8033,7 @@ function PiecesJointesBienvenue({showToast}){
 // ── Réglages : envoi des mails types sur une adresse de test (même modèle EmailJS que les envois automatiques) ──
 // ── Textes des mails automatiques (modifiables dans Réglages → Textes des mails ; identiques aux textes d'origine de la base) ──
 // ── Lien vers l'appli dans les mails IT (logo + bouton) ──
-var URL_APPLI=(function(){try{if(/github\.io$/.test(location.hostname))return location.origin+location.pathname.replace(/[^/]*$/,"");}catch(e){}return "https://aavonde-boop.github.io/collaborateurs/";})();
+var URL_APPLI=(function(){try{if(/github\.io$/.test(location.hostname))return location.origin+location.pathname.replace(/[^/]*$/,"");}catch(e){}return "https://aag-site.fr/";})();
 function mailEsc(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 const MAIL_POLICE="font-family:Calibri,Arial,sans-serif;";
 // texte simple (avec retours à la ligne) → HTML lisible dans Outlook
@@ -8369,7 +8369,7 @@ function LoginScreen({onUnlock,authError}){
   return React.createElement("div",{style:{minHeight:"100vh",background:"var(--bg)",display:"flex",alignItems:"center",justifyContent:"center",position:"relative",overflow:"hidden",padding:16}},
     
     React.createElement("div",{className:"ios-login",style:{position:"relative",background:"var(--surface)",border:"1px solid var(--border)",borderRadius:20,boxShadow:"0 24px 80px rgba(0,0,0,.12)",padding:"40px min(48px, 7vw)",width:"100%",maxWidth:400,textAlign:"center",animation:shake?"shake .4s":"none"}},
-      React.createElement("img",{className:"ios-login-icon",src:"https://aavonde-boop.github.io/collaborateurs/apple-touch-icon.png?v=2",alt:""}),
+      React.createElement("img",{className:"ios-login-icon",src:"apple-touch-icon.png?v=2",alt:""}),
       React.createElement("h1",{className:"ios-large",style:{fontSize:22,fontWeight:800,color:"var(--text)",marginBottom:4}},"Gestion des Collaborateurs"),
       React.createElement("p",{style:{fontSize:13,color:"var(--text2)",marginBottom:28}},"Alliance Automotive Group"),
       React.createElement("div",{style:{marginBottom:10}},React.createElement("input",{type:"email",value:email,onChange:e=>setEmail(e.target.value),onKeyDown:e=>e.key==="Enter"&&check(),placeholder:"E-mail",className:"inp",autoFocus:true,autoComplete:"username",autoCapitalize:"none",style:{border:shownErr?"1px solid var(--red)":"",padding:"10px 14px",fontSize:14}})),
@@ -11516,7 +11516,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
   if(/^absent/.test(err))return el("div",{style:{...carte,padding:26,maxWidth:640}},el("div",{style:{fontWeight:800,fontSize:15,marginBottom:6,color:"var(--text)"}},"Lettres recommandées : une installation à faire"),
     el("div",{style:{fontSize:13,color:"var(--text2)",lineHeight:1.6}},"Lance une fois le script « 19 · Lettres recommandées » dans Supabase → SQL Editor, puis actualise la page."),
     el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:8,fontFamily:"ui-monospace,monospace"}},"Réponse de Supabase : "+err.replace(/^absent:/,"")),
-    el("a",{href:"https://aavonde-boop.github.io/collaborateurs/scripts/",target:"_blank",rel:"noopener",className:"btn btn-primary",style:{display:"inline-block",marginTop:14,textDecoration:"none"}},"Ouvrir la page des scripts"));
+    el("a",{href:"https://aag-site.fr/scripts/",target:"_blank",rel:"noopener",className:"btn btn-primary",style:{display:"inline-block",marginTop:14,textDecoration:"none"}},"Ouvrir la page des scripts"));
   const mobile=window.innerWidth<760;
   const seg=[["cours","En cours",enCours.length],["relance","À relancer",relance.length],["distribue","AR reçus",L.filter(x=>x.statut==="distribue").length],["retourne","Retournés",L.filter(x=>x.statut==="retourne"||x.statut==="perdu").length],["tous","Tous",L.length]];
   return el("div",null,
@@ -14894,7 +14894,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v146';var affiche=false,dernier=0;
+    var VERSION_PAGE='v147';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
