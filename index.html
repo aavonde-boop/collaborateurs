@@ -4370,9 +4370,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
     el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";onFile(f);}}));
   const fiche=form&&fenetre(form.id?"Recommandé "+numF(form.numero):"Nouveau recommandé",()=>{setForm(null);setLecture("");},el("div",{style:{display:"flex",flexDirection:"column",gap:12}},
     !form.id&&zonePhoto("Prendre en photo la preuve de dépôt",form.photo_depot,photoDepot,"Le numéro, le destinataire et l'expéditeur sont lus sur la photo, puis tu vérifies avant de valider."),
-    form.id&&el("div",{style:{display:"grid",gridTemplateColumns:window.innerWidth<760?"1fr":"1fr 1fr",gap:8}},
-      zonePhoto((photos[form.id]||{}).depot?"Remplacer la preuve de dépôt":"Ajouter la preuve de dépôt",form.photo_depot,async file=>{if(!file)return;const d=await recCompresser(file);setForm(f=>f&&({...f,photo_depot:d}));},
-        form.photo_depot?"Nouvelle photo : enregistrée avec le bouton Enregistrer":(photos[form.id]||{}).depot?"Une photo est déjà enregistrée":"Aucune photo pour l'instant"),
+    form.id&&el("div",null,
       zonePhoto((photos[form.id]||{}).ar?"Remplacer la photo de l'AR":"Ajouter la photo de l'AR",form.photo_ar,async file=>{if(!file)return;const d=await recCompresser(file);setForm(f=>f&&({...f,photo_ar:d}));},
         form.photo_ar?"Nouvelle photo : enregistrée avec le bouton Enregistrer":(photos[form.id]||{}).ar?"Une photo est déjà enregistrée":"Aucune photo pour l'instant")),
     el("div",{style:{display:"grid",gridTemplateColumns:"1.6fr 1fr",gap:10}},champ("N° du recommandé *",inp("numero","1A 123 456 7890 1",{style:{width:"100%",fontFamily:"ui-monospace,monospace",fontWeight:700,textTransform:"uppercase"}})),el("div",{style:{display:"grid",gridTemplateColumns:"1.4fr 1fr",gap:8}},champ("Envoyé le",inp("envoye_le","",{type:"date"})),champ("Heure",inp("heure","",{type:"time"})))),
@@ -11488,9 +11486,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
     el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";onFile(f);}}));
   const fiche=form&&fenetre(form.id?"Recommandé "+numF(form.numero):"Nouveau recommandé",()=>{setForm(null);setLecture("");},el("div",{style:{display:"flex",flexDirection:"column",gap:12}},
     !form.id&&zonePhoto("Prendre en photo la preuve de dépôt",form.photo_depot,photoDepot,"Le numéro, le destinataire et l'expéditeur sont lus sur la photo, puis tu vérifies avant de valider."),
-    form.id&&el("div",{style:{display:"grid",gridTemplateColumns:window.innerWidth<760?"1fr":"1fr 1fr",gap:8}},
-      zonePhoto((photos[form.id]||{}).depot?"Remplacer la preuve de dépôt":"Ajouter la preuve de dépôt",form.photo_depot,async file=>{if(!file)return;const d=await recCompresser(file);setForm(f=>f&&({...f,photo_depot:d}));},
-        form.photo_depot?"Nouvelle photo : enregistrée avec le bouton Enregistrer":(photos[form.id]||{}).depot?"Une photo est déjà enregistrée":"Aucune photo pour l'instant"),
+    form.id&&el("div",null,
       zonePhoto((photos[form.id]||{}).ar?"Remplacer la photo de l'AR":"Ajouter la photo de l'AR",form.photo_ar,async file=>{if(!file)return;const d=await recCompresser(file);setForm(f=>f&&({...f,photo_ar:d}));},
         form.photo_ar?"Nouvelle photo : enregistrée avec le bouton Enregistrer":(photos[form.id]||{}).ar?"Une photo est déjà enregistrée":"Aucune photo pour l'instant")),
     el("div",{style:{display:"grid",gridTemplateColumns:"1.6fr 1fr",gap:10}},champ("N° du recommandé *",inp("numero","1A 123 456 7890 1",{style:{width:"100%",fontFamily:"ui-monospace,monospace",fontWeight:700,textTransform:"uppercase"}})),el("div",{style:{display:"grid",gridTemplateColumns:"1.4fr 1fr",gap:8}},champ("Envoyé le",inp("envoye_le","",{type:"date"})),champ("Heure",inp("heure","",{type:"time"})))),
@@ -14948,7 +14944,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v150';var affiche=false,dernier=0;
+    var VERSION_PAGE='v151';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
