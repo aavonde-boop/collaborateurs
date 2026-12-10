@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Script Supabase</title>
+<meta name="claude:search" content="Page privée pour copier en un geste le script SQL qui prépare la base Supabase de l'application Mes points. Un gros bouton Copier, un lien vers l'éditeur SQL et trois étapes. Style sombre bleu nuit et rouge.">
+<style>
+/* VOICE: utilitaire, clair, une seule action
+   IDEA: la fiche d'installation posée à côté du téléphone
+   PICTURE: le gros bouton Copier et le script lisible dessous
+   COLOUR and TYPE: nuit #050f22, rouge #da291c, blanc; system-ui, monospace pour le code
+   LAYOUT: titre, deux boutons, trois étapes, code */
+:root{color-scheme:dark;--bg:#050f22;--s1:#0b1a33;--ink:#f3f6fc;--mute:#8fa3c4;--red:#da291c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
+.w{max-width:720px;margin:0 auto;padding:24px max(4vw,16px) 48px}
+h1{font-size:32px;line-height:1.05;margin:0 0 8px;font-style:italic}
+p{color:var(--mute);margin:0 0 16px}
+.b{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+button,a.btn{font:inherit;font-weight:700;font-size:17px;min-height:54px;padding:0 20px;border-radius:14px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;flex:1 1 200px}
+button{background:var(--red);color:#fff}
+a.btn{background:#fff;color:var(--bg)}
+button:focus-visible,a:focus-visible{outline:3px solid #ff3d2e;outline-offset:2px}
+ol{padding-left:22px;margin:0 0 18px}li{margin-bottom:6px}
+pre{overflow-x:auto;background:var(--s1);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:14px;font-size:13px;line-height:1.45;margin:0}
+.ok{color:#5fd38d;font-weight:700;min-height:1.5em}
+small{display:block;color:var(--mute);margin-top:6px;overflow-wrap:anywhere}
+</style></head><body><div class="w">
+<h1>Script Supabase de « Mes points »</h1>
+<p>À faire une seule fois, sur un ordinateur de préférence. Le script ne contient aucune clé secrète.</p>
+<div class="b"><button id="c">Copier le script</button><a class="btn" href="https://supabase.com/dashboard/project/jymobewqenhcjtzniytb/sql/new" target="_blank" rel="noopener">Ouvrir l’éditeur SQL</a></div>
+<div class="ok" id="m" aria-live="polite"></div>
+<small>Adresse de l’éditeur : https://supabase.com/dashboard/project/jymobewqenhcjtzniytb/sql/new</small>
+<ol style="margin-top:16px">
+<li>Touchez <b>Copier le script</b>.</li>
+<li>Touchez <b>Ouvrir l’éditeur SQL</b> et connectez-vous si besoin.</li>
+<li>Collez dans la zone vide, puis touchez <b>Run</b>. « Success » = c’est bon.</li>
+</ol>
+<pre id="s">-- Mes points : table et fonctions pour l&#x27;application aag-site.fr/points
+-- A coller UNE FOIS dans Supabase &gt; SQL Editor &gt; New query, puis &quot;Run&quot;.
+-- Ne touche à aucune table existante. Ce script ne contient aucune clé secrète.
+
+create table if not exists public.points_famille (
+  cle text primary key,
+  donnees jsonb,
+  maj timestamptz not null default now()
+);
+
+-- Personne ne lit ni n&#x27;écrit la table directement : tout passe par les 2 fonctions ci-dessous.
+alter table public.points_famille enable row level security;
+revoke all on public.points_famille from anon, authenticated;
+
+create or replace function public.points_charger(p_cle text)
+returns jsonb
+language sql
+security definer
+set search_path = public
+as $$
+  select donnees from public.points_famille where cle = p_cle;
+$$;
+
+create or replace function public.points_enregistrer(p_cle text, p_donnees jsonb, p_base int)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  actuel jsonb;
+begin
+  select donnees into actuel from public.points_famille where cle = p_cle for update;
+  if not found then
+    -- première sauvegarde d&#x27;une famille : crée sa ligne (clé longue obligatoire, 5 familles maximum)
+    if length(p_cle) &lt; 20 or (select count(*) from public.points_famille) &gt;= 5 then
+      raise exception &#x27;cle refusee&#x27; using errcode = &#x27;P0002&#x27;;
+    end if;
+    insert into public.points_famille (cle, donnees) values (p_cle, p_donnees);
+    return jsonb_build_object(&#x27;ok&#x27;, true);
+  end if;
+  if actuel is not null and coalesce((actuel-&gt;&gt;&#x27;rev&#x27;)::int, 0) &lt;&gt; coalesce(p_base, 0) then
+    return jsonb_build_object(&#x27;conflict&#x27;, true, &#x27;state&#x27;, actuel);
+  end if;
+  update public.points_famille set donnees = p_donnees, maj = now() where cle = p_cle;
+  return jsonb_build_object(&#x27;ok&#x27;, true);
+end;
+$$;
+
+revoke all on function public.points_charger(text) from public;
+revoke all on function public.points_enregistrer(text, jsonb, int) from public;
+grant execute on function public.points_charger(text) to anon, authenticated;
+grant execute on function public.points_enregistrer(text, jsonb, int) to anon, authenticated;
+
+notify pgrst, &#x27;reload schema&#x27;;
+</pre>
+</div>
+<script>
+{
+const b=document.getElementById('c'),m=document.getElementById('m'),s=document.getElementById('s');
+b.addEventListener('click',async()=>{
+ try{await navigator.clipboard.writeText(s.textContent);m.textContent='Copié ! Collez-le dans l’éditeur SQL.'}
+ catch(e){const r=document.createRange();r.selectNodeContents(s);const g=getSelection();g.removeAllRanges();g.addRange(r);m.textContent='Le script est sélectionné : touchez Copier dans le menu.'}
+});
+}
+</script></body></html>
