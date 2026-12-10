@@ -14,7 +14,32 @@ pre{margin:0;background:var(--code);color:var(--codetx);padding:16px;overflow:au
 .how{margin-top:16px;color:var(--t2);font-size:13.5px}
 </style></head><body><div class="w"><h1>Scripts sécurité — Gestion Collaborateurs</h1>
 <p class="intro">Supabase → SQL Editor : « Copier le script », coller, puis « Run ». Ordre conseillé : 0, puis le script voulu, puis 0 pour vérifier.</p>
-<div class="tabs"><button class="tab on" data-i="11">21 · Lecture des photos</button><button class="tab" data-i="10">20 · Suivi La Poste</button><button class="tab" data-i="9">19 · Lettres recommandées</button><button class="tab" data-i="8">18 · Mail fleet (prêts de véhicules)</button><button class="tab" data-i="7">17 · Parking & véhicules</button><button class="tab" data-i="6">16 · Mails des badges de prêt</button><button class="tab" data-i="5">15 · Journal des connexions</button><button class="tab" data-i="4">14 · Accueil Hexagone</button><button class="tab" data-i="3">13 · Nouveau collaborateur sans mail</button><button class="tab" data-i="0">10 · Mentions légales et confidentialité</button><button class="tab" data-i="1">11 · Pièces jointes du mail de bienvenue</button><button class="tab" data-i="2">12 · Gras dans les mails</button></div><section class="sc on" id="s11"><div class="hd"><div><h2>21 · Lecture des photos (Google)</h2><p>Lit le numéro, le destinataire et l'expéditeur sur la photo des recommandés, écriture comprise. Plafonné à 30 lectures par jour et 900 par mois pour rester dans la part gratuite de Google : au-delà, la lecture est simplement refusée. Prérequis : script 19.</p><small>21-lecture-photos.sql · 83 lignes</small></div><button class="cp" data-i="11">Copier le script</button></div><div style="margin:0 0 12px;padding:12px 14px;border:1px solid #dbe3f0;border-radius:10px;background:#f6f8fc;font-size:13px"><label style="display:block;font-weight:700;margin-bottom:6px">Ta clé Google Cloud Vision</label><input id="cle-gv" type="password" autocomplete="off" placeholder="Colle ta clé ici : elle est ajoutée au script copié" style="width:100%;max-width:560px;padding:8px 10px;border:1px solid #c9d3e3;border-radius:8px;font:13px ui-monospace,monospace"><div style="color:#64748b;font-size:12px;margin-top:6px">La clé reste sur cet ordinateur : elle n'est jamais publiée sur cette page.</div></div><pre id="c11">-- ════════════════════════════════════════════════════════════════════
+<div class="tabs"><button class="tab on" data-i="12">22 · Compteur des lectures</button><button class="tab" data-i="11">21 · Lecture des photos</button><button class="tab" data-i="10">20 · Suivi La Poste</button><button class="tab" data-i="9">19 · Lettres recommandées</button><button class="tab" data-i="8">18 · Mail fleet (prêts de véhicules)</button><button class="tab" data-i="7">17 · Parking & véhicules</button><button class="tab" data-i="6">16 · Mails des badges de prêt</button><button class="tab" data-i="5">15 · Journal des connexions</button><button class="tab" data-i="4">14 · Accueil Hexagone</button><button class="tab" data-i="3">13 · Nouveau collaborateur sans mail</button><button class="tab" data-i="0">10 · Mentions légales et confidentialité</button><button class="tab" data-i="1">11 · Pièces jointes du mail de bienvenue</button><button class="tab" data-i="2">12 · Gras dans les mails</button></div><section class="sc on" id="s12"><div class="hd"><div><h2>22 · Compteur des lectures</h2><p>Affiche dans Recommandés le nombre de lectures de photos du mois et du jour. Lecture seule, ne modifie rien. Prérequis : script 21.</p><small>22-compteur-lectures.sql · 25 lignes</small></div><button class="cp" data-i="12">Copier le script</button></div><pre id="c12">-- ════════════════════════════════════════════════════════════════════
+--  22 · Compteur des lectures de photos (affiché dans Recommandés)
+--  • permet à l'appli d'afficher « Lectures photo : x/900 ce mois · y/30 aujourd'hui » ;
+--  • lecture seule : ne modifie rien. Prérequis : script 21.
+--  À lancer une fois dans Supabase → SQL Editor.
+-- ════════════════════════════════════════════════════════════════════
+
+create or replace function public.lp24_compteur_lectures() returns jsonb
+language plpgsql stable security definer set search_path = public as $f$
+declare c record; j int; m int; aujourd date := (now() at time zone 'Europe/Paris')::date;
+begin
+  if not public.lp24_acces_recommandes() then raise exception 'Accès refusé'; end if;
+  select par_jour, par_mois into c from public.lp24_vision_config where id = 1;
+  select coalesce(sum(nb) filter (where jour = aujourd), 0),
+         coalesce(sum(nb) filter (where date_trunc('month', jour) = date_trunc('month', aujourd)), 0)
+    into j, m from public.lp24_vision_compteur;
+  return jsonb_build_object('jour', j, 'mois', m, 'par_jour', coalesce(c.par_jour, 30), 'par_mois', coalesce(c.par_mois, 900));
+end $f$;
+revoke all on function public.lp24_compteur_lectures() from public, anon;
+grant execute on function public.lp24_compteur_lectures() to authenticated;
+
+notify pgrst, 'reload schema';
+
+-- Vérification : doit afficher le compteur du mois
+select public.lp24_compteur_lectures() as compteur;
+</pre></section><section class="sc" id="s11"><div class="hd"><div><h2>21 · Lecture des photos (Google)</h2><p>Lit le numéro, le destinataire et l'expéditeur sur la photo des recommandés, écriture comprise. Plafonné à 30 lectures par jour et 900 par mois pour rester dans la part gratuite de Google : au-delà, la lecture est simplement refusée. Prérequis : script 19.</p><small>21-lecture-photos.sql · 83 lignes</small></div><button class="cp" data-i="11">Copier le script</button></div><div style="margin:0 0 12px;padding:12px 14px;border:1px solid #dbe3f0;border-radius:10px;background:#f6f8fc;font-size:13px"><label style="display:block;font-weight:700;margin-bottom:6px">Ta clé Google Cloud Vision</label><input id="cle-gv" type="password" autocomplete="off" placeholder="Colle ta clé ici : elle est ajoutée au script copié" style="width:100%;max-width:560px;padding:8px 10px;border:1px solid #c9d3e3;border-radius:8px;font:13px ui-monospace,monospace"><div style="color:#64748b;font-size:12px;margin-top:6px">La clé reste sur cet ordinateur : elle n'est jamais publiée sur cette page.</div></div><pre id="c11">-- ════════════════════════════════════════════════════════════════════
 --  21 · Lecture des photos de recommandés (Google Cloud Vision) — plafonnée
 --  • lit le numéro, le destinataire et l'expéditeur, écriture manuscrite comprise ;
 --  • NE PEUT PAS devenir payant : au-delà de 30 lectures par jour ou de 900 par mois

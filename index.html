@@ -4309,6 +4309,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
           if(dem&&!f.demandeur){g.demandeur=dem;g.lus.demandeur=1;}
           const sv=serv||(expN&&propre(expN)?expN:"");if(sv&&!f.service){g.service=MAJ(sv);g.lus.service=1;}}
         return g;});
+      majCompteur();
       const info=g&&g.ok?" · lectures Google ce mois : "+g.utilise+"/"+g.plafond:g&&g.erreur==="PLAFOND"?" · plafond gratuit atteint : numéro seulement jusqu'au mois prochain":"";
       setLecture((avance?(r.numero||dest?"✅ Lu sur la photo : vérifie les champs en orange avant de valider":"⚠️ Rien de lisible : remplis à la main"):(r.numero?"✅ Numéro lu : "+numF(r.numero)+" — complète le destinataire":"⚠️ Numéro non lu : saisis-le à la main"))+info);}
     catch(e){setLecture("⚠️ Lecture impossible ("+(e.message||"erreur")+") — la photo est gardée");}};
@@ -4385,7 +4386,9 @@ function VueRecommandes({showToast,addLog,badges,session}){
     el("div",{style:{display:"flex",gap:8,justifyContent:"space-between",marginTop:4}},
       form.id?el("button",{type:"button",className:"btn btn-outline",onClick:()=>supprimer(form)},"Supprimer"):el("span"),
       el("button",{type:"button",className:"btn btn-primary",onClick:enregistrer},form.id?"Enregistrer":form.lus&&Object.values(form.lus).some(Boolean)?"J'ai vérifié, valider":"Enregistrer l'envoi"))));
-  const[imp,setImp]=React.useState(null);const[lots,setLots]=React.useState(null);const[suiviEnCours,setSuiviEnCours]=React.useState(false);
+  const[imp,setImp]=React.useState(null);const[cpt,setCpt]=React.useState(null);
+  const majCompteur=async()=>{try{const r=await sb.rpc("lp24_compteur_lectures");if(!r.error&&r.data)setCpt(r.data);}catch(e){}};
+  React.useEffect(()=>{if(sb)majCompteur();},[]);const[lots,setLots]=React.useState(null);const[suiviEnCours,setSuiviEnCours]=React.useState(false);
   const suiviLaPoste=async()=>{if(!sb)return;setSuiviEnCours(true);
     try{const r=await sb.rpc("lp24_suivi_maintenant",{p_etape:"lancer"});
       if(r.error){showToast(/function|schema cache|PGRST202/i.test(r.error.message||"")?"⚠️ Lance d'abord le script 20 (Suivi La Poste) dans Supabase":"❌ "+r.error.message,"err");setSuiviEnCours(false);return;}
@@ -4457,7 +4460,10 @@ function VueRecommandes({showToast,addLog,badges,session}){
   const seg=[["cours","En cours",enCours.length],["relance","À relancer",relance.length],["distribue","AR reçus",L.filter(x=>x.statut==="distribue").length],["retourne","Retournés",L.filter(x=>x.statut==="retourne"||x.statut==="perdu").length],["tous","Tous",L.length]];
   return el("div",null,
     el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginBottom:14,flexWrap:"wrap"}},
-      !mobile&&el("div",{style:{fontSize:13,color:"var(--text3)"}},"Accueil Levallois · suivi La Poste automatique (7h, 13h et à l'ouverture)"+(suiviEnCours?" · vérification en cours…":"")),
+      !mobile&&el("div",{style:{fontSize:13,color:"var(--text3)"}},"Accueil Levallois · suivi La Poste automatique (7h, 13h et à l'ouverture)"+(suiviEnCours?" · vérification en cours…":""),
+        cpt&&el("div",{title:"Lectures de photos par Google (gratuites jusqu'à 1 000 par mois). Au-delà des plafonds, l'appli lit seulement le numéro.",style:{display:"table",marginTop:6,padding:"3px 10px",borderRadius:999,fontSize:12,fontWeight:600,
+          background:cpt.mois>=cpt.par_mois||cpt.jour>=cpt.par_jour?"#FEF3C7":"var(--surface2)",color:cpt.mois>=cpt.par_mois||cpt.jour>=cpt.par_jour?"#B45309":"var(--text2)",border:"1px solid var(--border)"}},
+          "📷 Lectures photo : "+cpt.mois+"/"+cpt.par_mois+" ce mois · "+cpt.jour+"/"+cpt.par_jour+" aujourd'hui")),
       el("div",{style:{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",width:mobile?"100%":"auto"},className:mobile?"rec-actions":""},lecture&&!form&&!ar&&el("span",{style:{fontSize:12,color:"var(--text3)"}},lecture),
 enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick:()=>setLots({vus:{}}),style:{whiteSpace:"nowrap"}},mobile?"🔎 La Poste":"🔎 Vérifier sur La Poste"),
         el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mobile?{whiteSpace:"nowrap"}:null},mobile?"+ Nouveau":"+ Nouveau recommandé"))),
@@ -11425,6 +11431,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
           if(dem&&!f.demandeur){g.demandeur=dem;g.lus.demandeur=1;}
           const sv=serv||(expN&&propre(expN)?expN:"");if(sv&&!f.service){g.service=MAJ(sv);g.lus.service=1;}}
         return g;});
+      majCompteur();
       const info=g&&g.ok?" · lectures Google ce mois : "+g.utilise+"/"+g.plafond:g&&g.erreur==="PLAFOND"?" · plafond gratuit atteint : numéro seulement jusqu'au mois prochain":"";
       setLecture((avance?(r.numero||dest?"✅ Lu sur la photo : vérifie les champs en orange avant de valider":"⚠️ Rien de lisible : remplis à la main"):(r.numero?"✅ Numéro lu : "+numF(r.numero)+" — complète le destinataire":"⚠️ Numéro non lu : saisis-le à la main"))+info);}
     catch(e){setLecture("⚠️ Lecture impossible ("+(e.message||"erreur")+") — la photo est gardée");}};
@@ -11501,7 +11508,9 @@ function VueRecommandes({showToast,addLog,badges,session}){
     el("div",{style:{display:"flex",gap:8,justifyContent:"space-between",marginTop:4}},
       form.id?el("button",{type:"button",className:"btn btn-outline",onClick:()=>supprimer(form)},"Supprimer"):el("span"),
       el("button",{type:"button",className:"btn btn-primary",onClick:enregistrer},form.id?"Enregistrer":form.lus&&Object.values(form.lus).some(Boolean)?"J'ai vérifié, valider":"Enregistrer l'envoi"))));
-  const[imp,setImp]=React.useState(null);const[lots,setLots]=React.useState(null);const[suiviEnCours,setSuiviEnCours]=React.useState(false);
+  const[imp,setImp]=React.useState(null);const[cpt,setCpt]=React.useState(null);
+  const majCompteur=async()=>{try{const r=await sb.rpc("lp24_compteur_lectures");if(!r.error&&r.data)setCpt(r.data);}catch(e){}};
+  React.useEffect(()=>{if(sb)majCompteur();},[]);const[lots,setLots]=React.useState(null);const[suiviEnCours,setSuiviEnCours]=React.useState(false);
   const suiviLaPoste=async()=>{if(!sb)return;setSuiviEnCours(true);
     try{const r=await sb.rpc("lp24_suivi_maintenant",{p_etape:"lancer"});
       if(r.error){showToast(/function|schema cache|PGRST202/i.test(r.error.message||"")?"⚠️ Lance d'abord le script 20 (Suivi La Poste) dans Supabase":"❌ "+r.error.message,"err");setSuiviEnCours(false);return;}
@@ -11573,7 +11582,10 @@ function VueRecommandes({showToast,addLog,badges,session}){
   const seg=[["cours","En cours",enCours.length],["relance","À relancer",relance.length],["distribue","AR reçus",L.filter(x=>x.statut==="distribue").length],["retourne","Retournés",L.filter(x=>x.statut==="retourne"||x.statut==="perdu").length],["tous","Tous",L.length]];
   return el("div",null,
     el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginBottom:14,flexWrap:"wrap"}},
-      !mobile&&el("div",{style:{fontSize:13,color:"var(--text3)"}},"Accueil Levallois · suivi La Poste automatique (7h, 13h et à l'ouverture)"+(suiviEnCours?" · vérification en cours…":"")),
+      !mobile&&el("div",{style:{fontSize:13,color:"var(--text3)"}},"Accueil Levallois · suivi La Poste automatique (7h, 13h et à l'ouverture)"+(suiviEnCours?" · vérification en cours…":""),
+        cpt&&el("div",{title:"Lectures de photos par Google (gratuites jusqu'à 1 000 par mois). Au-delà des plafonds, l'appli lit seulement le numéro.",style:{display:"table",marginTop:6,padding:"3px 10px",borderRadius:999,fontSize:12,fontWeight:600,
+          background:cpt.mois>=cpt.par_mois||cpt.jour>=cpt.par_jour?"#FEF3C7":"var(--surface2)",color:cpt.mois>=cpt.par_mois||cpt.jour>=cpt.par_jour?"#B45309":"var(--text2)",border:"1px solid var(--border)"}},
+          "📷 Lectures photo : "+cpt.mois+"/"+cpt.par_mois+" ce mois · "+cpt.jour+"/"+cpt.par_jour+" aujourd'hui")),
       el("div",{style:{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",width:mobile?"100%":"auto"},className:mobile?"rec-actions":""},lecture&&!form&&!ar&&el("span",{style:{fontSize:12,color:"var(--text3)"}},lecture),
 enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick:()=>setLots({vus:{}}),style:{whiteSpace:"nowrap"}},mobile?"🔎 La Poste":"🔎 Vérifier sur La Poste"),
         el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mobile?{whiteSpace:"nowrap"}:null},mobile?"+ Nouveau":"+ Nouveau recommandé"))),
@@ -14944,7 +14956,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v151';var affiche=false,dernier=0;
+    var VERSION_PAGE='v152';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
