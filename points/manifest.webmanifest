@@ -1,7 +1,6 @@
 {
   "name": "Mes points",
   "short_name": "Mes points",
-  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#050f22",

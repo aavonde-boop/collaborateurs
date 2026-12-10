@@ -37,6 +37,13 @@ button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{o
 <body>
 <style>
 .top{padding:calc(14px + env(safe-area-inset-top)) 0 6px}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:16}
+.linkc{background:linear-gradient(150deg,#3a1110,#1a0b14);border:1px solid rgba(255,61,46,.5);border-radius:20px;padding:16px;margin-bottom:22px}
+.linkc h3{font-size:24px;margin-bottom:6px}
+.linkc p{color:#d9c3c8;margin:0 0 12px;font-size:15px}
+.linkc form{display:flex;gap:8px;flex-wrap:wrap}
+.linkc input{flex:1 1 220px;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink)}
+.linkc[hidden]{display:none}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .brand{display:flex;align-items:center;gap:12px}
 .crest{width:48px;height:auto;flex:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
@@ -150,6 +157,7 @@ details.mal .acts{padding:4px 0 14px}
 </nav>
 <main class="wrap">
  <section class="view" id="v-points">
+  <div class="linkc" id="linkc" hidden><h3>Relier à la famille</h3><p>Cette appli n’est pas encore reliée : les points restent sur ce téléphone. Collez le lien familial (ou le code à la fin du lien) pour partager les points. Ce qui a déjà été ajouté ici sera gardé.</p><form id="linkf"><input id="linki" placeholder="https://aag-site.fr/points/?cle=…" aria-label="Lien familial" autocomplete="off"><button class="go">Relier</button></form></div>
   <h2>Une bonne action, un but !</h2>
   <p class="hint">Touchez une action pour marquer ses points.</p>
   <div class="acts" id="acts"></div>
@@ -298,6 +306,7 @@ const SB='https://jymobewqenhcjtzniytb.supabase.co',SBK='eyJhbGciOiJIUzI1NiIsInR
 let CLE=new URLSearchParams(location.search).get('cle');
 try{if(CLE)localStorage.setItem('points-cle',CLE);else CLE=localStorage.getItem('points-cle')}catch(e){}
 const GS=!!CLE;
+let PUSH=false;try{PUSH=localStorage.getItem('points-push')==='1'}catch(e){}
 const rpc=(n,b)=>fetch(SB+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.ok?r.text().then(t=>t?JSON.parse(t):null):Promise.reject(r.status));
 function migrate(x){
  if(!x)x=JSON.parse(JSON.stringify(DEF));
@@ -368,6 +377,8 @@ function pull(){
   if(saving)return;
   if(!srv){srvRev=0;if(st.rev>0||again)send();else status('Prêt');return}
   srvRev=srv.rev;
+  if(PUSH){PUSH=false;try{localStorage.removeItem('points-push')}catch(e){}
+   if(st.log.length||st.rev>0){st.rev=srv.rev+1;cacheIt();send();toast('Téléphone relié : vos points sont partagés');return}}
   if(again){st=migrate(srv);cacheIt();all();again=false;toast('Les points ont été mis à jour depuis un autre téléphone');status('À jour');return}
   if(srv.rev!==st.rev){st=migrate(srv);cacheIt();const f=document.activeElement;if(f&&f.matches('input'))soft();else all()}
   status('À jour');
@@ -531,7 +542,16 @@ const sv=ss.get('view');if(sv&&!location.hash&&VIEWS.includes(sv))location.hash=
 show();all();
 setInterval(renderLock,30000);
 if(kid&&!st.kids.some(k=>k.id===kid))kid=st.kids[0].id;
-status(GS?'Chargement…':'Lien incomplet : ouvrez l’application avec le lien complet pour partager les points.');pull();setInterval(pull,20000);document.addEventListener('visibilitychange',pull);
+status(GS?'Chargement…':'Pas encore relié à la famille : les points restent sur ce téléphone.');
+$('#linkc').hidden=GS;
+$('#linkf').addEventListener('submit',ev=>{ev.preventDefault();
+ const v=$('#linki').value.trim();let k=null;
+ try{k=new URL(v).searchParams.get('cle')}catch(e){}
+ if(!k&&/^[A-Za-z0-9_-]{20,}$/.test(v))k=v;
+ if(!k){toast('Lien non reconnu : collez le lien complet avec ?cle=');return}
+ try{localStorage.setItem('points-cle',k);localStorage.setItem('points-push','1')}catch(e){}
+ location.replace(location.pathname+'?cle='+encodeURIComponent(k)+location.hash);
+});pull();setInterval(pull,20000);document.addEventListener('visibilitychange',pull);
 }
 </script>
 </body>
