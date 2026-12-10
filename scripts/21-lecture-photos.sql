@@ -53,7 +53,7 @@ begin
     jsonb_build_object('requests', jsonb_build_array(jsonb_build_object(
       'image', jsonb_build_object('content', p_image),
       'features', jsonb_build_array(jsonb_build_object('type', 'DOCUMENT_TEXT_DETECTION')),
-      'imageContext', jsonb_build_object('languageHints', jsonb_build_array('fr'))))))::text,
+      'imageContext', jsonb_build_object('languageHints', jsonb_build_array('fr')))))::text,
     'application/json');
   if rep.status <> 200 then
     return jsonb_build_object('ok', false, 'erreur', 'GOOGLE_' || rep.status, 'utilise', mois_nb + 1, 'plafond', c.par_mois);
