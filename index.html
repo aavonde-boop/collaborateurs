@@ -4298,12 +4298,9 @@ function VueRecommandes({showToast,addLog,badges,session}){
       if(deja){setForm(f=>f&&!f.id?{...deja,numero:numF(deja.numero),photo_depot:data,lus:{numero:1}}:f);setLecture("ℹ️ Ce recommandé est déjà enregistré ("+deja.destinataire+") : la photo y sera ajoutée");return;}
       const lus=[];setForm(f=>{if(!f)return f;const g={...f,lus:{}};
         if(r.numero&&!f.numero){g.numero=numF(r.numero);g.lus.numero=1;lus.push("numéro");}
-        if(dest&&!f.destinataire){g.destinataire=MAJ(dest);g.lus.destinataire=1;lus.push("destinataire");}
-        if(r.adresse&&!f.adresse){g.adresse=MAJ(r.adresse);g.lus.adresse=1;}
-        if(dem&&!f.demandeur){g.demandeur=dem;g.lus.demandeur=1;lus.push("demandeur");}
-        if(serv&&!f.service){g.service=MAJ(serv);g.lus.service=1;lus.push("service");}
+        // Pour l'instant : seul le numéro est repris (l'écriture manuscrite est trop mal lue)
         return g;});
-      setLecture(r.numero||dest?"✅ Lu sur la photo : vérifie les champs en orange avant de valider":"⚠️ Rien de lisible : remplis à la main (la photo est gardée)");}
+      setLecture(r.numero?"✅ Numéro lu : "+numF(r.numero)+" — vérifie-le, puis complète le destinataire":"⚠️ Numéro non lu : saisis-le à la main (la photo est gardée)");}
     catch(e){setLecture("⚠️ Lecture impossible ("+(e.message||"erreur")+") — la photo est gardée");}};
   const photoAr=async file=>{if(!file)return;setLecture("📷 Lecture de l'accusé de réception…");
     try{const data=await recCompresser(file);const n=await recLirePhoto(file,p=>setLecture("📷 Lecture de l'accusé de réception… "+p+" %"));setLecture("");
@@ -4332,7 +4329,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
       adresse:MAJ(f.adresse),objet:String(f.objet||"").trim(),note:String(f.note||"").trim(),site:SITE,maj:new Date().toISOString(),...(f.id?{statut:f.statut||"envoye",distribue_le:f.statut&&f.statut!=="envoye"?(f.distribue_le||auj):null}:{})};
     try{const nid=f.id||(crypto.randomUUID?crypto.randomUUID():String(Date.now()));
       const r=f.id?await sb.from("lp24_recommandes").update(row).eq("id",f.id):await sb.from("lp24_recommandes").insert({...row,id:nid,statut:"envoye",cree_par:(session&&session.label)||""});
-      if(r.error)throw r.error;if(f.photo_depot)await enregPhoto(nid,"depot",f.photo_depot);addLog&&addLog((f.id?"Recommandé modifié ":"Recommandé envoyé ")+numF(num)+" → "+row.destinataire);showToast(f.id?"✅ Recommandé modifié":"✉️ Recommandé enregistré");setForm(null);setLecture("");charger();}
+      if(r.error)throw r.error;if(f.photo_depot)await enregPhoto(nid,"depot",f.photo_depot);if(f.photo_ar)await enregPhoto(nid,"ar",f.photo_ar);addLog&&addLog((f.id?"Recommandé modifié ":"Recommandé envoyé ")+numF(num)+" → "+row.destinataire);showToast(f.id?"✅ Recommandé modifié":"✉️ Recommandé enregistré");setForm(null);setLecture("");charger();}
     catch(e){showToast("❌ "+(e.message||e),"err");}};
   const changerStatut=async(x,statut,date,photo)=>{try{if(photo)await enregPhoto(x.id,"ar",photo);const r=await sb.from("lp24_recommandes").update({statut,distribue_le:statut==="envoye"?null:(date||auj),maj:new Date().toISOString()}).eq("id",x.id);if(r.error)throw r.error;
     addLog&&addLog("Recommandé "+numF(x.numero)+" : "+(statut==="distribue"?"AR reçu":statut==="retourne"?"retourné":statut==="perdu"?"perdu":"remis en cours"));setAr(null);charger();}catch(e){showToast("❌ "+(e.message||e),"err");}};
@@ -4359,10 +4356,15 @@ function VueRecommandes({showToast,addLog,badges,session}){
   const collabs=(badges||[]).filter(b=>b.statut!=="Archivé");
   const zonePhoto=(titre,src,onFile,aide)=>el("label",{style:{display:"flex",alignItems:"center",gap:12,border:"1px dashed var(--border)",borderRadius:10,padding:10,cursor:"pointer",background:"var(--surface2)"}},
     src?el("img",{src,alt:"",style:{width:64,height:64,objectFit:"cover",borderRadius:6,border:"1px solid var(--border)"}}):el("div",{style:{width:64,height:64,borderRadius:6,background:"var(--surface)",border:"1px solid var(--border)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:24}},"📷"),
-    el("div",{style:{flex:1}},el("div",{style:{fontWeight:700,fontSize:13,color:"var(--text)"}},src?"Remplacer la photo":titre),el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:2}},lecture||aide)),
+    el("div",{style:{flex:1}},el("div",{style:{fontWeight:700,fontSize:13,color:"var(--text)"}},src?String(titre).replace(/^(Ajouter|Prendre en photo)/,"Remplacer"):titre),el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:2}},lecture||aide)),
     el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";onFile(f);}}));
   const fiche=form&&fenetre(form.id?"Recommandé "+numF(form.numero):"Nouveau recommandé",()=>{setForm(null);setLecture("");},el("div",{style:{display:"flex",flexDirection:"column",gap:12}},
-    !form.id&&zonePhoto("Prendre en photo la preuve de dépôt",form.photo_depot,photoDepot,"Le numéro, le destinataire et l'expéditeur sont lus sur la photo, puis tu vérifies avant de valider."),
+    !form.id&&zonePhoto("Prendre en photo la preuve de dépôt",form.photo_depot,photoDepot,"Le numéro du recommandé est lu sur la photo, et la photo est gardée."),
+    form.id&&el("div",{style:{display:"grid",gridTemplateColumns:window.innerWidth<760?"1fr":"1fr 1fr",gap:8}},
+      zonePhoto((photos[form.id]||{}).depot?"Remplacer la preuve de dépôt":"Ajouter la preuve de dépôt",form.photo_depot,async file=>{if(!file)return;const d=await recCompresser(file);setForm(f=>f&&({...f,photo_depot:d}));},
+        form.photo_depot?"Nouvelle photo : enregistrée avec le bouton Enregistrer":(photos[form.id]||{}).depot?"Une photo est déjà enregistrée":"Aucune photo pour l'instant"),
+      zonePhoto((photos[form.id]||{}).ar?"Remplacer la photo de l'AR":"Ajouter la photo de l'AR",form.photo_ar,async file=>{if(!file)return;const d=await recCompresser(file);setForm(f=>f&&({...f,photo_ar:d}));},
+        form.photo_ar?"Nouvelle photo : enregistrée avec le bouton Enregistrer":(photos[form.id]||{}).ar?"Une photo est déjà enregistrée":"Aucune photo pour l'instant")),
     el("div",{style:{display:"grid",gridTemplateColumns:"1.6fr 1fr",gap:10}},champ("N° du recommandé *",inp("numero","1A 123 456 7890 1",{style:{width:"100%",fontFamily:"ui-monospace,monospace",fontWeight:700,textTransform:"uppercase"}})),el("div",{style:{display:"grid",gridTemplateColumns:"1.4fr 1fr",gap:8}},champ("Envoyé le",inp("envoye_le","",{type:"date"})),champ("Heure",inp("heure","",{type:"time"})))),
     el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,alignItems:"end"}},champ("Type",el("select",{className:"inp",value:form.type,onChange:e=>setForm(f=>({...f,type:e.target.value})),style:{width:"100%"}},["R1","R2","R3","International"].map(t=>el("option",{key:t},t)))),
       el("label",{style:{display:"flex",alignItems:"center",gap:8,fontSize:13,color:"var(--text)",paddingBottom:9,cursor:"pointer"}},el("input",{type:"checkbox",checked:!!form.avec_ar,onChange:e=>setForm(f=>({...f,avec_ar:e.target.checked}))}),"Avec avis de réception")),
@@ -11404,12 +11406,9 @@ function VueRecommandes({showToast,addLog,badges,session}){
       if(deja){setForm(f=>f&&!f.id?{...deja,numero:numF(deja.numero),photo_depot:data,lus:{numero:1}}:f);setLecture("ℹ️ Ce recommandé est déjà enregistré ("+deja.destinataire+") : la photo y sera ajoutée");return;}
       const lus=[];setForm(f=>{if(!f)return f;const g={...f,lus:{}};
         if(r.numero&&!f.numero){g.numero=numF(r.numero);g.lus.numero=1;lus.push("numéro");}
-        if(dest&&!f.destinataire){g.destinataire=MAJ(dest);g.lus.destinataire=1;lus.push("destinataire");}
-        if(r.adresse&&!f.adresse){g.adresse=MAJ(r.adresse);g.lus.adresse=1;}
-        if(dem&&!f.demandeur){g.demandeur=dem;g.lus.demandeur=1;lus.push("demandeur");}
-        if(serv&&!f.service){g.service=MAJ(serv);g.lus.service=1;lus.push("service");}
+        // Pour l'instant : seul le numéro est repris (l'écriture manuscrite est trop mal lue)
         return g;});
-      setLecture(r.numero||dest?"✅ Lu sur la photo : vérifie les champs en orange avant de valider":"⚠️ Rien de lisible : remplis à la main (la photo est gardée)");}
+      setLecture(r.numero?"✅ Numéro lu : "+numF(r.numero)+" — vérifie-le, puis complète le destinataire":"⚠️ Numéro non lu : saisis-le à la main (la photo est gardée)");}
     catch(e){setLecture("⚠️ Lecture impossible ("+(e.message||"erreur")+") — la photo est gardée");}};
   const photoAr=async file=>{if(!file)return;setLecture("📷 Lecture de l'accusé de réception…");
     try{const data=await recCompresser(file);const n=await recLirePhoto(file,p=>setLecture("📷 Lecture de l'accusé de réception… "+p+" %"));setLecture("");
@@ -11438,7 +11437,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
       adresse:MAJ(f.adresse),objet:String(f.objet||"").trim(),note:String(f.note||"").trim(),site:SITE,maj:new Date().toISOString(),...(f.id?{statut:f.statut||"envoye",distribue_le:f.statut&&f.statut!=="envoye"?(f.distribue_le||auj):null}:{})};
     try{const nid=f.id||(crypto.randomUUID?crypto.randomUUID():String(Date.now()));
       const r=f.id?await sb.from("lp24_recommandes").update(row).eq("id",f.id):await sb.from("lp24_recommandes").insert({...row,id:nid,statut:"envoye",cree_par:(session&&session.label)||""});
-      if(r.error)throw r.error;if(f.photo_depot)await enregPhoto(nid,"depot",f.photo_depot);addLog&&addLog((f.id?"Recommandé modifié ":"Recommandé envoyé ")+numF(num)+" → "+row.destinataire);showToast(f.id?"✅ Recommandé modifié":"✉️ Recommandé enregistré");setForm(null);setLecture("");charger();}
+      if(r.error)throw r.error;if(f.photo_depot)await enregPhoto(nid,"depot",f.photo_depot);if(f.photo_ar)await enregPhoto(nid,"ar",f.photo_ar);addLog&&addLog((f.id?"Recommandé modifié ":"Recommandé envoyé ")+numF(num)+" → "+row.destinataire);showToast(f.id?"✅ Recommandé modifié":"✉️ Recommandé enregistré");setForm(null);setLecture("");charger();}
     catch(e){showToast("❌ "+(e.message||e),"err");}};
   const changerStatut=async(x,statut,date,photo)=>{try{if(photo)await enregPhoto(x.id,"ar",photo);const r=await sb.from("lp24_recommandes").update({statut,distribue_le:statut==="envoye"?null:(date||auj),maj:new Date().toISOString()}).eq("id",x.id);if(r.error)throw r.error;
     addLog&&addLog("Recommandé "+numF(x.numero)+" : "+(statut==="distribue"?"AR reçu":statut==="retourne"?"retourné":statut==="perdu"?"perdu":"remis en cours"));setAr(null);charger();}catch(e){showToast("❌ "+(e.message||e),"err");}};
@@ -11465,10 +11464,15 @@ function VueRecommandes({showToast,addLog,badges,session}){
   const collabs=(badges||[]).filter(b=>b.statut!=="Archivé");
   const zonePhoto=(titre,src,onFile,aide)=>el("label",{style:{display:"flex",alignItems:"center",gap:12,border:"1px dashed var(--border)",borderRadius:10,padding:10,cursor:"pointer",background:"var(--surface2)"}},
     src?el("img",{src,alt:"",style:{width:64,height:64,objectFit:"cover",borderRadius:6,border:"1px solid var(--border)"}}):el("div",{style:{width:64,height:64,borderRadius:6,background:"var(--surface)",border:"1px solid var(--border)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:24}},"📷"),
-    el("div",{style:{flex:1}},el("div",{style:{fontWeight:700,fontSize:13,color:"var(--text)"}},src?"Remplacer la photo":titre),el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:2}},lecture||aide)),
+    el("div",{style:{flex:1}},el("div",{style:{fontWeight:700,fontSize:13,color:"var(--text)"}},src?String(titre).replace(/^(Ajouter|Prendre en photo)/,"Remplacer"):titre),el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:2}},lecture||aide)),
     el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";onFile(f);}}));
   const fiche=form&&fenetre(form.id?"Recommandé "+numF(form.numero):"Nouveau recommandé",()=>{setForm(null);setLecture("");},el("div",{style:{display:"flex",flexDirection:"column",gap:12}},
-    !form.id&&zonePhoto("Prendre en photo la preuve de dépôt",form.photo_depot,photoDepot,"Le numéro, le destinataire et l'expéditeur sont lus sur la photo, puis tu vérifies avant de valider."),
+    !form.id&&zonePhoto("Prendre en photo la preuve de dépôt",form.photo_depot,photoDepot,"Le numéro du recommandé est lu sur la photo, et la photo est gardée."),
+    form.id&&el("div",{style:{display:"grid",gridTemplateColumns:window.innerWidth<760?"1fr":"1fr 1fr",gap:8}},
+      zonePhoto((photos[form.id]||{}).depot?"Remplacer la preuve de dépôt":"Ajouter la preuve de dépôt",form.photo_depot,async file=>{if(!file)return;const d=await recCompresser(file);setForm(f=>f&&({...f,photo_depot:d}));},
+        form.photo_depot?"Nouvelle photo : enregistrée avec le bouton Enregistrer":(photos[form.id]||{}).depot?"Une photo est déjà enregistrée":"Aucune photo pour l'instant"),
+      zonePhoto((photos[form.id]||{}).ar?"Remplacer la photo de l'AR":"Ajouter la photo de l'AR",form.photo_ar,async file=>{if(!file)return;const d=await recCompresser(file);setForm(f=>f&&({...f,photo_ar:d}));},
+        form.photo_ar?"Nouvelle photo : enregistrée avec le bouton Enregistrer":(photos[form.id]||{}).ar?"Une photo est déjà enregistrée":"Aucune photo pour l'instant")),
     el("div",{style:{display:"grid",gridTemplateColumns:"1.6fr 1fr",gap:10}},champ("N° du recommandé *",inp("numero","1A 123 456 7890 1",{style:{width:"100%",fontFamily:"ui-monospace,monospace",fontWeight:700,textTransform:"uppercase"}})),el("div",{style:{display:"grid",gridTemplateColumns:"1.4fr 1fr",gap:8}},champ("Envoyé le",inp("envoye_le","",{type:"date"})),champ("Heure",inp("heure","",{type:"time"})))),
     el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,alignItems:"end"}},champ("Type",el("select",{className:"inp",value:form.type,onChange:e=>setForm(f=>({...f,type:e.target.value})),style:{width:"100%"}},["R1","R2","R3","International"].map(t=>el("option",{key:t},t)))),
       el("label",{style:{display:"flex",alignItems:"center",gap:8,fontSize:13,color:"var(--text)",paddingBottom:9,cursor:"pointer"}},el("input",{type:"checkbox",checked:!!form.avec_ar,onChange:e=>setForm(f=>({...f,avec_ar:e.target.checked}))}),"Avec avis de réception")),
@@ -14924,7 +14928,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v148';var affiche=false,dernier=0;
+    var VERSION_PAGE='v149';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
