@@ -4246,10 +4246,11 @@ async function recLirePhoto(file,etape){
   await chargerTesseract();const r=await window.Tesseract.recognize(file,"fra",{logger:m=>{if(m&&m.status==="recognizing text"&&etape)etape(Math.round((m.progress||0)*100));}});
   return recLireNumero((r&&r.data&&r.data.text)||"");}
 // Lecture complète d'une preuve de dépôt : numéro + blocs Expéditeur / Destinataire
-async function recLirePhotoComplet(file,etape){
-  let numero="";try{if("BarcodeDetector" in window){const bm=await createImageBitmap(file);const d=await new window.BarcodeDetector().detect(bm);for(const x of d){const n=recLireNumero(x.rawValue);if(n){numero=n;break;}}}}catch(e){}
-  await chargerTesseract();const r=await window.Tesseract.recognize(file,"fra",{logger:m=>{if(m&&m.status==="recognizing text"&&etape)etape(Math.round((m.progress||0)*100));}});
-  const texte=(r&&r.data&&r.data.text)||"";if(!numero)numero=recLireNumero(texte);
+async function recLirePhotoComplet(file,etape,texteGoogle){
+  let numero="";if(!texteGoogle)try{if("BarcodeDetector" in window){const bm=await createImageBitmap(file);const d=await new window.BarcodeDetector().detect(bm);for(const x of d){const n=recLireNumero(x.rawValue);if(n){numero=n;break;}}}}catch(e){}
+  let texte=texteGoogle||"";
+  if(!texteGoogle){await chargerTesseract();const r=await window.Tesseract.recognize(file,"fra",{logger:m=>{if(m&&m.status==="recognizing text"&&etape)etape(Math.round((m.progress||0)*100));}});texte=(r&&r.data&&r.data.text)||"";}
+  if(!numero)numero=recLireNumero(texte);
   const sa=t=>t.normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase();
   const lignes=texte.split(/\n+/).map(l=>l.replace(/[|_~=«»"]+/g," ").replace(/\s+/g," ").trim()).filter(Boolean);
   const bloc=re=>{const i=lignes.findIndex(l=>re.test(sa(l)));if(i<0)return [];const out=[];
@@ -4265,7 +4266,7 @@ async function recLirePhotoComplet(file,etape){
     // « Société » puis « M. Nom Prénom » → « SOCIÉTÉ // NOM PRÉNOM », comme dans la liste
     if(l[1]&&civ.test(sa(l[1])))return (l[0]+" // "+l[1].replace(civ,"")).slice(0,80);if(civ.test(sa(l[0])))return l[0].replace(civ,"").slice(0,80);return l[0].slice(0,80);};
   const adr=b=>{const n=nom(b);return b.filter(l=>!n.includes(l.replace(civ,""))).join(", ").slice(0,200);};
-  return {numero,destinataire:nom(dest),adresse:adr(dest),expediteur:nom(exp),texte};}
+  return {numero,destinataire:nom(dest),adresse:adr(dest),expediteur:exp.filter(x=>!/\d/.test(x)).slice(0,2).join(" ").slice(0,80),texte};}
 // Rapproche un texte lu (souvent mal écrit) d'une liste de valeurs connues
 function recRapprocher(lu,choix){const n=t=>String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
   const a=n(lu);if(a.length<3)return null;const lev=(x,y)=>{const d=Array.from({length:x.length+1},(_,i)=>[i]);for(let j=1;j<=y.length;j++)d[0][j]=j;
@@ -4288,7 +4289,11 @@ function VueRecommandes({showToast,addLog,badges,session}){
     const r=await sb.from("lp24_recommandes_photos").select("data").eq("id",x.id+"-"+type).maybeSingle();setVoir(v=>v&&{...v,src:(r.data&&r.data.data)||"",vide:!(r.data&&r.data.data)});};
   const etapeTxt=p=>setLecture("📷 Lecture de la photo… "+p+" %");
   const photoDepot=async file=>{if(!file)return;setLecture("📷 Lecture de la photo…");
-    try{const data=await recCompresser(file);setForm(f=>f&&({...f,photo_depot:data}));const r=await recLirePhotoComplet(file,etapeTxt);
+    try{const data=await recCompresser(file);setForm(f=>f&&({...f,photo_depot:data}));
+      // Lecture avancée (Google Vision, via Supabase, plafonnée pour rester gratuite) ; sinon lecture locale du numéro seulement
+      let g=null;try{setLecture("📷 Lecture de la photo (écriture comprise)…");const q=await sb.rpc("lp24_lire_photo",{p_image:data.split(",")[1]});if(!q.error&&q.data)g=q.data;}catch(e){}
+      const avance=!!(g&&g.ok&&g.texte);
+      const r=await recLirePhotoComplet(file,etapeTxt,avance?g.texte:null);
       const L=liste||[];const collabNoms=(badges||[]).filter(b=>b.statut!=="Archivé").map(b=>(String(b.prenom||"")+" "+String(b.nom||"").toUpperCase()).trim());
       const propre=t=>{const m=String(t||"").match(/[A-Za-zÀ-ÿ]{3,}/g)||[];return m.length>=2&&m.join("").length/String(t).replace(/\s/g,"").length>.75;};
       const dest=r.destinataire?(recRapprocher(r.destinataire,L.map(x=>x.destinataire))||(propre(r.destinataire)?r.destinataire:"")):"";
@@ -4298,9 +4303,14 @@ function VueRecommandes({showToast,addLog,badges,session}){
       if(deja){setForm(f=>f&&!f.id?{...deja,numero:numF(deja.numero),photo_depot:data,lus:{numero:1}}:f);setLecture("ℹ️ Ce recommandé est déjà enregistré ("+deja.destinataire+") : la photo y sera ajoutée");return;}
       const lus=[];setForm(f=>{if(!f)return f;const g={...f,lus:{}};
         if(r.numero&&!f.numero){g.numero=numF(r.numero);g.lus.numero=1;lus.push("numéro");}
-        // Pour l'instant : seul le numéro est repris (l'écriture manuscrite est trop mal lue)
+        if(avance){ // écriture lue par Google : on pré-remplit, en orange à vérifier
+          if(dest&&!f.destinataire){g.destinataire=MAJ(dest);g.lus.destinataire=1;}
+          if(r.adresse&&!f.adresse){g.adresse=MAJ(r.adresse);g.lus.adresse=1;}
+          if(dem&&!f.demandeur){g.demandeur=dem;g.lus.demandeur=1;}
+          const sv=serv||(expN&&propre(expN)?expN:"");if(sv&&!f.service){g.service=MAJ(sv);g.lus.service=1;}}
         return g;});
-      setLecture(r.numero?"✅ Numéro lu : "+numF(r.numero)+" — vérifie-le, puis complète le destinataire":"⚠️ Numéro non lu : saisis-le à la main (la photo est gardée)");}
+      const info=g&&g.ok?" · lectures Google ce mois : "+g.utilise+"/"+g.plafond:g&&g.erreur==="PLAFOND"?" · plafond gratuit atteint : numéro seulement jusqu'au mois prochain":"";
+      setLecture((avance?(r.numero||dest?"✅ Lu sur la photo : vérifie les champs en orange avant de valider":"⚠️ Rien de lisible : remplis à la main"):(r.numero?"✅ Numéro lu : "+numF(r.numero)+" — complète le destinataire":"⚠️ Numéro non lu : saisis-le à la main"))+info);}
     catch(e){setLecture("⚠️ Lecture impossible ("+(e.message||"erreur")+") — la photo est gardée");}};
   const photoAr=async file=>{if(!file)return;setLecture("📷 Lecture de l'accusé de réception…");
     try{const data=await recCompresser(file);const n=await recLirePhoto(file,p=>setLecture("📷 Lecture de l'accusé de réception… "+p+" %"));setLecture("");
@@ -4359,7 +4369,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
     el("div",{style:{flex:1}},el("div",{style:{fontWeight:700,fontSize:13,color:"var(--text)"}},src?String(titre).replace(/^(Ajouter|Prendre en photo)/,"Remplacer"):titre),el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:2}},lecture||aide)),
     el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";onFile(f);}}));
   const fiche=form&&fenetre(form.id?"Recommandé "+numF(form.numero):"Nouveau recommandé",()=>{setForm(null);setLecture("");},el("div",{style:{display:"flex",flexDirection:"column",gap:12}},
-    !form.id&&zonePhoto("Prendre en photo la preuve de dépôt",form.photo_depot,photoDepot,"Le numéro du recommandé est lu sur la photo, et la photo est gardée."),
+    !form.id&&zonePhoto("Prendre en photo la preuve de dépôt",form.photo_depot,photoDepot,"Le numéro, le destinataire et l'expéditeur sont lus sur la photo, puis tu vérifies avant de valider."),
     form.id&&el("div",{style:{display:"grid",gridTemplateColumns:window.innerWidth<760?"1fr":"1fr 1fr",gap:8}},
       zonePhoto((photos[form.id]||{}).depot?"Remplacer la preuve de dépôt":"Ajouter la preuve de dépôt",form.photo_depot,async file=>{if(!file)return;const d=await recCompresser(file);setForm(f=>f&&({...f,photo_depot:d}));},
         form.photo_depot?"Nouvelle photo : enregistrée avec le bouton Enregistrer":(photos[form.id]||{}).depot?"Une photo est déjà enregistrée":"Aucune photo pour l'instant"),
@@ -11354,10 +11364,11 @@ async function recLirePhoto(file,etape){
   await chargerTesseract();const r=await window.Tesseract.recognize(file,"fra",{logger:m=>{if(m&&m.status==="recognizing text"&&etape)etape(Math.round((m.progress||0)*100));}});
   return recLireNumero((r&&r.data&&r.data.text)||"");}
 // Lecture complète d'une preuve de dépôt : numéro + blocs Expéditeur / Destinataire
-async function recLirePhotoComplet(file,etape){
-  let numero="";try{if("BarcodeDetector" in window){const bm=await createImageBitmap(file);const d=await new window.BarcodeDetector().detect(bm);for(const x of d){const n=recLireNumero(x.rawValue);if(n){numero=n;break;}}}}catch(e){}
-  await chargerTesseract();const r=await window.Tesseract.recognize(file,"fra",{logger:m=>{if(m&&m.status==="recognizing text"&&etape)etape(Math.round((m.progress||0)*100));}});
-  const texte=(r&&r.data&&r.data.text)||"";if(!numero)numero=recLireNumero(texte);
+async function recLirePhotoComplet(file,etape,texteGoogle){
+  let numero="";if(!texteGoogle)try{if("BarcodeDetector" in window){const bm=await createImageBitmap(file);const d=await new window.BarcodeDetector().detect(bm);for(const x of d){const n=recLireNumero(x.rawValue);if(n){numero=n;break;}}}}catch(e){}
+  let texte=texteGoogle||"";
+  if(!texteGoogle){await chargerTesseract();const r=await window.Tesseract.recognize(file,"fra",{logger:m=>{if(m&&m.status==="recognizing text"&&etape)etape(Math.round((m.progress||0)*100));}});texte=(r&&r.data&&r.data.text)||"";}
+  if(!numero)numero=recLireNumero(texte);
   const sa=t=>t.normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase();
   const lignes=texte.split(/\n+/).map(l=>l.replace(/[|_~=«»"]+/g," ").replace(/\s+/g," ").trim()).filter(Boolean);
   const bloc=re=>{const i=lignes.findIndex(l=>re.test(sa(l)));if(i<0)return [];const out=[];
@@ -11373,7 +11384,7 @@ async function recLirePhotoComplet(file,etape){
     // « Société » puis « M. Nom Prénom » → « SOCIÉTÉ // NOM PRÉNOM », comme dans la liste
     if(l[1]&&civ.test(sa(l[1])))return (l[0]+" // "+l[1].replace(civ,"")).slice(0,80);if(civ.test(sa(l[0])))return l[0].replace(civ,"").slice(0,80);return l[0].slice(0,80);};
   const adr=b=>{const n=nom(b);return b.filter(l=>!n.includes(l.replace(civ,""))).join(", ").slice(0,200);};
-  return {numero,destinataire:nom(dest),adresse:adr(dest),expediteur:nom(exp),texte};}
+  return {numero,destinataire:nom(dest),adresse:adr(dest),expediteur:exp.filter(x=>!/\d/.test(x)).slice(0,2).join(" ").slice(0,80),texte};}
 // Rapproche un texte lu (souvent mal écrit) d'une liste de valeurs connues
 function recRapprocher(lu,choix){const n=t=>String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
   const a=n(lu);if(a.length<3)return null;const lev=(x,y)=>{const d=Array.from({length:x.length+1},(_,i)=>[i]);for(let j=1;j<=y.length;j++)d[0][j]=j;
@@ -11396,7 +11407,11 @@ function VueRecommandes({showToast,addLog,badges,session}){
     const r=await sb.from("lp24_recommandes_photos").select("data").eq("id",x.id+"-"+type).maybeSingle();setVoir(v=>v&&{...v,src:(r.data&&r.data.data)||"",vide:!(r.data&&r.data.data)});};
   const etapeTxt=p=>setLecture("📷 Lecture de la photo… "+p+" %");
   const photoDepot=async file=>{if(!file)return;setLecture("📷 Lecture de la photo…");
-    try{const data=await recCompresser(file);setForm(f=>f&&({...f,photo_depot:data}));const r=await recLirePhotoComplet(file,etapeTxt);
+    try{const data=await recCompresser(file);setForm(f=>f&&({...f,photo_depot:data}));
+      // Lecture avancée (Google Vision, via Supabase, plafonnée pour rester gratuite) ; sinon lecture locale du numéro seulement
+      let g=null;try{setLecture("📷 Lecture de la photo (écriture comprise)…");const q=await sb.rpc("lp24_lire_photo",{p_image:data.split(",")[1]});if(!q.error&&q.data)g=q.data;}catch(e){}
+      const avance=!!(g&&g.ok&&g.texte);
+      const r=await recLirePhotoComplet(file,etapeTxt,avance?g.texte:null);
       const L=liste||[];const collabNoms=(badges||[]).filter(b=>b.statut!=="Archivé").map(b=>(String(b.prenom||"")+" "+String(b.nom||"").toUpperCase()).trim());
       const propre=t=>{const m=String(t||"").match(/[A-Za-zÀ-ÿ]{3,}/g)||[];return m.length>=2&&m.join("").length/String(t).replace(/\s/g,"").length>.75;};
       const dest=r.destinataire?(recRapprocher(r.destinataire,L.map(x=>x.destinataire))||(propre(r.destinataire)?r.destinataire:"")):"";
@@ -11406,9 +11421,14 @@ function VueRecommandes({showToast,addLog,badges,session}){
       if(deja){setForm(f=>f&&!f.id?{...deja,numero:numF(deja.numero),photo_depot:data,lus:{numero:1}}:f);setLecture("ℹ️ Ce recommandé est déjà enregistré ("+deja.destinataire+") : la photo y sera ajoutée");return;}
       const lus=[];setForm(f=>{if(!f)return f;const g={...f,lus:{}};
         if(r.numero&&!f.numero){g.numero=numF(r.numero);g.lus.numero=1;lus.push("numéro");}
-        // Pour l'instant : seul le numéro est repris (l'écriture manuscrite est trop mal lue)
+        if(avance){ // écriture lue par Google : on pré-remplit, en orange à vérifier
+          if(dest&&!f.destinataire){g.destinataire=MAJ(dest);g.lus.destinataire=1;}
+          if(r.adresse&&!f.adresse){g.adresse=MAJ(r.adresse);g.lus.adresse=1;}
+          if(dem&&!f.demandeur){g.demandeur=dem;g.lus.demandeur=1;}
+          const sv=serv||(expN&&propre(expN)?expN:"");if(sv&&!f.service){g.service=MAJ(sv);g.lus.service=1;}}
         return g;});
-      setLecture(r.numero?"✅ Numéro lu : "+numF(r.numero)+" — vérifie-le, puis complète le destinataire":"⚠️ Numéro non lu : saisis-le à la main (la photo est gardée)");}
+      const info=g&&g.ok?" · lectures Google ce mois : "+g.utilise+"/"+g.plafond:g&&g.erreur==="PLAFOND"?" · plafond gratuit atteint : numéro seulement jusqu'au mois prochain":"";
+      setLecture((avance?(r.numero||dest?"✅ Lu sur la photo : vérifie les champs en orange avant de valider":"⚠️ Rien de lisible : remplis à la main"):(r.numero?"✅ Numéro lu : "+numF(r.numero)+" — complète le destinataire":"⚠️ Numéro non lu : saisis-le à la main"))+info);}
     catch(e){setLecture("⚠️ Lecture impossible ("+(e.message||"erreur")+") — la photo est gardée");}};
   const photoAr=async file=>{if(!file)return;setLecture("📷 Lecture de l'accusé de réception…");
     try{const data=await recCompresser(file);const n=await recLirePhoto(file,p=>setLecture("📷 Lecture de l'accusé de réception… "+p+" %"));setLecture("");
@@ -11467,7 +11487,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
     el("div",{style:{flex:1}},el("div",{style:{fontWeight:700,fontSize:13,color:"var(--text)"}},src?String(titre).replace(/^(Ajouter|Prendre en photo)/,"Remplacer"):titre),el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:2}},lecture||aide)),
     el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"},onChange:e=>{const f=e.target.files[0];e.target.value="";onFile(f);}}));
   const fiche=form&&fenetre(form.id?"Recommandé "+numF(form.numero):"Nouveau recommandé",()=>{setForm(null);setLecture("");},el("div",{style:{display:"flex",flexDirection:"column",gap:12}},
-    !form.id&&zonePhoto("Prendre en photo la preuve de dépôt",form.photo_depot,photoDepot,"Le numéro du recommandé est lu sur la photo, et la photo est gardée."),
+    !form.id&&zonePhoto("Prendre en photo la preuve de dépôt",form.photo_depot,photoDepot,"Le numéro, le destinataire et l'expéditeur sont lus sur la photo, puis tu vérifies avant de valider."),
     form.id&&el("div",{style:{display:"grid",gridTemplateColumns:window.innerWidth<760?"1fr":"1fr 1fr",gap:8}},
       zonePhoto((photos[form.id]||{}).depot?"Remplacer la preuve de dépôt":"Ajouter la preuve de dépôt",form.photo_depot,async file=>{if(!file)return;const d=await recCompresser(file);setForm(f=>f&&({...f,photo_depot:d}));},
         form.photo_depot?"Nouvelle photo : enregistrée avec le bouton Enregistrer":(photos[form.id]||{}).depot?"Une photo est déjà enregistrée":"Aucune photo pour l'instant"),
@@ -14928,7 +14948,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v149';var affiche=false,dernier=0;
+    var VERSION_PAGE='v150';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
