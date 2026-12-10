@@ -378,7 +378,7 @@ function pull(){
   if(!srv){srvRev=0;if(st.rev>0||again)send();else status('Prêt');return}
   srvRev=srv.rev;
   if(PUSH){PUSH=false;try{localStorage.removeItem('points-push')}catch(e){}
-   if(st.log.length||st.rev>0){st.rev=srv.rev+1;cacheIt();send();toast('Téléphone relié : vos points sont partagés');return}}
+   if(!(srv.log&&srv.log.length)&&(st.log.length||st.rev>0)){st.rev=srv.rev+1;cacheIt();send();toast('Téléphone relié : vos points sont partagés');return}}
   if(again){st=migrate(srv);cacheIt();all();again=false;toast('Les points ont été mis à jour depuis un autre téléphone');status('À jour');return}
   if(srv.rev!==st.rev){st=migrate(srv);cacheIt();const f=document.activeElement;if(f&&f.matches('input'))soft();else all()}
   status('À jour');
