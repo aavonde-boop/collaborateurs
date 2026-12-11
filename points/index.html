@@ -23,7 +23,9 @@
    LAYOUT: barre du club en haut, carte score, contenu en cartes sombres, barre d'onglets fixe en bas */
 :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);color-scheme:dark;--bg:#050f22;--s1:#0b1a33;--s2:#112446;--line:rgba(255,255,255,.08);--ink:#f3f6fc;--mute:#8fa3c4;--red:#da291c;--red2:#ff3d2e;--blue:#004170;--sky:#2f7fd6;--card:var(--s1);--coral:#ff4f40;--navy:#004170}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html{background:var(--bg)}
+html{background:var(--bg);overscroll-behavior:none;height:100%}
+body{overscroll-behavior:none;min-height:100%}
+main{min-height:calc(100dvh - 150px)}
 body{margin:0;background:radial-gradient(120% 50% at 50% 0,#0d2a55 0,var(--bg) 60%) no-repeat,var(--bg);color:var(--ink);font:14px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(64px + var(--sab))}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-style:italic;font-weight:800;line-height:1;margin:0;text-wrap:balance}
 button,input{font:inherit;font-size:16px}
