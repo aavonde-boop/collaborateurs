@@ -4276,7 +4276,7 @@ function recRapprocher(lu,choix){const n=t=>String(t||"").normalize("NFD").repla
 function VueRecommandes({showToast,addLog,badges,session}){
   const el=React.createElement;const SITE="Levallois";const MAJ=t=>String(t||"").replace(/\s+/g," ").trim().toLocaleUpperCase("fr-FR");
   const[photos,setPhotos]=React.useState({});const[lecture,setLecture]=React.useState("");const[voir,setVoir]=React.useState(null);const refAr=React.useRef(null);
-  const[liste,setListe]=React.useState(null);const[err,setErr]=React.useState("");const[filtre,setFiltre]=React.useState("tous");const[q,setQ]=React.useState("");const[tri,setTri]=React.useState({k:"envoye",s:-1});
+  const[liste,setListe]=React.useState(null);const[err,setErr]=React.useState("");const[filtre,setFiltre]=React.useState("tous");const[q,setQ]=React.useState("");const[tri,setTri]=React.useState({k:"envoye",s:-1});const[t123,setT123]=React.useState(null);
   const[form,setForm]=React.useState(null);const[ar,setAr]=React.useState(null);
   const auj=new Date().toISOString().slice(0,10);
   const charger=async()=>{if(!sb){setListe([]);return;}try{const r=await sb.from("lp24_recommandes").select("*").order("envoye_le",{ascending:false}).limit(2000);
@@ -4322,6 +4322,8 @@ function VueRecommandes({showToast,addLog,badges,session}){
   React.useEffect(()=>{charger();},[]);
   const autoFait=React.useRef(false);
   React.useEffect(()=>{if(!liste||autoFait.current||!sb)return;autoFait.current=true;
+    if(liste.some(x=>x.prioritaire&&x.statut==="envoye"))(async()=>{try{const r=await sb.rpc("lp24_t123_maintenant",{p_etape:"lancer"});if(r.error||!r.data||!(r.data.n>0))return;
+      await new Promise(ok=>setTimeout(ok,9000));const q=await sb.rpc("lp24_t123_maintenant",{p_etape:"traiter"});if(q.data)setT123(t=>({...(t||{}),...q.data}));await charger();}catch(e){}})();
     const vieux=liste.filter(x=>x.statut==="envoye"&&(!x.suivi_maj||Date.now()-new Date(x.suivi_maj)>2*36e5));if(!vieux.length)return;
     (async()=>{try{const r=await sb.rpc("lp24_suivi_maintenant",{p_etape:"lancer"});if(r.error||!(r.data>0))return;setSuiviEnCours(true);
       await new Promise(ok=>setTimeout(ok,8000));await sb.rpc("lp24_suivi_maintenant",{p_etape:"traiter"});await charger();}catch(e){}setSuiviEnCours(false);})();},[liste]);
@@ -4337,7 +4339,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
     if(!f.id&&(liste||[]).some(x=>String(x.numero).replace(/\s/g,"").toUpperCase()===num)){showToast("⚠️ Ce numéro est déjà enregistré","err");return;}
     const hd=/^\d{2}:\d{2}$/.test(f.heure||"")?new Date((f.envoye_le||auj)+"T"+f.heure+":00").toISOString():null;
     const row={...(hd?{cree_le:hd}:{}),numero:num,envoye_le:f.envoye_le||auj,type:f.type,avec_ar:!!f.avec_ar,demandeur:String(f.demandeur||"").trim(),service:MAJ(f.service),destinataire:MAJ(f.destinataire),
-      adresse:MAJ(f.adresse),objet:String(f.objet||"").trim(),note:String(f.note||"").trim(),site:SITE,maj:new Date().toISOString(),...(f.id?{statut:f.statut||"envoye",distribue_le:f.statut&&f.statut!=="envoye"?(f.distribue_le||auj):null}:{})};
+      adresse:MAJ(f.adresse),prioritaire:!!f.prioritaire,objet:String(f.objet||"").trim(),note:String(f.note||"").trim(),site:SITE,maj:new Date().toISOString(),...(f.id?{statut:f.statut||"envoye",distribue_le:f.statut&&f.statut!=="envoye"?(f.distribue_le||auj):null}:{})};
     try{const nid=f.id||(crypto.randomUUID?crypto.randomUUID():String(Date.now()));
       const r=f.id?await sb.from("lp24_recommandes").update(row).eq("id",f.id):await sb.from("lp24_recommandes").insert({...row,id:nid,statut:"envoye",cree_par:(session&&session.label)||""});
       if(r.error)throw r.error;if(f.photo_depot)await enregPhoto(nid,"depot",f.photo_depot);if(f.photo_ar)await enregPhoto(nid,"ar",f.photo_ar);addLog&&addLog((f.id?"Recommandé modifié ":"Recommandé envoyé ")+numF(num)+" → "+row.destinataire);showToast(f.id?"✅ Recommandé modifié":"✉️ Recommandé enregistré");setForm(null);setLecture("");charger();}
@@ -4382,12 +4384,19 @@ function VueRecommandes({showToast,addLog,badges,session}){
     el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},champ("Demandé par",el(React.Fragment,null,inp("demandeur","Collaborateur",{list:"rec-collab"}),el("datalist",{id:"rec-collab"},collabs.map(b=>el("option",{key:b.id,value:(String(b.prenom||"")+" "+String(b.nom||"").toUpperCase()).trim()}))))),champ("Expéditeur / service",el(React.Fragment,null,inp("service","ACHATS INDIRECTS, FLOTTE, RH…",{list:"rec-serv",style:{textTransform:"uppercase"}}),el("datalist",{id:"rec-serv"},[...new Set((liste||[]).map(x=>x.service).filter(Boolean))].sort().map(d=>el("option",{key:d,value:d})))))),
     form.id&&el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},champ("Statut",el("select",{className:"inp",value:form.statut||"envoye",onChange:e=>setForm(f=>({...f,statut:e.target.value})),style:{width:"100%"}},[["envoye","En cours"],["distribue","Distribué (AR reçu)"],["retourne","Retourné"],["perdu","Perdu"]].map(([v,l])=>el("option",{key:v,value:v},l)))),
       form.statut&&form.statut!=="envoye"?champ("Le",inp("distribue_le","",{type:"date"})):el("span")),
+    (()=>{const deja=!!form.t123_le;const plein=t123&&t123.utilise>=t123.plafond&&!deja;
+      return el("label",{style:{display:"flex",alignItems:"flex-start",gap:10,padding:"10px 12px",border:"1px solid var(--border)",borderRadius:10,background:form.prioritaire?"#EEF2FF":"var(--surface2)",cursor:plein||deja?"default":"pointer",opacity:plein?.6:1}},
+        el("input",{type:"checkbox",checked:!!form.prioritaire,disabled:plein||deja,onChange:e=>setForm(f=>({...f,prioritaire:e.target.checked})),style:{marginTop:2}}),
+        el("div",null,el("div",{style:{fontWeight:700,fontSize:13,color:"var(--text)"}},"⚡ Suivi prioritaire (automatique)"),
+          el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:2}},deja?"Déjà suivi automatiquement.":plein?"Plafond gratuit atteint ce mois-ci ("+t123.plafond+") : utilise le bouton 🔎 La Poste.":
+            "Suivi automatique gratuit"+(t123?" · "+t123.utilise+"/"+t123.plafond+" utilisés ce mois-ci":"")+". Les autres se vérifient avec le bouton 🔎.")));})(),
     champ("Note",inp("note","")),
     el("div",{style:{display:"flex",gap:8,justifyContent:"space-between",marginTop:4}},
       form.id?el("button",{type:"button",className:"btn btn-outline",onClick:()=>supprimer(form)},"Supprimer"):el("span"),
       el("button",{type:"button",className:"btn btn-primary",onClick:enregistrer},form.id?"Enregistrer":form.lus&&Object.values(form.lus).some(Boolean)?"J'ai vérifié, valider":"Enregistrer l'envoi"))));
   const[imp,setImp]=React.useState(null);const[cpt,setCpt]=React.useState(null);
-  const majCompteur=async()=>{try{const r=await sb.rpc("lp24_compteur_lectures");if(!r.error&&r.data)setCpt(r.data);}catch(e){}};
+  const majCompteur=async()=>{try{const r=await sb.rpc("lp24_compteur_lectures");if(!r.error&&r.data)setCpt(r.data);}catch(e){}
+    try{const r=await sb.rpc("lp24_t123_maintenant",{p_etape:"compteur"});if(!r.error&&r.data)setT123(r.data);}catch(e){}};
   React.useEffect(()=>{if(sb)majCompteur();},[]);const[lots,setLots]=React.useState(null);const[suiviEnCours,setSuiviEnCours]=React.useState(false);
   const suiviLaPoste=async()=>{if(!sb)return;setSuiviEnCours(true);
     try{const r=await sb.rpc("lp24_suivi_maintenant",{p_etape:"lancer"});
@@ -4463,7 +4472,9 @@ function VueRecommandes({showToast,addLog,badges,session}){
       !mobile&&el("div",{style:{fontSize:13,color:"var(--text3)"}},"Accueil Levallois · suivi La Poste automatique (7h, 13h et à l'ouverture)"+(suiviEnCours?" · vérification en cours…":""),
         cpt&&el("div",{title:"Lectures de photos par Google (gratuites jusqu'à 1 000 par mois). Au-delà des plafonds, l'appli lit seulement le numéro.",style:{display:"table",marginTop:6,padding:"3px 10px",borderRadius:999,fontSize:12,fontWeight:600,
           background:cpt.mois>=cpt.par_mois||cpt.jour>=cpt.par_jour?"#FEF3C7":"var(--surface2)",color:cpt.mois>=cpt.par_mois||cpt.jour>=cpt.par_jour?"#B45309":"var(--text2)",border:"1px solid var(--border)"}},
-          "📷 Lectures photo : "+cpt.mois+"/"+cpt.par_mois+" ce mois · "+cpt.jour+"/"+cpt.par_jour+" aujourd'hui")),
+          "📷 Lectures photo : "+cpt.mois+"/"+cpt.par_mois+" ce mois · "+cpt.jour+"/"+cpt.par_jour+" aujourd'hui"),
+        t123&&t123.cle&&el("div",{title:"Recommandés prioritaires suivis automatiquement (gratuit jusqu'à "+t123.plafond+" par mois)",style:{display:"table",marginTop:6,padding:"3px 10px",borderRadius:999,fontSize:12,fontWeight:600,background:t123.utilise>=t123.plafond?"#FEF3C7":"var(--surface2)",color:t123.utilise>=t123.plafond?"#B45309":"var(--text2)",border:"1px solid var(--border)"}},
+          "⚡ Suivis prioritaires : "+t123.utilise+"/"+t123.plafond+" ce mois")),
       el("div",{style:{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",width:mobile?"100%":"auto"},className:mobile?"rec-actions":""},lecture&&!form&&!ar&&el("span",{style:{fontSize:12,color:"var(--text3)"}},lecture),
 enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick:()=>setLots({vus:{}}),style:{whiteSpace:"nowrap"}},mobile?"🔎 La Poste":"🔎 Vérifier sur La Poste"),
         el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mobile?{whiteSpace:"nowrap"}:null},mobile?"+ Nouveau":"+ Nouveau recommandé"))),
@@ -4494,7 +4505,7 @@ enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick
             el("div",{style:{fontSize:11.5,color:"var(--text3)"}},x.type+(x.avec_ar?" · avec AR":""))),
           el("td",{style:td},el("b",null,x.destinataire),x.adresse&&el("div",{style:{fontSize:11.5,color:"var(--text3)",maxWidth:240,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},title:x.adresse},x.adresse.replace(/\n/g,", "))),
           el("td",{style:{...td,color:"var(--text2)"}},x.service||x.demandeur||"—",x.service&&x.demandeur&&el("div",{style:{fontSize:11.5,color:"var(--text3)"}},x.demandeur)),
-          el("td",{style:{...td,maxWidth:230}},pill(t,c,b),x.distribue_le&&el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:3}},"le "+fr(x.distribue_le)),
+          el("td",{style:{...td,maxWidth:230}},pill(t,c,b),x.prioritaire&&el("span",{title:"Suivi prioritaire automatique",style:{marginLeft:6,fontSize:11,fontWeight:700,color:"#4338CA"}},"⚡"),x.distribue_le&&el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:3}},"le "+fr(x.distribue_le)),
             x.suivi_label&&el("div",{title:"La Poste"+(x.suivi_maj?" · vérifié le "+new Date(x.suivi_maj).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""),style:{fontSize:11.5,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:4,lineHeight:1.35}},
               "📮 "+x.suivi_label+(x.suivi_date?" ("+new Date(x.suivi_date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+")":"")),
             (photos[x.id]||{}).depot||(photos[x.id]||{}).ar?el("div",{style:{display:"flex",gap:8,marginTop:4}},
@@ -11398,7 +11409,7 @@ function recRapprocher(lu,choix){const n=t=>String(t||"").normalize("NFD").repla
 function VueRecommandes({showToast,addLog,badges,session}){
   const el=React.createElement;const SITE="Levallois";const MAJ=t=>String(t||"").replace(/\s+/g," ").trim().toLocaleUpperCase("fr-FR");
   const[photos,setPhotos]=React.useState({});const[lecture,setLecture]=React.useState("");const[voir,setVoir]=React.useState(null);const refAr=React.useRef(null);
-  const[liste,setListe]=React.useState(null);const[err,setErr]=React.useState("");const[filtre,setFiltre]=React.useState("tous");const[q,setQ]=React.useState("");const[tri,setTri]=React.useState({k:"envoye",s:-1});
+  const[liste,setListe]=React.useState(null);const[err,setErr]=React.useState("");const[filtre,setFiltre]=React.useState("tous");const[q,setQ]=React.useState("");const[tri,setTri]=React.useState({k:"envoye",s:-1});const[t123,setT123]=React.useState(null);
   const[form,setForm]=React.useState(null);const[ar,setAr]=React.useState(null);
   const auj=new Date().toISOString().slice(0,10);
   const charger=async()=>{if(!sb){setListe([]);return;}try{const r=await sb.from("lp24_recommandes").select("*").order("envoye_le",{ascending:false}).limit(2000);
@@ -11444,6 +11455,8 @@ function VueRecommandes({showToast,addLog,badges,session}){
   React.useEffect(()=>{charger();},[]);
   const autoFait=React.useRef(false);
   React.useEffect(()=>{if(!liste||autoFait.current||!sb)return;autoFait.current=true;
+    if(liste.some(x=>x.prioritaire&&x.statut==="envoye"))(async()=>{try{const r=await sb.rpc("lp24_t123_maintenant",{p_etape:"lancer"});if(r.error||!r.data||!(r.data.n>0))return;
+      await new Promise(ok=>setTimeout(ok,9000));const q=await sb.rpc("lp24_t123_maintenant",{p_etape:"traiter"});if(q.data)setT123(t=>({...(t||{}),...q.data}));await charger();}catch(e){}})();
     const vieux=liste.filter(x=>x.statut==="envoye"&&(!x.suivi_maj||Date.now()-new Date(x.suivi_maj)>2*36e5));if(!vieux.length)return;
     (async()=>{try{const r=await sb.rpc("lp24_suivi_maintenant",{p_etape:"lancer"});if(r.error||!(r.data>0))return;setSuiviEnCours(true);
       await new Promise(ok=>setTimeout(ok,8000));await sb.rpc("lp24_suivi_maintenant",{p_etape:"traiter"});await charger();}catch(e){}setSuiviEnCours(false);})();},[liste]);
@@ -11459,7 +11472,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
     if(!f.id&&(liste||[]).some(x=>String(x.numero).replace(/\s/g,"").toUpperCase()===num)){showToast("⚠️ Ce numéro est déjà enregistré","err");return;}
     const hd=/^\d{2}:\d{2}$/.test(f.heure||"")?new Date((f.envoye_le||auj)+"T"+f.heure+":00").toISOString():null;
     const row={...(hd?{cree_le:hd}:{}),numero:num,envoye_le:f.envoye_le||auj,type:f.type,avec_ar:!!f.avec_ar,demandeur:String(f.demandeur||"").trim(),service:MAJ(f.service),destinataire:MAJ(f.destinataire),
-      adresse:MAJ(f.adresse),objet:String(f.objet||"").trim(),note:String(f.note||"").trim(),site:SITE,maj:new Date().toISOString(),...(f.id?{statut:f.statut||"envoye",distribue_le:f.statut&&f.statut!=="envoye"?(f.distribue_le||auj):null}:{})};
+      adresse:MAJ(f.adresse),prioritaire:!!f.prioritaire,objet:String(f.objet||"").trim(),note:String(f.note||"").trim(),site:SITE,maj:new Date().toISOString(),...(f.id?{statut:f.statut||"envoye",distribue_le:f.statut&&f.statut!=="envoye"?(f.distribue_le||auj):null}:{})};
     try{const nid=f.id||(crypto.randomUUID?crypto.randomUUID():String(Date.now()));
       const r=f.id?await sb.from("lp24_recommandes").update(row).eq("id",f.id):await sb.from("lp24_recommandes").insert({...row,id:nid,statut:"envoye",cree_par:(session&&session.label)||""});
       if(r.error)throw r.error;if(f.photo_depot)await enregPhoto(nid,"depot",f.photo_depot);if(f.photo_ar)await enregPhoto(nid,"ar",f.photo_ar);addLog&&addLog((f.id?"Recommandé modifié ":"Recommandé envoyé ")+numF(num)+" → "+row.destinataire);showToast(f.id?"✅ Recommandé modifié":"✉️ Recommandé enregistré");setForm(null);setLecture("");charger();}
@@ -11504,12 +11517,19 @@ function VueRecommandes({showToast,addLog,badges,session}){
     el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},champ("Demandé par",el(React.Fragment,null,inp("demandeur","Collaborateur",{list:"rec-collab"}),el("datalist",{id:"rec-collab"},collabs.map(b=>el("option",{key:b.id,value:(String(b.prenom||"")+" "+String(b.nom||"").toUpperCase()).trim()}))))),champ("Expéditeur / service",el(React.Fragment,null,inp("service","ACHATS INDIRECTS, FLOTTE, RH…",{list:"rec-serv",style:{textTransform:"uppercase"}}),el("datalist",{id:"rec-serv"},[...new Set((liste||[]).map(x=>x.service).filter(Boolean))].sort().map(d=>el("option",{key:d,value:d})))))),
     form.id&&el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},champ("Statut",el("select",{className:"inp",value:form.statut||"envoye",onChange:e=>setForm(f=>({...f,statut:e.target.value})),style:{width:"100%"}},[["envoye","En cours"],["distribue","Distribué (AR reçu)"],["retourne","Retourné"],["perdu","Perdu"]].map(([v,l])=>el("option",{key:v,value:v},l)))),
       form.statut&&form.statut!=="envoye"?champ("Le",inp("distribue_le","",{type:"date"})):el("span")),
+    (()=>{const deja=!!form.t123_le;const plein=t123&&t123.utilise>=t123.plafond&&!deja;
+      return el("label",{style:{display:"flex",alignItems:"flex-start",gap:10,padding:"10px 12px",border:"1px solid var(--border)",borderRadius:10,background:form.prioritaire?"#EEF2FF":"var(--surface2)",cursor:plein||deja?"default":"pointer",opacity:plein?.6:1}},
+        el("input",{type:"checkbox",checked:!!form.prioritaire,disabled:plein||deja,onChange:e=>setForm(f=>({...f,prioritaire:e.target.checked})),style:{marginTop:2}}),
+        el("div",null,el("div",{style:{fontWeight:700,fontSize:13,color:"var(--text)"}},"⚡ Suivi prioritaire (automatique)"),
+          el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:2}},deja?"Déjà suivi automatiquement.":plein?"Plafond gratuit atteint ce mois-ci ("+t123.plafond+") : utilise le bouton 🔎 La Poste.":
+            "Suivi automatique gratuit"+(t123?" · "+t123.utilise+"/"+t123.plafond+" utilisés ce mois-ci":"")+". Les autres se vérifient avec le bouton 🔎.")));})(),
     champ("Note",inp("note","")),
     el("div",{style:{display:"flex",gap:8,justifyContent:"space-between",marginTop:4}},
       form.id?el("button",{type:"button",className:"btn btn-outline",onClick:()=>supprimer(form)},"Supprimer"):el("span"),
       el("button",{type:"button",className:"btn btn-primary",onClick:enregistrer},form.id?"Enregistrer":form.lus&&Object.values(form.lus).some(Boolean)?"J'ai vérifié, valider":"Enregistrer l'envoi"))));
   const[imp,setImp]=React.useState(null);const[cpt,setCpt]=React.useState(null);
-  const majCompteur=async()=>{try{const r=await sb.rpc("lp24_compteur_lectures");if(!r.error&&r.data)setCpt(r.data);}catch(e){}};
+  const majCompteur=async()=>{try{const r=await sb.rpc("lp24_compteur_lectures");if(!r.error&&r.data)setCpt(r.data);}catch(e){}
+    try{const r=await sb.rpc("lp24_t123_maintenant",{p_etape:"compteur"});if(!r.error&&r.data)setT123(r.data);}catch(e){}};
   React.useEffect(()=>{if(sb)majCompteur();},[]);const[lots,setLots]=React.useState(null);const[suiviEnCours,setSuiviEnCours]=React.useState(false);
   const suiviLaPoste=async()=>{if(!sb)return;setSuiviEnCours(true);
     try{const r=await sb.rpc("lp24_suivi_maintenant",{p_etape:"lancer"});
@@ -11585,7 +11605,9 @@ function VueRecommandes({showToast,addLog,badges,session}){
       !mobile&&el("div",{style:{fontSize:13,color:"var(--text3)"}},"Accueil Levallois · suivi La Poste automatique (7h, 13h et à l'ouverture)"+(suiviEnCours?" · vérification en cours…":""),
         cpt&&el("div",{title:"Lectures de photos par Google (gratuites jusqu'à 1 000 par mois). Au-delà des plafonds, l'appli lit seulement le numéro.",style:{display:"table",marginTop:6,padding:"3px 10px",borderRadius:999,fontSize:12,fontWeight:600,
           background:cpt.mois>=cpt.par_mois||cpt.jour>=cpt.par_jour?"#FEF3C7":"var(--surface2)",color:cpt.mois>=cpt.par_mois||cpt.jour>=cpt.par_jour?"#B45309":"var(--text2)",border:"1px solid var(--border)"}},
-          "📷 Lectures photo : "+cpt.mois+"/"+cpt.par_mois+" ce mois · "+cpt.jour+"/"+cpt.par_jour+" aujourd'hui")),
+          "📷 Lectures photo : "+cpt.mois+"/"+cpt.par_mois+" ce mois · "+cpt.jour+"/"+cpt.par_jour+" aujourd'hui"),
+        t123&&t123.cle&&el("div",{title:"Recommandés prioritaires suivis automatiquement (gratuit jusqu'à "+t123.plafond+" par mois)",style:{display:"table",marginTop:6,padding:"3px 10px",borderRadius:999,fontSize:12,fontWeight:600,background:t123.utilise>=t123.plafond?"#FEF3C7":"var(--surface2)",color:t123.utilise>=t123.plafond?"#B45309":"var(--text2)",border:"1px solid var(--border)"}},
+          "⚡ Suivis prioritaires : "+t123.utilise+"/"+t123.plafond+" ce mois")),
       el("div",{style:{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",width:mobile?"100%":"auto"},className:mobile?"rec-actions":""},lecture&&!form&&!ar&&el("span",{style:{fontSize:12,color:"var(--text3)"}},lecture),
 enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick:()=>setLots({vus:{}}),style:{whiteSpace:"nowrap"}},mobile?"🔎 La Poste":"🔎 Vérifier sur La Poste"),
         el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mobile?{whiteSpace:"nowrap"}:null},mobile?"+ Nouveau":"+ Nouveau recommandé"))),
@@ -11616,7 +11638,7 @@ enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick
             el("div",{style:{fontSize:11.5,color:"var(--text3)"}},x.type+(x.avec_ar?" · avec AR":""))),
           el("td",{style:td},el("b",null,x.destinataire),x.adresse&&el("div",{style:{fontSize:11.5,color:"var(--text3)",maxWidth:240,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},title:x.adresse},x.adresse.replace(/\n/g,", "))),
           el("td",{style:{...td,color:"var(--text2)"}},x.service||x.demandeur||"—",x.service&&x.demandeur&&el("div",{style:{fontSize:11.5,color:"var(--text3)"}},x.demandeur)),
-          el("td",{style:{...td,maxWidth:230}},pill(t,c,b),x.distribue_le&&el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:3}},"le "+fr(x.distribue_le)),
+          el("td",{style:{...td,maxWidth:230}},pill(t,c,b),x.prioritaire&&el("span",{title:"Suivi prioritaire automatique",style:{marginLeft:6,fontSize:11,fontWeight:700,color:"#4338CA"}},"⚡"),x.distribue_le&&el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:3}},"le "+fr(x.distribue_le)),
             x.suivi_label&&el("div",{title:"La Poste"+(x.suivi_maj?" · vérifié le "+new Date(x.suivi_maj).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""),style:{fontSize:11.5,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:4,lineHeight:1.35}},
               "📮 "+x.suivi_label+(x.suivi_date?" ("+new Date(x.suivi_date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+")":"")),
             (photos[x.id]||{}).depot||(photos[x.id]||{}).ar?el("div",{style:{display:"flex",gap:8,marginTop:4}},
@@ -14962,7 +14984,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v155';var affiche=false,dernier=0;
+    var VERSION_PAGE='v156';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
