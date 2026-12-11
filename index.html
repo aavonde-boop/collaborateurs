@@ -14212,7 +14212,7 @@ function App(){
   const session=useMemo(()=>{if(!sessionReelle||sessionReelle.role!=="admin"||!ESPACES_PERMS[espace])return sessionReelle;
     return{...sessionReelle,role:espace==="badge_hex"?"badge":espace,site:espace==="badge_hex"?"Hexagone":"Levallois",perms:ESPACES_PERMS[espace](),espace:true,parking:espace==="fleet"};},[sessionReelle,espace]);
   const isBadgeOnly=session&&session.role==="badge";
-  const[view,setView]=useState("accueil");const[pmOuvert,setPmOuvert]=useState(false);const[showMore,setShowMore]=useState(false);
+  const[view,setView]=useState("accueil");const[pmOuvert,setPmOuvert]=useState(false);const[showMore,setShowMore]=useState(false);const[grpOuvert,setGrpOuvert]=useState(null);
   const[badges,setBadges]=useState([]);
   const[casiers,setCasiers]=useState([]);
   const[wdCache,setWdCache]=useState(null);
@@ -14769,6 +14769,12 @@ useEffect(()=>{
   },[unlocked,fssData,view]);
   const ORDRE_TABS=["accueil","collaborateurs","gestion_accueil","casiers","field_support"];const navTri=[...visibleNav].sort((a,b)=>{const x=ORDRE_TABS.indexOf(a.id),y=ORDRE_TABS.indexOf(b.id);return (x<0?99:x)-(y<0?99:y);});
   const mainTabs=navTri.slice(0,4);const moreTabs=navTri.slice(4);
+  // Barre du bas (iPhone) : les mêmes entrées que le menu du PC
+  const iosGroupes=(()=>{const vis=new Set(visibleNav.map(n=>n.id));const out=[];const COURT={"Responsable de site":"Site"};
+    MENU_SECTIONS.forEach(([t,ids])=>{const l=menuAccueil(ids.filter(id=>id[0]==="#"||vis.has(id)));const vrais=l.filter(id=>id[0]!=="#");if(!vrais.length)return;
+      if(!t||vrais.length===1)vrais.forEach(id=>{const n=visibleNav.find(x=>x.id===id);out.push({cle:id,label:n.label,court:id==="accueil"?"Tableau":id==="field_support"?"Field":menuLib(id,n.label,true),icon:id,ids:[id],l:[id]});});
+      else out.push({cle:"g:"+t,label:t,court:COURT[t]||t,icon:MENU_ICONES[t]||vrais[0],ids:vrais,l,compte:vrais.includes("coherence")&&canAccess("coherence")?nbCoh:0});});
+    return out;})();
 
   const renderView=()=>{
     if(!canAccess(view)){return React.createElement("div",{style:{textAlign:"center",padding:80}},React.createElement("div",{style:{fontSize:48,marginBottom:12}},"🔒"),React.createElement("div",{style:{fontWeight:700,fontSize:18,color:"#0F172A",marginBottom:8}},"Accès refusé"),React.createElement("div",{style:{color:"#6B7280"}},"Vous n'avez pas accès à cette section."));}
@@ -14847,19 +14853,19 @@ useEffect(()=>{
     ),
     React.createElement("div",{className:"mobile-nav no-print"},
       React.createElement("div",{className:"ios-tabs"},
-        mainTabs.map(n=>React.createElement("button",{key:n.id,type:"button",onClick:()=>setView(n.id),className:"ios-tab"+(navActif(n.id)?" on":""),"aria-label":n.label},
-          React.createElement(IosIcon,{id:n.id,filled:navActif(n.id)}),
-          React.createElement("span",{className:"tlbl"},n.id==="field_support"?"Field Support":n.id==="gestion_accueil"?"Accueil":n.label),
-          false&&React.createElement("span",{className:"tb"},fssOpenCount))),
-        React.createElement("button",{type:"button",onClick:()=>setShowMore(true),className:"ios-tab"+(moreTabs.some(n=>n.id===view)?" on":""),"aria-label":"Plus"},
-          React.createElement(IosIcon,{id:"more"}),React.createElement("span",{className:"tlbl"},"Plus"))
+        iosGroupes.map(g=>React.createElement("button",{key:g.cle,type:"button",onClick:()=>g.ids.length===1?setView(g.ids[0]):setGrpOuvert(g.cle),className:"ios-tab"+(g.ids.some(id=>navActif(id))?" on":""),"aria-label":g.label},
+          React.createElement(IosIcon,{id:g.icon,filled:g.ids.some(id=>navActif(id))}),
+          React.createElement("span",{className:"tlbl"},g.court),
+          g.compte?React.createElement("span",{className:"tb"},g.compte):null)),
+        React.createElement("button",{type:"button",onClick:()=>setShowMore(true),className:"ios-tab","aria-label":"Compte"},
+          React.createElement(IosIcon,{id:"collaborateurs"}),React.createElement("span",{className:"tlbl"},"Compte"))
       )
     ),
+    grpOuvert&&(()=>{const g=iosGroupes.find(x=>x.cle===grpOuvert);if(!g)return null;
+      const it=id=>{const n=visibleNav.find(x=>x.id===id);return n&&{label:menuLib(id,n.label,false),icon:id,onClick:()=>setView(id),compte:id==="coherence"&&canAccess("coherence")?nbCoh:0};};
+      const items=[];let grp=null;g.l.forEach(id=>{if(id[0]==="#"){grp={label:id.slice(1),icon:MENU_ICONES[id.slice(1)]||null,groupe:[]};items.push(grp);}else{const x=it(id);if(x)(grp?grp.groupe:items).push(x);}});
+      return React.createElement(IosSheet,{title:g.label,onClose:()=>setGrpOuvert(null),items});})(),
     showMore&&React.createElement(IosSheet,{title:session&&session.label?("Connecté : "+session.label):null,onClose:()=>setShowMore(false),items:[
-      ...(()=>{const L=moreTabs.filter(n=>n.id!=="impression"),pris=new Set(),out=[];const it=n=>({label:n.label,icon:n.id,onClick:()=>setView(n.id),compte:n.id==="coherence"&&canAccess("coherence")?nbCoh:0});
-        MENU_SECTIONS.forEach(([t,ids])=>{const l=ids.map(id=>L.find(n=>n.id===id)).filter(Boolean);l.forEach(n=>pris.add(n.id));if(!l.length)return;
-          if(t&&l.length>1)out.push({label:t,icon:MENU_ICONES[t]||l[0].id,groupe:l.map(n=>({...it(n),label:menuLib(n.id,n.label,true)}))});else l.forEach(n=>out.push(it(n)));});
-        L.filter(n=>!pris.has(n.id)).forEach(n=>out.push(it(n)));return out;})(),
       ...(window._espace&&window._espace.admin?[{label:"Changer d'espace",icon:"collaborateurs",groupe:ESPACES.filter(([k])=>k!==window._espace.actuel).map(([k,l])=>({label:k?(k==="it"||k==="fleet"?l:"Accueil "+l):"Revenir à mon espace",icon:"accueil",onClick:()=>window._espace.changer(k)}))}]:[]),
       {label:"Mentions légales et confidentialité",onClick:()=>window.dispatchEvent(new CustomEvent("ouvrir-legal",{detail:"mentions"}))},
       session&&{label:"Déconnexion",icon:"logout",danger:true,onClick:logout}
@@ -14956,7 +14962,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v153';var affiche=false,dernier=0;
+    var VERSION_PAGE='v154';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
