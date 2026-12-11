@@ -4383,7 +4383,10 @@ function VueRecommandes({showToast,addLog,badges,session}){
       el("button",{type:"button",className:"btn btn-primary",onClick:enregistrer},form.id?"Enregistrer":form.lus&&Object.values(form.lus).some(Boolean)?"J'ai vérifié, valider":"Enregistrer l'envoi"))));
   const[imp,setImp]=React.useState(null);const[cpt,setCpt]=React.useState(null);
   const majCompteur=async()=>{try{const r=await sb.rpc("lp24_compteur_lectures");if(!r.error&&r.data)setCpt(r.data);}catch(e){}};
-  React.useEffect(()=>{if(sb)majCompteur();},[]);const[lots,setLots]=React.useState(null);const[suiviEnCours,setSuiviEnCours]=React.useState(false);
+  React.useEffect(()=>{if(sb)majCompteur();},[]);const[lots,setLots]=React.useState(null);const collerRef=React.useRef(null);const dejaLu=React.useRef("");
+  React.useEffect(()=>{if(!lots||!navigator.clipboard||!navigator.clipboard.readText)return;
+    const f=async()=>{if(document.hidden)return;try{const t=await navigator.clipboard.readText();if(!t||t===dejaLu.current||t.length<40)return;dejaLu.current=t;collerRef.current&&collerRef.current(t,true);}catch(e){}};
+    window.addEventListener("focus",f);document.addEventListener("visibilitychange",f);return()=>{window.removeEventListener("focus",f);document.removeEventListener("visibilitychange",f);};},[!!lots]);const[suiviEnCours,setSuiviEnCours]=React.useState(false);
   const suiviLaPoste=async()=>{if(!sb)return;setSuiviEnCours(true);
     try{const r=await sb.rpc("lp24_suivi_maintenant",{p_etape:"lancer"});
       if(r.error){showToast(/function|schema cache|PGRST202/i.test(r.error.message||"")?"⚠️ Lance d'abord le script 20 (Suivi La Poste) dans Supabase":"❌ "+r.error.message,"err");setSuiviEnCours(false);return;}
@@ -4517,21 +4520,22 @@ enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick
           else{const m2=sa.match(/(\d{1,2})(?:er)?\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\s*(\d{4})?/);if(m2)d=(m2[3]||auj.slice(0,4))+"-"+String(MOIS[m2[2]]).padStart(2,"0")+"-"+m2[1].padStart(2,"0");}
           return {x:p.x,statut,label:label.slice(0,140),date:d,ok:!!label};});
         return res;};
-      const coller=async txt=>{const res=lireColle(txt);if(!res)return;if(!res.length){showToast("⚠️ Aucun recommandé en cours retrouvé dans le texte collé","err");setLots(l=>({...l,texte:""}));return;}await appliquer(res);};
+      const coller=async(txt,auto)=>{const res=lireColle(txt);if(!res)return;if(auto&&!res.some(r=>r.ok))return;if(!res.length){showToast("⚠️ Aucun recommandé en cours retrouvé dans le texte collé","err");setLots(l=>({...l,texte:""}));return;}await appliquer(res);};
       const appliquer=async res=>{const now=new Date().toISOString();let n=0;
         try{for(const r of res.filter(r=>r.ok)){const maj={suivi_label:r.label,suivi_code:r.statut==="distribue"?"DI1":r.statut==="retourne"?"RE1":"MANUEL",suivi_date:r.date?r.date+"T12:00:00":null,suivi_maj:now,maj:now};
             if(r.statut!=="envoye"){maj.statut=r.statut;maj.distribue_le=r.date||auj;}
             const q=await sb.from("lp24_recommandes").update(maj).eq("id",r.x.id);if(q.error)throw q.error;n++;}
           addLog&&addLog("Suivi La Poste reporté pour "+n+" recommandé(s)");showToast(n?"✅ "+n+" recommandé(s) mis à jour":"⚠️ Aucun statut lisible dans le texte collé",n?undefined:"err");setLots(l=>({...l,res,texte:"",vus:{}}));charger();}
         catch(e){showToast("❌ "+(e.message||e),"err");}};
-      const copier=(p,i)=>{try{navigator.clipboard.writeText(p.join(","));showToast("✅ "+p.length+" numéros copiés");}catch(e){showToast("⚠️ Copie impossible","err");}setLots(l=>({...l,vus:{...l.vus,[i]:true}}));};
+      collerRef.current=coller;
+      const ouvrir=(p,i)=>{const t=p.join(",");dejaLu.current=t;try{navigator.clipboard.writeText(t);}catch(e){}window.open("https://www.laposte.fr/outils/suivre-vos-envois?code="+encodeURIComponent(t),"_blank","noopener");setLots(l=>({...l,vus:{...l.vus,[i]:true}}));};
       return fenetre("Vérifier sur laposte.fr",()=>setLots(null),el("div",{style:{display:"flex",flexDirection:"column",gap:10}},
-        el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10}},el("div",{style:{fontSize:13,color:"var(--text2)",lineHeight:1.5}},enCours.length+" recommandé(s) en cours, par lots de 10. Copie un lot, colle-le sur laposte.fr, puis colle ici toute la page de résultats (Ctrl+A, Ctrl+C) : les recommandés sont mis à jour aussitôt."),
+        el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10}},el("div",{style:{fontSize:13,color:"var(--text2)",lineHeight:1.5}},enCours.length+" recommandé(s) en cours, par lots de 10. Ouvre un lot sur La Poste, fais Ctrl+A puis Ctrl+C sur la page de résultats et reviens ici : l'appli récupère les statuts et les enregistre toute seule."),
           el("a",{href:"https://www.laposte.fr/outils/suivre-vos-envois",target:"_blank",rel:"noopener",className:"btn btn-outline",style:{whiteSpace:"nowrap",textDecoration:"none"}},"laposte.fr ↗")),
         paquets.map((p,i)=>el("div",{key:i,style:{display:"flex",alignItems:"center",gap:12,border:"1px solid var(--border)",borderRadius:10,padding:"10px 12px",background:lots.vus[i]?"var(--surface2)":"var(--surface)"}},
           el("div",{style:{flex:1,minWidth:0}},el("div",{style:{fontWeight:700,fontSize:13.5,color:"var(--text)"}},"Lot "+(i+1)+" · "+p.length+" recommandé"+(p.length>1?"s":"")),
             el("div",{style:{fontSize:11.5,color:"var(--text3)",fontFamily:"ui-monospace,monospace",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}},p.map(numF).join(" · "))),
-          el("button",{type:"button",className:lots.vus[i]?"btn btn-outline":"btn btn-primary",style:{whiteSpace:"nowrap"},onClick:()=>copier(p,i)},lots.vus[i]?"Copié ✓":"Copier les numéros"))),
+          el("button",{type:"button",className:lots.vus[i]?"btn btn-outline":"btn btn-primary",style:{whiteSpace:"nowrap"},onClick:()=>ouvrir(p,i)},lots.vus[i]?"Rouvrir":"Ouvrir sur La Poste"))),
         el("textarea",{className:"inp",rows:3,value:lots.texte||"",onPaste:e=>{const t=e.clipboardData&&e.clipboardData.getData("text");if(t){e.preventDefault();coller(t);}},onChange:e=>{const v=e.target.value;setLots(l=>({...l,texte:v}));},placeholder:"Colle ici la page de résultats La Poste (Ctrl+V)",style:{width:"100%",resize:"vertical",fontSize:12.5}}),
         String(lots.texte||"").trim()&&el("button",{type:"button",className:"btn btn-primary",onClick:()=>coller(lots.texte)},"Mettre à jour"),
         lots.res&&el("div",{style:{fontSize:12,fontWeight:700,color:"var(--text3)",textTransform:"uppercase",letterSpacing:".04em",marginTop:4}},"Dernier collage enregistré"),
@@ -11499,7 +11503,10 @@ function VueRecommandes({showToast,addLog,badges,session}){
       el("button",{type:"button",className:"btn btn-primary",onClick:enregistrer},form.id?"Enregistrer":form.lus&&Object.values(form.lus).some(Boolean)?"J'ai vérifié, valider":"Enregistrer l'envoi"))));
   const[imp,setImp]=React.useState(null);const[cpt,setCpt]=React.useState(null);
   const majCompteur=async()=>{try{const r=await sb.rpc("lp24_compteur_lectures");if(!r.error&&r.data)setCpt(r.data);}catch(e){}};
-  React.useEffect(()=>{if(sb)majCompteur();},[]);const[lots,setLots]=React.useState(null);const[suiviEnCours,setSuiviEnCours]=React.useState(false);
+  React.useEffect(()=>{if(sb)majCompteur();},[]);const[lots,setLots]=React.useState(null);const collerRef=React.useRef(null);const dejaLu=React.useRef("");
+  React.useEffect(()=>{if(!lots||!navigator.clipboard||!navigator.clipboard.readText)return;
+    const f=async()=>{if(document.hidden)return;try{const t=await navigator.clipboard.readText();if(!t||t===dejaLu.current||t.length<40)return;dejaLu.current=t;collerRef.current&&collerRef.current(t,true);}catch(e){}};
+    window.addEventListener("focus",f);document.addEventListener("visibilitychange",f);return()=>{window.removeEventListener("focus",f);document.removeEventListener("visibilitychange",f);};},[!!lots]);const[suiviEnCours,setSuiviEnCours]=React.useState(false);
   const suiviLaPoste=async()=>{if(!sb)return;setSuiviEnCours(true);
     try{const r=await sb.rpc("lp24_suivi_maintenant",{p_etape:"lancer"});
       if(r.error){showToast(/function|schema cache|PGRST202/i.test(r.error.message||"")?"⚠️ Lance d'abord le script 20 (Suivi La Poste) dans Supabase":"❌ "+r.error.message,"err");setSuiviEnCours(false);return;}
@@ -11633,21 +11640,22 @@ enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick
           else{const m2=sa.match(/(\d{1,2})(?:er)?\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\s*(\d{4})?/);if(m2)d=(m2[3]||auj.slice(0,4))+"-"+String(MOIS[m2[2]]).padStart(2,"0")+"-"+m2[1].padStart(2,"0");}
           return {x:p.x,statut,label:label.slice(0,140),date:d,ok:!!label};});
         return res;};
-      const coller=async txt=>{const res=lireColle(txt);if(!res)return;if(!res.length){showToast("⚠️ Aucun recommandé en cours retrouvé dans le texte collé","err");setLots(l=>({...l,texte:""}));return;}await appliquer(res);};
+      const coller=async(txt,auto)=>{const res=lireColle(txt);if(!res)return;if(auto&&!res.some(r=>r.ok))return;if(!res.length){showToast("⚠️ Aucun recommandé en cours retrouvé dans le texte collé","err");setLots(l=>({...l,texte:""}));return;}await appliquer(res);};
       const appliquer=async res=>{const now=new Date().toISOString();let n=0;
         try{for(const r of res.filter(r=>r.ok)){const maj={suivi_label:r.label,suivi_code:r.statut==="distribue"?"DI1":r.statut==="retourne"?"RE1":"MANUEL",suivi_date:r.date?r.date+"T12:00:00":null,suivi_maj:now,maj:now};
             if(r.statut!=="envoye"){maj.statut=r.statut;maj.distribue_le=r.date||auj;}
             const q=await sb.from("lp24_recommandes").update(maj).eq("id",r.x.id);if(q.error)throw q.error;n++;}
           addLog&&addLog("Suivi La Poste reporté pour "+n+" recommandé(s)");showToast(n?"✅ "+n+" recommandé(s) mis à jour":"⚠️ Aucun statut lisible dans le texte collé",n?undefined:"err");setLots(l=>({...l,res,texte:"",vus:{}}));charger();}
         catch(e){showToast("❌ "+(e.message||e),"err");}};
-      const copier=(p,i)=>{try{navigator.clipboard.writeText(p.join(","));showToast("✅ "+p.length+" numéros copiés");}catch(e){showToast("⚠️ Copie impossible","err");}setLots(l=>({...l,vus:{...l.vus,[i]:true}}));};
+      collerRef.current=coller;
+      const ouvrir=(p,i)=>{const t=p.join(",");dejaLu.current=t;try{navigator.clipboard.writeText(t);}catch(e){}window.open("https://www.laposte.fr/outils/suivre-vos-envois?code="+encodeURIComponent(t),"_blank","noopener");setLots(l=>({...l,vus:{...l.vus,[i]:true}}));};
       return fenetre("Vérifier sur laposte.fr",()=>setLots(null),el("div",{style:{display:"flex",flexDirection:"column",gap:10}},
-        el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10}},el("div",{style:{fontSize:13,color:"var(--text2)",lineHeight:1.5}},enCours.length+" recommandé(s) en cours, par lots de 10. Copie un lot, colle-le sur laposte.fr, puis colle ici toute la page de résultats (Ctrl+A, Ctrl+C) : les recommandés sont mis à jour aussitôt."),
+        el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10}},el("div",{style:{fontSize:13,color:"var(--text2)",lineHeight:1.5}},enCours.length+" recommandé(s) en cours, par lots de 10. Ouvre un lot sur La Poste, fais Ctrl+A puis Ctrl+C sur la page de résultats et reviens ici : l'appli récupère les statuts et les enregistre toute seule."),
           el("a",{href:"https://www.laposte.fr/outils/suivre-vos-envois",target:"_blank",rel:"noopener",className:"btn btn-outline",style:{whiteSpace:"nowrap",textDecoration:"none"}},"laposte.fr ↗")),
         paquets.map((p,i)=>el("div",{key:i,style:{display:"flex",alignItems:"center",gap:12,border:"1px solid var(--border)",borderRadius:10,padding:"10px 12px",background:lots.vus[i]?"var(--surface2)":"var(--surface)"}},
           el("div",{style:{flex:1,minWidth:0}},el("div",{style:{fontWeight:700,fontSize:13.5,color:"var(--text)"}},"Lot "+(i+1)+" · "+p.length+" recommandé"+(p.length>1?"s":"")),
             el("div",{style:{fontSize:11.5,color:"var(--text3)",fontFamily:"ui-monospace,monospace",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}},p.map(numF).join(" · "))),
-          el("button",{type:"button",className:lots.vus[i]?"btn btn-outline":"btn btn-primary",style:{whiteSpace:"nowrap"},onClick:()=>copier(p,i)},lots.vus[i]?"Copié ✓":"Copier les numéros"))),
+          el("button",{type:"button",className:lots.vus[i]?"btn btn-outline":"btn btn-primary",style:{whiteSpace:"nowrap"},onClick:()=>ouvrir(p,i)},lots.vus[i]?"Rouvrir":"Ouvrir sur La Poste"))),
         el("textarea",{className:"inp",rows:3,value:lots.texte||"",onPaste:e=>{const t=e.clipboardData&&e.clipboardData.getData("text");if(t){e.preventDefault();coller(t);}},onChange:e=>{const v=e.target.value;setLots(l=>({...l,texte:v}));},placeholder:"Colle ici la page de résultats La Poste (Ctrl+V)",style:{width:"100%",resize:"vertical",fontSize:12.5}}),
         String(lots.texte||"").trim()&&el("button",{type:"button",className:"btn btn-primary",onClick:()=>coller(lots.texte)},"Mettre à jour"),
         lots.res&&el("div",{style:{fontSize:12,fontWeight:700,color:"var(--text3)",textTransform:"uppercase",letterSpacing:".04em",marginTop:4}},"Dernier collage enregistré"),
@@ -14950,7 +14958,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v158';var affiche=false,dernier=0;
+    var VERSION_PAGE='v159';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
