@@ -4548,16 +4548,23 @@ enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick
 }
 function VueHistoriqueColis({site}={}){
   const el=React.createElement;const[lignes,setLignes]=React.useState(null);const[colis,setColis]=React.useState({});const[q,setQ]=React.useState("");const[err,setErr]=React.useState(false);
-  React.useEffect(()=>{if(!sb){setLignes([]);return;}(async()=>{try{
+  const charger=()=>{if(!sb){setLignes([]);return;}setLignes(null);(async()=>{try{
     const[j,c]=await Promise.all([sb.from("lp24_colis_journal").select("*").order("le",{ascending:false}).limit(1000),sb.from("lp24_colis").select("*")]);
-    if(j.error){setErr(true);setLignes([]);return;}const m={};(c.data||[]).forEach(x=>m[x.id]=x);setColis(m);setLignes((j.data||[]).filter(l=>!site||String((m[l.colis_id]||l.apres||{}).site||"Levallois")===site));}catch(e){setErr(true);setLignes([]);}})();},[]);
+    if(j.error){setErr(true);setLignes([]);return;}const m={};(c.data||[]).forEach(x=>m[x.id]=x);setColis(m);setLignes((j.data||[]).filter(l=>!site||String((m[l.colis_id]||l.apres||{}).site||"Levallois")===site));}catch(e){setErr(true);setLignes([]);}})();};
+  React.useEffect(charger,[]);
   const dt=d=>{try{return new Date(d).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});}catch(e){return "";}};
   const qui=l=>{const c=colis[l.colis_id]||{};const a=l.apres||{};return{num:c.numero!=null?c.numero:a.numero,nom:(String(c.prenom||a.prenom||"")+" "+String(c.nom||a.nom||"").toUpperCase()).trim()};};
   const vis=(lignes||[]).filter(l=>{if(!q.trim())return true;const x=qui(l);return chercheTexte(q,x.nom,String(x.num||""),l.action,l.par);});
-  return el("div",null,
-    el("div",{style:{display:"flex",alignItems:"center",gap:10,marginBottom:12,flexWrap:"wrap"}},
-      el("input",{className:"inp",value:q,onChange:e=>setQ(e.target.value),placeholder:"🔍 Nom, n° de colis…",style:{maxWidth:320}}),
-      el("span",{style:{fontSize:12,color:"var(--text3)"}},lignes?vis.length+" événement"+(vis.length>1?"s":""):"")),
+  return el("div",{className:"anim-in"},
+    el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}},
+      el("h1",{style:{fontSize:22,fontWeight:800,color:"var(--text)",display:"flex",alignItems:"center",gap:10}},
+        el("span",null,"📦"),"Historique des Colis",
+        el("span",{style:{background:"var(--accentBg)",color:"var(--accent2)",borderRadius:20,padding:"2px 10px",fontSize:13,fontWeight:600}},(lignes||[]).length+" entrées")),
+      el("button",{onClick:charger,className:"btn",style:{gap:6,fontSize:12}},!lignes?"⏳":"🔄"," Actualiser")),
+    el("div",{style:{display:"flex",gap:8,alignItems:"center",marginBottom:16,background:"var(--surface)",border:"1px solid var(--border)",borderRadius:"var(--radius)",padding:"8px 12px"}},
+      el("span",{style:{fontSize:14,color:"var(--text3)"}},"🔍"),
+      el("input",{type:"text",value:q,onChange:e=>setQ(e.target.value),placeholder:"Rechercher colis ou destinataire...",style:{flex:1,background:"transparent",border:"none",outline:"none",fontSize:13,color:"var(--text)"}}),
+      q&&el("button",{onClick:()=>setQ(""),style:{background:"var(--surface3)",border:"none",borderRadius:6,padding:"3px 8px",fontSize:11,color:"var(--text2)",cursor:"pointer"}},"✕")),
     el("div",{style:{background:"var(--surface)",border:"1px solid var(--border)",borderRadius:"var(--radius-lg)",overflow:"auto"}},
       err?el("div",{style:{padding:24,fontSize:13,color:"var(--text3)"}},"Historique pas encore activé (script colis-historique.sql à lancer dans Supabase)."):
       !lignes?el("div",{style:{padding:24,fontSize:13,color:"var(--text3)"}},"Chargement…"):
@@ -11669,16 +11676,23 @@ enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick
 }
 function VueHistoriqueColis({site}={}){
   const el=React.createElement;const[lignes,setLignes]=React.useState(null);const[colis,setColis]=React.useState({});const[q,setQ]=React.useState("");const[err,setErr]=React.useState(false);
-  React.useEffect(()=>{if(!sb){setLignes([]);return;}(async()=>{try{
+  const charger=()=>{if(!sb){setLignes([]);return;}setLignes(null);(async()=>{try{
     const[j,c]=await Promise.all([sb.from("lp24_colis_journal").select("*").order("le",{ascending:false}).limit(1000),sb.from("lp24_colis").select("*")]);
-    if(j.error){setErr(true);setLignes([]);return;}const m={};(c.data||[]).forEach(x=>m[x.id]=x);setColis(m);setLignes((j.data||[]).filter(l=>!site||String((m[l.colis_id]||l.apres||{}).site||"Levallois")===site));}catch(e){setErr(true);setLignes([]);}})();},[]);
+    if(j.error){setErr(true);setLignes([]);return;}const m={};(c.data||[]).forEach(x=>m[x.id]=x);setColis(m);setLignes((j.data||[]).filter(l=>!site||String((m[l.colis_id]||l.apres||{}).site||"Levallois")===site));}catch(e){setErr(true);setLignes([]);}})();};
+  React.useEffect(charger,[]);
   const dt=d=>{try{return new Date(d).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});}catch(e){return "";}};
   const qui=l=>{const c=colis[l.colis_id]||{};const a=l.apres||{};return{num:c.numero!=null?c.numero:a.numero,nom:(String(c.prenom||a.prenom||"")+" "+String(c.nom||a.nom||"").toUpperCase()).trim()};};
   const vis=(lignes||[]).filter(l=>{if(!q.trim())return true;const x=qui(l);return chercheTexte(q,x.nom,String(x.num||""),l.action,l.par);});
-  return el("div",null,
-    el("div",{style:{display:"flex",alignItems:"center",gap:10,marginBottom:12,flexWrap:"wrap"}},
-      el("input",{className:"inp",value:q,onChange:e=>setQ(e.target.value),placeholder:"🔍 Nom, n° de colis…",style:{maxWidth:320}}),
-      el("span",{style:{fontSize:12,color:"var(--text3)"}},lignes?vis.length+" événement"+(vis.length>1?"s":""):"")),
+  return el("div",{className:"anim-in"},
+    el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}},
+      el("h1",{style:{fontSize:22,fontWeight:800,color:"var(--text)",display:"flex",alignItems:"center",gap:10}},
+        el("span",null,"📦"),"Historique des Colis",
+        el("span",{style:{background:"var(--accentBg)",color:"var(--accent2)",borderRadius:20,padding:"2px 10px",fontSize:13,fontWeight:600}},(lignes||[]).length+" entrées")),
+      el("button",{onClick:charger,className:"btn",style:{gap:6,fontSize:12}},!lignes?"⏳":"🔄"," Actualiser")),
+    el("div",{style:{display:"flex",gap:8,alignItems:"center",marginBottom:16,background:"var(--surface)",border:"1px solid var(--border)",borderRadius:"var(--radius)",padding:"8px 12px"}},
+      el("span",{style:{fontSize:14,color:"var(--text3)"}},"🔍"),
+      el("input",{type:"text",value:q,onChange:e=>setQ(e.target.value),placeholder:"Rechercher colis ou destinataire...",style:{flex:1,background:"transparent",border:"none",outline:"none",fontSize:13,color:"var(--text)"}}),
+      q&&el("button",{onClick:()=>setQ(""),style:{background:"var(--surface3)",border:"none",borderRadius:6,padding:"3px 8px",fontSize:11,color:"var(--text2)",cursor:"pointer"}},"✕")),
     el("div",{style:{background:"var(--surface)",border:"1px solid var(--border)",borderRadius:"var(--radius-lg)",overflow:"auto"}},
       err?el("div",{style:{padding:24,fontSize:13,color:"var(--text3)"}},"Historique pas encore activé (script colis-historique.sql à lancer dans Supabase)."):
       !lignes?el("div",{style:{padding:24,fontSize:13,color:"var(--text3)"}},"Chargement…"):
@@ -14960,7 +14974,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v161';var affiche=false,dernier=0;
+    var VERSION_PAGE='v162';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
