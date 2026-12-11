@@ -21,10 +21,10 @@
    PICTURE: la carte « score » avec la bande rouge et blanche du maillot et le ballon qui avance vers le filet
    COLOUR and TYPE: nuit #050f22, bleu #004170, rouge #da291c, blanc; Barlow Condensed italique 800 + Barlow
    LAYOUT: barre du club en haut, carte score, contenu en cartes sombres, barre d'onglets fixe en bas */
-:root{color-scheme:dark;--bg:#050f22;--s1:#0b1a33;--s2:#112446;--line:rgba(255,255,255,.08);--ink:#f3f6fc;--mute:#8fa3c4;--red:#da291c;--red2:#ff3d2e;--blue:#004170;--sky:#2f7fd6;--card:var(--s1);--coral:#ff4f40;--navy:#004170}
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);color-scheme:dark;--bg:#050f22;--s1:#0b1a33;--s2:#112446;--line:rgba(255,255,255,.08);--ink:#f3f6fc;--mute:#8fa3c4;--red:#da291c;--red2:#ff3d2e;--blue:#004170;--sky:#2f7fd6;--card:var(--s1);--coral:#ff4f40;--navy:#004170}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
-body{margin:0;background:radial-gradient(120% 50% at 50% 0,#0d2a55 0,var(--bg) 60%) no-repeat,var(--bg);color:var(--ink);font:14px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+body{margin:0;background:radial-gradient(120% 50% at 50% 0,#0d2a55 0,var(--bg) 60%) no-repeat,var(--bg);color:var(--ink);font:14px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(64px + var(--sab))}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-style:italic;font-weight:800;line-height:1;margin:0;text-wrap:balance}
 button,input{font:inherit;font-size:16px}
 button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;font-weight:700;transition:transform .12s}
@@ -33,11 +33,29 @@ button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{o
 .wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,16px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+(function(){
+ /* Sur certains iPhone, l'appli ouverte depuis l'icône passe sous l'heure sans que le téléphone donne la marge à prévoir : on la calcule. */
+ try{
+  var st=window.navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  var d=document.createElement('div');d.style.cssText='position:fixed;left:0;top:0;width:1px;visibility:hidden;height:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
+  document.documentElement.appendChild(d);
+  var t=d.offsetHeight,b=d.getBoundingClientRect().height-t;d.remove();
+  var full=Math.abs(screen.height-innerHeight)<30||Math.abs(screen.width-innerHeight)<30;
+  var ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  if(ios&&st&&t<20&&full){
+   var tall=Math.max(screen.height,screen.width)>=812;
+   document.documentElement.style.setProperty('--sat',(tall?54:22)+'px');
+   if(tall&&b<10)document.documentElement.style.setProperty('--sab','26px');
+  }
+ }catch(e){}
+})();
+</script>
 </head>
 <body>
 <style>
-.top{padding:calc(6px + env(safe-area-inset-top)) 0 0}
-body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:16}
+.top{padding:calc(6px + var(--sat)) 0 0}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--sat);background:var(--bg);z-index:16}
 .linkc{background:linear-gradient(150deg,#3a1110,#1a0b14);border:1px solid rgba(255,61,46,.5);border-radius:16px;padding:12px;margin-bottom:14px}
 .linkc h3{font-size:20px;margin-bottom:4px}
 .linkc p{color:#d9c3c8;margin:0 0 10px;font-size:14px}
@@ -104,7 +122,7 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area
 </header>
 
 <style>
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:rgba(5,15,34,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:2px max(env(safe-area-inset-left),6px) calc(2px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:rgba(5,15,34,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:2px max(env(safe-area-inset-left),6px) calc(2px + var(--sab))}
 .tabs a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:44px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:600;border-radius:12px}
 .tabs svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tabs a[aria-current=page]{color:#fff}
@@ -278,7 +296,7 @@ details.mal .acts{padding:4px 0 14px}
 .modal .err{color:var(--coral);min-height:1.5em;margin:0}
 .modal .row2{display:flex;gap:8px}.modal .row2 button{flex:1}
 .cancel{background:var(--s2);color:var(--ink)}
-.toast{position:fixed;left:50%;bottom:calc(60px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:var(--bg);padding:12px 18px;border-radius:16px;font-weight:700;z-index:30;max-width:calc(100% - 32px);text-align:center;box-shadow:0 14px 30px rgba(0,0,0,.4)}
+.toast{position:fixed;left:50%;bottom:calc(60px + var(--sab));transform:translateX(-50%);background:#fff;color:var(--bg);padding:12px 18px;border-radius:16px;font-weight:700;z-index:30;max-width:calc(100% - 32px);text-align:center;box-shadow:0 14px 30px rgba(0,0,0,.4)}
 .toast[hidden]{display:none}
 .cf{position:fixed;top:-12px;width:9px;height:14px;z-index:25;pointer-events:none;animation:fall 2.2s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
