@@ -6156,7 +6156,8 @@ function Courbe({vals,col,w=104,h=34}){if(!vals||vals.length<2)return null;const
   const pts=vals.map((v,i)=>[i*w/(vals.length-1),h-2-(v-mn)/((mx-mn)||1)*(h-6)]);const d="M"+pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" L");
   return React.createElement("svg",{className:"courbe",width:w,height:h,viewBox:"0 0 "+w+" "+h},React.createElement("path",{d:d+" L"+w+","+h+" L0,"+h+" Z",fill:col,opacity:.12}),React.createElement("path",{d,fill:"none",stroke:col,strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round"}));}
 // ── Menu caché (☰) ──
-const MENU_SECTIONS=[["",["accueil"]],["Responsable de site",["calendrier","casiers","#Personnes","arrivees","collaborateurs","#Outils","impression","rapport","coherence"]],["",["field_support"]],["Accueil",["#Levallois","gestion_accueil","recommandes","historique_pret","historique_colis","#Hexagone","gestion_accueil_hex","historique_pret_hex","historique_colis_hex"]],["Fleet",["parking","prets_vehicules","departs_convoyeur"]]];
+const MENU_SECTIONS=[["",["accueil"]],["Responsable de site",["calendrier","casiers","arrivees","collaborateurs","#Outils","impression","rapport","coherence"]],["",["field_support"]],["Accueil",["gestion_accueil","recommandes","historique_pret","historique_colis","gestion_accueil_hex","historique_pret_hex","historique_colis_hex"]],["Fleet",["parking","prets_vehicules","departs_convoyeur"]]];
+["historique_pret","historique_colis"].forEach(k=>{if(ICONES_NAV[k]&&!ICONES_NAV[k+"_hex"])ICONES_NAV[k+"_hex"]=ICONES_NAV[k];});
 // Sous-titres du menu Accueil (« #Levallois »…) et libellés courts
 function menuAccueil(l){const hex=window._siteSession==="Hexagone";const r=hex?l.map(id=>id==="#Levallois"?"#Hexagone":id==="#Hexagone"?"#__":id):l;
   return r.filter((id,i)=>id[0]!=="#"||(r.slice(i+1).find(x=>x[0]==="#"||true)&&r[i+1]&&r[i+1][0]!=="#"));}
@@ -13317,7 +13318,8 @@ function Courbe({vals,col,w=104,h=34}){if(!vals||vals.length<2)return null;const
   const pts=vals.map((v,i)=>[i*w/(vals.length-1),h-2-(v-mn)/((mx-mn)||1)*(h-6)]);const d="M"+pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" L");
   return React.createElement("svg",{className:"courbe",width:w,height:h,viewBox:"0 0 "+w+" "+h},React.createElement("path",{d:d+" L"+w+","+h+" L0,"+h+" Z",fill:col,opacity:.12}),React.createElement("path",{d,fill:"none",stroke:col,strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round"}));}
 // ── Menu caché (☰) ──
-const MENU_SECTIONS=[["",["accueil"]],["Responsable de site",["calendrier","casiers","#Personnes","arrivees","collaborateurs","#Outils","impression","rapport","coherence"]],["",["field_support"]],["Accueil",["#Levallois","gestion_accueil","recommandes","historique_pret","historique_colis","#Hexagone","gestion_accueil_hex","historique_pret_hex","historique_colis_hex"]],["Fleet",["parking","prets_vehicules","departs_convoyeur"]]];
+const MENU_SECTIONS=[["",["accueil"]],["Responsable de site",["calendrier","casiers","arrivees","collaborateurs","#Outils","impression","rapport","coherence"]],["",["field_support"]],["Accueil",["gestion_accueil","recommandes","historique_pret","historique_colis","gestion_accueil_hex","historique_pret_hex","historique_colis_hex"]],["Fleet",["parking","prets_vehicules","departs_convoyeur"]]];
+["historique_pret","historique_colis"].forEach(k=>{if(ICONES_NAV[k]&&!ICONES_NAV[k+"_hex"])ICONES_NAV[k+"_hex"]=ICONES_NAV[k];});
 // Sous-titres du menu Accueil (« #Levallois »…) et libellés courts
 function menuAccueil(l){const hex=window._siteSession==="Hexagone";const r=hex?l.map(id=>id==="#Levallois"?"#Hexagone":id==="#Hexagone"?"#__":id):l;
   return r.filter((id,i)=>id[0]!=="#"||(r.slice(i+1).find(x=>x[0]==="#"||true)&&r[i+1]&&r[i+1][0]!=="#"));}
@@ -14858,7 +14860,7 @@ useEffect(()=>{
       )
     ),
     grpOuvert&&(()=>{const g=iosGroupes.find(x=>x.cle===grpOuvert);if(!g)return null;
-      const it=id=>{const n=visibleNav.find(x=>x.id===id);return n&&{label:menuLib(id,n.label,false),icon:id,onClick:()=>setView(id),compte:id==="coherence"&&canAccess("coherence")?nbCoh:0};};
+      const it=id=>{const n=visibleNav.find(x=>x.id===id);return n&&{label:menuLib(id,n.label,!g.l.some(x=>x[0]==="#")),icon:id,onClick:()=>setView(id),compte:id==="coherence"&&canAccess("coherence")?nbCoh:0};};
       const items=[];let grp=null;g.l.forEach(id=>{if(id[0]==="#"){grp={label:id.slice(1),icon:MENU_ICONES[id.slice(1)]||null,groupe:[]};items.push(grp);}else{const x=it(id);if(x)(grp?grp.groupe:items).push(x);}});
       return React.createElement(IosSheet,{title:g.label,onClose:()=>setGrpOuvert(null),items});})(),
     showMore&&React.createElement(IosSheet,{title:session&&session.label?("Connecté : "+session.label):null,onClose:()=>setShowMore(false),items:[
@@ -14958,7 +14960,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v160';var affiche=false,dernier=0;
+    var VERSION_PAGE='v161';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
