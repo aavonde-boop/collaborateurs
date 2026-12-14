@@ -4321,8 +4321,10 @@ function VueRecommandes({showToast,addLog,badges,session}){
     catch(e){setLecture("");showToast("⚠️ Lecture impossible : "+(e.message||"erreur"),"err");}};
   React.useEffect(()=>{charger();},[]);
   const jours=d=>Math.floor((new Date(auj)-new Date(d))/864e5);
-  const etat=x=>x.statut==="distribue"?["AR reçu","#1E3A8A","#E0E7FF"]:x.statut==="retourne"?["Retourné","#475569","#E2E8F0"]:x.statut==="perdu"?["Perdu","#475569","#E2E8F0"]:jours(x.envoye_le)>15?["À relancer","#B45309","#FEF3C7"]:["En cours","#334155","#F1F5F9"];
-  const pill=(t,c,b)=>el("span",{style:{display:"inline-block",fontSize:11,fontWeight:700,color:c,background:b,borderRadius:999,padding:"3px 9px",whiteSpace:"nowrap"}},t);
+  const nonDistrib=x=>/pas pu [eê]tre distribu|non distribu/i.test(String(x.suivi_label||""));
+  const etat=x=>x.statut==="distribue"?["AR reçu","#FFFFFF","#1E3A8A"]:x.statut==="retourne"?["Retourné","#FFFFFF","#64748B"]:x.statut==="perdu"?["Perdu","#FFFFFF","#0F172A"]:nonDistrib(x)?["Non distribué","#92400E","#FFFBEB"]:jours(x.envoye_le)>15?["À relancer","#FFFFFF","#D97706"]:["En cours","#334155","#FFFFFF"];
+  const BORD_ST={"En cours":"#CBD5E1","Non distribué":"#F59E0B"};
+  const pill=(t,c,b)=>el("span",{style:{display:"inline-block",fontSize:11,fontWeight:700,color:c,background:b,borderRadius:999,padding:"3px 9px",whiteSpace:"nowrap",boxShadow:BORD_ST[t]?"inset 0 0 0 1.5px "+BORD_ST[t]:undefined}},t);
   const fr=d=>d?new Date(d+"T12:00").toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric"}):"";
   const suivi=n=>"https://www.laposte.fr/outils/suivre-vos-envois?code="+encodeURIComponent(String(n||"").replace(/\s/g,""));
   const numF=n=>{const x=String(n||"").replace(/\s/g,"").toUpperCase();return x.length===13?x.slice(0,2)+" "+x.slice(2,5)+" "+x.slice(5,8)+" "+x.slice(8,12)+" "+x.slice(12):x;};
@@ -4493,7 +4495,7 @@ enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick
           el("td",{style:td},el("b",null,x.destinataire),x.adresse&&el("div",{style:{fontSize:11.5,color:"var(--text3)",maxWidth:240,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},title:x.adresse},x.adresse.replace(/\n/g,", "))),
           el("td",{style:{...td,color:"var(--text2)"}},x.service||x.demandeur||"—",x.service&&x.demandeur&&el("div",{style:{fontSize:11.5,color:"var(--text3)"}},x.demandeur)),
           el("td",{style:{...td,maxWidth:230}},pill(t,c,b),x.distribue_le&&el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:3}},"le "+fr(x.distribue_le)),
-            x.suivi_label&&x.suivi_code!=="CLE"&&x.suivi_code!=="T123_ERR"&&el("div",{title:"La Poste"+(x.suivi_maj?" · vérifié le "+new Date(x.suivi_maj).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""),style:{fontSize:11.5,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:4,lineHeight:1.35}},
+            false&&el("div",{title:"La Poste"+(x.suivi_maj?" · vérifié le "+new Date(x.suivi_maj).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""),style:{fontSize:11.5,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:4,lineHeight:1.35}},
               "📮 "+x.suivi_label+(x.suivi_date?" ("+new Date(x.suivi_date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+")":"")),
             (photos[x.id]||{}).depot||(photos[x.id]||{}).ar?el("div",{style:{display:"flex",gap:8,marginTop:4}},
               (photos[x.id]||{}).depot&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"depot"),style:{border:"none",background:"none",padding:0,cursor:"pointer",fontSize:11.5,color:"#1E3A8A",fontWeight:600}},"📎 Dépôt"),
@@ -4512,8 +4514,8 @@ enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick
           const trouve=re=>lignes.find(l=>re.test(sansAcc(l)));
           let l;
           if((l=trouve(/retourne|renvoye|retour a l.expediteur|distribue a l.expediteur/))){statut="retourne";label=l;}
-          else if((l=trouve(/(a ete |est )?distribue|remis au destinataire|livre/))&&!/en cours de distribution/.test(sansAcc(l))){statut="distribue";label=l;}
-          else if((l=trouve(/disponible|en instance|avise|a retirer|en attente de retrait/))){label=l;}
+          else if((l=lignes.find(z=>{const t=sansAcc(z);return /distribue|remis au destinataire|livre/.test(t)&&!/pas pu etre distribue|non distribue|pas ete distribue|en cours de distribution/.test(t);}))){statut="distribue";label=l;}
+          else if((l=trouve(/pas pu etre distribue|non distribue|pas ete distribue|disponible|en instance|avise|a retirer|en attente de retrait/))){label=l;}
           else if((l=trouve(/achemin|pris en charge|en cours|tri|depose/))){label=l;}
           let d=null;const m1=seg.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
           if(m1)d=(m1[3].length===2?"20"+m1[3]:m1[3])+"-"+m1[2].padStart(2,"0")+"-"+m1[1].padStart(2,"0");
@@ -11449,8 +11451,10 @@ function VueRecommandes({showToast,addLog,badges,session}){
     catch(e){setLecture("");showToast("⚠️ Lecture impossible : "+(e.message||"erreur"),"err");}};
   React.useEffect(()=>{charger();},[]);
   const jours=d=>Math.floor((new Date(auj)-new Date(d))/864e5);
-  const etat=x=>x.statut==="distribue"?["AR reçu","#1E3A8A","#E0E7FF"]:x.statut==="retourne"?["Retourné","#475569","#E2E8F0"]:x.statut==="perdu"?["Perdu","#475569","#E2E8F0"]:jours(x.envoye_le)>15?["À relancer","#B45309","#FEF3C7"]:["En cours","#334155","#F1F5F9"];
-  const pill=(t,c,b)=>el("span",{style:{display:"inline-block",fontSize:11,fontWeight:700,color:c,background:b,borderRadius:999,padding:"3px 9px",whiteSpace:"nowrap"}},t);
+  const nonDistrib=x=>/pas pu [eê]tre distribu|non distribu/i.test(String(x.suivi_label||""));
+  const etat=x=>x.statut==="distribue"?["AR reçu","#FFFFFF","#1E3A8A"]:x.statut==="retourne"?["Retourné","#FFFFFF","#64748B"]:x.statut==="perdu"?["Perdu","#FFFFFF","#0F172A"]:nonDistrib(x)?["Non distribué","#92400E","#FFFBEB"]:jours(x.envoye_le)>15?["À relancer","#FFFFFF","#D97706"]:["En cours","#334155","#FFFFFF"];
+  const BORD_ST={"En cours":"#CBD5E1","Non distribué":"#F59E0B"};
+  const pill=(t,c,b)=>el("span",{style:{display:"inline-block",fontSize:11,fontWeight:700,color:c,background:b,borderRadius:999,padding:"3px 9px",whiteSpace:"nowrap",boxShadow:BORD_ST[t]?"inset 0 0 0 1.5px "+BORD_ST[t]:undefined}},t);
   const fr=d=>d?new Date(d+"T12:00").toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric"}):"";
   const suivi=n=>"https://www.laposte.fr/outils/suivre-vos-envois?code="+encodeURIComponent(String(n||"").replace(/\s/g,""));
   const numF=n=>{const x=String(n||"").replace(/\s/g,"").toUpperCase();return x.length===13?x.slice(0,2)+" "+x.slice(2,5)+" "+x.slice(5,8)+" "+x.slice(8,12)+" "+x.slice(12):x;};
@@ -11621,7 +11625,7 @@ enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick
           el("td",{style:td},el("b",null,x.destinataire),x.adresse&&el("div",{style:{fontSize:11.5,color:"var(--text3)",maxWidth:240,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},title:x.adresse},x.adresse.replace(/\n/g,", "))),
           el("td",{style:{...td,color:"var(--text2)"}},x.service||x.demandeur||"—",x.service&&x.demandeur&&el("div",{style:{fontSize:11.5,color:"var(--text3)"}},x.demandeur)),
           el("td",{style:{...td,maxWidth:230}},pill(t,c,b),x.distribue_le&&el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:3}},"le "+fr(x.distribue_le)),
-            x.suivi_label&&x.suivi_code!=="CLE"&&x.suivi_code!=="T123_ERR"&&el("div",{title:"La Poste"+(x.suivi_maj?" · vérifié le "+new Date(x.suivi_maj).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""),style:{fontSize:11.5,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:4,lineHeight:1.35}},
+            false&&el("div",{title:"La Poste"+(x.suivi_maj?" · vérifié le "+new Date(x.suivi_maj).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""),style:{fontSize:11.5,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:4,lineHeight:1.35}},
               "📮 "+x.suivi_label+(x.suivi_date?" ("+new Date(x.suivi_date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+")":"")),
             (photos[x.id]||{}).depot||(photos[x.id]||{}).ar?el("div",{style:{display:"flex",gap:8,marginTop:4}},
               (photos[x.id]||{}).depot&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"depot"),style:{border:"none",background:"none",padding:0,cursor:"pointer",fontSize:11.5,color:"#1E3A8A",fontWeight:600}},"📎 Dépôt"),
@@ -11640,8 +11644,8 @@ enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick
           const trouve=re=>lignes.find(l=>re.test(sansAcc(l)));
           let l;
           if((l=trouve(/retourne|renvoye|retour a l.expediteur|distribue a l.expediteur/))){statut="retourne";label=l;}
-          else if((l=trouve(/(a ete |est )?distribue|remis au destinataire|livre/))&&!/en cours de distribution/.test(sansAcc(l))){statut="distribue";label=l;}
-          else if((l=trouve(/disponible|en instance|avise|a retirer|en attente de retrait/))){label=l;}
+          else if((l=lignes.find(z=>{const t=sansAcc(z);return /distribue|remis au destinataire|livre/.test(t)&&!/pas pu etre distribue|non distribue|pas ete distribue|en cours de distribution/.test(t);}))){statut="distribue";label=l;}
+          else if((l=trouve(/pas pu etre distribue|non distribue|pas ete distribue|disponible|en instance|avise|a retirer|en attente de retrait/))){label=l;}
           else if((l=trouve(/achemin|pris en charge|en cours|tri|depose/))){label=l;}
           let d=null;const m1=seg.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
           if(m1)d=(m1[3].length===2?"20"+m1[3]:m1[3])+"-"+m1[2].padStart(2,"0")+"-"+m1[1].padStart(2,"0");
@@ -15008,7 +15012,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v164';var affiche=false,dernier=0;
+    var VERSION_PAGE='v165';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
