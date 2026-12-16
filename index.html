@@ -1594,6 +1594,86 @@ function parseMSListsCSV(text){
 function buildBody(template, data){
   return (template||"").replace(/\{(\w+)\}/g, (_,k)=>data[k]||"NC");
 }
+function IndicateursTDB({badges,setView,fssData}){
+  const el=React.createElement;const site=window._siteSession||"";const hex=site==="Hexagone";
+  const[colis,setColis]=React.useState([]);const[prets,setPrets]=React.useState([]);const[recs,setRecs]=React.useState([]);const[pk,setPk]=React.useState(null);
+  React.useEffect(()=>{if(!sb)return;const duSite=x=>!site||String(x.site||"Levallois")===site;
+    Promise.resolve(sb.from("lp24_colis").select("*")).then(r=>{if(r&&!r.error&&r.data)setColis(r.data.filter(duSite));}).catch(()=>{});
+    Promise.resolve(sb.from("badges_pret").select("*")).then(r=>{if(r&&!r.error&&r.data)setPrets(r.data.filter(duSite));}).catch(()=>{});
+    if(!hex)Promise.resolve(sb.from("lp24_recommandes").select("id,statut,envoye_le,suivi_label")).then(r=>{if(r&&!r.error&&r.data)setRecs(r.data);}).catch(()=>{});
+    Promise.resolve(sb.from("lp24_parking").select("data").eq("id",1).maybeSingle()).then(r=>{if(r&&!r.error&&r.data&&r.data.data){const d=typeof r.data.data==="string"?JSON.parse(r.data.data):r.data.data;setPk(d||null);}}).catch(()=>{});},[]);
+  const iso=d=>{const x=new Date(d);return isNaN(x)?"":x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");};
+  const auj=iso(new Date());const dans7=iso(Date.now()+7*864e5);
+  const jours=(de,nb)=>{const o=[];for(let i=0;i<nb;i++)o.push(iso(Date.now()+(de+i)*864e5));return o;};
+  const J30=jours(-29,30),J14=jours(-13,14),J7=jours(0,7);
+  const compte=(l,f)=>{const m={};l.forEach(x=>{const d=String(f(x)||"").slice(0,10);if(d)m[d]=(m[d]||0)+1;});return m;};
+  const parJour=(l,f,J)=>{const m=compte(l,f);return J.map(d=>m[d]||0);};
+  const glisse=(l,f)=>{const m=compte(l,f);return J30.map(d=>{let t=0;for(let k=0;k<7;k++)t+=m[iso(new Date(d+"T12:00").getTime()-k*864e5)]||0;return t;});};
+  const semaines=(l,f)=>{const m=compte(l,f);const o=[0,0,0,0];for(let k=0;k<28;k++){const d=iso(Date.now()-k*864e5);o[3-Math.floor(k/7)]+=m[d]||0;}return o;};
+  // ── Petits graphiques variés ──
+  const W=84,H=30;
+  const gLigne=(v,col)=>{if(!v.some(n=>n>0))return null;const mx=Math.max(...v),mn=Math.min(...v),r=mx-mn||1;const pts=v.map((n,i)=>[(i/(v.length-1))*W,H-2-((n-mn)/r)*(H-4)]);const ln=pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
+    return el("svg",{width:W,height:H,viewBox:"0 0 "+W+" "+H},el("polygon",{points:"0,"+H+" "+ln+" "+W+","+H,fill:col,fillOpacity:.12}),el("polyline",{points:ln,fill:"none",stroke:col,strokeWidth:1.6,strokeLinejoin:"round",strokeLinecap:"round"}));};
+  const gPoints=(v,col)=>{if(!v.some(n=>n>0))return null;const mx=Math.max(...v)||1;const pas=W/(v.length-1);
+    return el("svg",{width:W,height:H,viewBox:"0 0 "+W+" "+H},el("line",{x1:0,x2:W,y1:H-2,y2:H-2,stroke:col,strokeOpacity:.25}),v.map((n,i)=>el("circle",{key:i,cx:i*pas,cy:H-3-(n/mx)*(H-7),r:n?2.2:1.2,fill:col,fillOpacity:n?1:.3})));};
+  const gBarres=(v,col)=>{if(!v.some(n=>n>0))return null;const mx=Math.max(...v)||1;const bw=W/v.length;
+    return el("svg",{width:W,height:H,viewBox:"0 0 "+W+" "+H},v.map((n,i)=>{const h=Math.max(2,(n/mx)*(H-2));return el("rect",{key:i,x:i*bw+bw*.18,y:H-h,width:bw*.64,height:h,rx:1.5,fill:col,fillOpacity:n?.85:.2});}));};
+  const gAnneau=(n,tot,col)=>{if(!tot)return null;const r=17,c=2*Math.PI*r,p=Math.min(1,n/tot);
+    return el("svg",{width:46,height:46,viewBox:"0 0 46 46"},el("circle",{cx:23,cy:23,r,fill:"none",stroke:col,strokeOpacity:.15,strokeWidth:6}),
+      el("circle",{cx:23,cy:23,r,fill:"none",stroke:col,strokeWidth:6,strokeDasharray:(p*c).toFixed(1)+" "+c.toFixed(1),strokeLinecap:"round",transform:"rotate(-90 23 23)"}),
+      el("text",{x:23,y:26.5,textAnchor:"middle",fontSize:10.5,fontWeight:800,fill:col},Math.round(p*100)+"%"));};
+  const gJauge=(n,tot,col)=>{if(!tot)return null;const p=Math.min(1,n/tot);
+    return el("div",{style:{width:W}},el("div",{style:{height:7,borderRadius:99,background:col+"26",overflow:"hidden"}},el("div",{style:{width:(p*100).toFixed(0)+"%",height:"100%",background:col,borderRadius:99}})),
+      el("div",{style:{fontSize:10,color:"var(--text3)",textAlign:"right",marginTop:3}},n+" / "+tot));};
+  const graph=(g,col)=>{if(!g)return null;const v=g.t==="ligne"?gLigne(g.v,col):g.t==="points"?gPoints(g.v,col):g.t==="barres"?gBarres(g.v,col):g.t==="anneau"?gAnneau(g.n,g.tot,col):g.t==="jauge"?gJauge(g.n,g.tot,col):null;
+    if(!v)return null;return el("div",{style:{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:2,flexShrink:0}},v,g.leg&&el("div",{style:{fontSize:10,color:"var(--text3)"}},g.leg));};
+  const PAL=["#2563EB","#16A34A","#EA580C","#0891B2","#7C3AED","#DC2626","#CA8A04","#DB2777"];let iC=0;
+  const tuile=(k,n,label,sub,g,vue,alerte)=>{const COL=PAL[iC++%PAL.length];return el("button",{key:k,type:"button",onClick:()=>vue&&setView(vue),className:"tdb-tuile",style:{textAlign:"left",background:"linear-gradient(180deg,"+COL+"0D,var(--surface) 55%)",border:"1px solid var(--border)",borderTop:"3px solid "+COL,borderRadius:14,padding:"13px 16px 14px",cursor:vue?"pointer":"default",display:"flex",flexWrap:"wrap",alignItems:"flex-end",justifyContent:"space-between",gap:10,minHeight:92}},
+    el("div",{style:{minWidth:0,flex:"1 1 110px"}},el("div",{style:{display:"flex",alignItems:"center",gap:8}},el("span",{style:{fontSize:26,fontWeight:800,lineHeight:1.1,color:COL}},n),alerte&&n>0&&el("span",{style:{fontSize:10.5,fontWeight:700,color:"#92400E",background:"#FEF3C7",borderRadius:999,padding:"2px 8px"}},"à traiter")),
+      el("div",{style:{fontSize:13,fontWeight:700,color:"var(--text)",marginTop:4}},label),
+      sub&&el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:2}},sub)),
+    graph(g,COL));};
+  const bloc=(titre,tuiles)=>tuiles.length?el("div",{style:{marginBottom:14}},
+    el("div",{style:{fontSize:11.5,fontWeight:800,letterSpacing:".06em",textTransform:"uppercase",color:"var(--text3)",margin:"0 2px 8px"}},titre),
+    el("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(210px,44vw),1fr))",gap:10}},tuiles)):null;
+  // Responsable de site
+  const B=badges||[];const sortie=b=>b.date_sortie||b.date_sortie_prevue||"";
+  const actifs=B.filter(b=>b.statut==="Actif");
+  const serieActifs=J30.map(d=>B.filter(b=>(!b.date_entree||b.date_entree<=d)&&!(sortie(b)&&sortie(b)<=d)&&!(b.statut==="Archivé"&&!sortie(b))).length);
+  const arr=B.filter(b=>b.statut!=="Archivé"&&b.date_entree&&b.date_entree>=auj&&b.date_entree<=dans7);
+  const dep=B.filter(b=>b.statut!=="Archivé"&&b.date_sortie_prevue&&b.date_sortie_prevue>=auj&&b.date_sortie_prevue<=dans7);
+  const mvt7=J7.map(d=>arr.filter(b=>b.date_entree===d).length+dep.filter(b=>b.date_sortie_prevue===d).length);
+  const recup=B.filter(b=>b.statut==="À récupérer");
+  const site1=hex?[]:[tuile("a",actifs.length,"Collaborateurs actifs","",{t:"ligne",v:serieActifs,leg:"30 jours"},"collaborateurs"),
+    tuile("b",arr.length+dep.length,"Arrivées / départs à venir",arr.length+" arrivée"+(arr.length>1?"s":"")+" · "+dep.length+" départ"+(dep.length>1?"s":""),{t:"barres",v:mvt7,leg:"7 prochains jours"},"arrivees"),
+    tuile("c",recup.length,"Badges à récupérer","départs dont le badge n'est pas rendu",{t:"points",v:parJour(B.filter(b=>b.statut==="À récupérer"||b.statut==="Archivé"),sortie,J14),leg:"départs · 14 jours"},"collaborateurs",true)];
+  // Field Support
+  const F=fssData||[];const age=f=>{const d=String(f.dateEvt||"").slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(d)?Math.max(0,Math.round((Date.now()-new Date(d+"T00:00:00"))/864e5)):0;};
+  const fAT=F.filter(f=>f.statut==="A traiter"&&!fssPlusTard(f));const fEC=F.filter(f=>f.statut==="En cours");const fOuv=F.filter(f=>f.statut==="A traiter"||f.statut==="En cours");
+  const fRet=fOuv.filter(f=>age(f)>3);const fMoy=fOuv.length?Math.round(fOuv.reduce((a,f)=>a+age(f),0)/fOuv.length):0;
+  const field=hex?[]:[tuile("k",fAT.length,"Fiches à traiter","",{t:"barres",v:semaines(F,f=>f.dateEvt),leg:"nouvelles · 4 semaines"},"field_support",true),
+    tuile("l",fEC.length,"Fiches en cours","part des fiches ouvertes",{t:"anneau",n:fEC.length,tot:fOuv.length},"field_support"),
+    tuile("m",fRet.length,"Ouvertes depuis plus de 3 jours",fOuv.length?"âge moyen "+fMoy+" j":"aucune fiche ouverte",{t:"jauge",n:fRet.length,tot:fOuv.length},"field_support",true)];
+  // Accueil
+  const gA=hex?"gestion_accueil_hex":"gestion_accueil";
+  const aPrev=colis.filter(c=>c.statut==="recu");const prev=colis.filter(c=>c.statut==="prevenu");
+  const sortis=prets.filter(p=>p.statut==="prete"||p.statut==="empruntee");const retard=sortis.filter(p=>{const d=String(p.date_retour_prevu||"").slice(0,10);return d&&d<auj;});
+  const enC=recs.filter(x=>x.statut==="envoye");const nonD=x=>/pas pu [eê]tre distribu|non distribu/i.test(String(x.suivi_label||""));
+  const rel=enC.filter(x=>nonD(x)||(x.envoye_le&&(Date.now()-new Date(x.envoye_le))/864e5>15));
+  const accueil=[tuile("d",aPrev.length,"Colis à prévenir",prev.length+" prévenu"+(prev.length>1?"s":"")+", en attente de retrait",{t:"barres",v:parJour(colis,c=>c.recu_le||c.created_at,J14),leg:"reçus · 14 jours"},gA,true),
+    tuile("e",sortis.length,"Badges de prêt sortis",retard.length?"dont "+retard.length+" en retard":"aucun retard",{t:"anneau",n:sortis.length,tot:prets.filter(p=>p.statut!=="hs").length},gA),
+    ...(hex?[]:[tuile("f",enC.length,"Recommandés en cours","en attente d'AR",{t:"ligne",v:glisse(recs,x=>x.envoye_le),leg:"envois · 30 jours"},"recommandes"),
+      tuile("g",rel.length,"À relancer / non distribués","sans AR depuis 15 jours ou non distribués",{t:"jauge",n:rel.length,tot:enC.length},"recommandes",true)])];
+  // Fleet
+  let fleet=[];
+  if(pk&&!hex){const PR=pk.prets||[],DP=(pk.departs||[]).filter(d=>!d.annule),PL=(pk.places||[]);
+    const pEnC=PR.filter(p=>!p.rendu);const pRet=pEnC.filter(p=>p.au&&p.au<auj);
+    const dSem=DP.filter(d=>d.date>=auj&&d.date<=dans7);const libres=PL.filter(p=>!p.tit&&!p.ko);
+    fleet=[tuile("h",pEnC.length,"Prêts de véhicules en cours",pRet.length?"dont "+pRet.length+" à rendre (date dépassée)":"aucun retard",{t:"points",v:parJour(PR,p=>p.du,J14),leg:"prêts · 14 jours"},"prets_vehicules"),
+      tuile("i",dSem.length,"Départs convoyeur","7 prochains jours",{t:"barres",v:J7.map(d=>DP.filter(x=>x.date===d).length),leg:"7 prochains jours"},"departs_convoyeur"),
+      tuile("j",libres.length,"Places de parking libres","sur "+PL.length+" places",{t:"anneau",n:libres.length,tot:PL.length},"parking")];}
+  return el("div",{className:"tdb-indicateurs",style:{marginBottom:6}},bloc("Responsable de site",site1),bloc("Field Support",field),bloc(hex?"Accueil Hexagone":"Accueil Levallois",accueil),bloc("Fleet",fleet));
+}
 function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasiers,showToast,addLog,settings,fssData,setFssData,isIT,histo,openHistorique,openDonnees,pendingOpen,setPendingOpen,seulMouvements}){
   // ── Ouvre directement la fiche d'un collaborateur depuis l'accueil (au lieu de juste changer d'onglet) ──
   const openCollab=b=>{
@@ -1901,10 +1981,11 @@ function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasi
         )
       )
     ),
-    React.createElement(BlocAujourdhui,{badges,extra:notifExtra,setView}),
+    false&&React.createElement(BlocAujourdhui,{badges,extra:notifExtra,setView}),
+    React.createElement(IndicateursTDB,{badges,setView,fssData}),
 
     // ══════════════ 1) NOUVEAUTÉS — ce qui a été saisi / importé / à compléter, en un coup d'œil ══════════════
-    React.createElement("div",{className:"news-grid",style:{marginBottom:10}},
+    false&&React.createElement("div",{className:"news-grid",style:{marginBottom:10}},
       React.createElement(NewsCard,{icon:"📝",count:histoToday.length,title:"Saisies aujourd'hui",sub:histoToday.length?"actions enregistrées":"Aucune saisie pour l'instant",color:C.blue,onClick:()=>setModal("saisies")}),
       React.createElement(NewsCard,{icon:"📡",count:wdAutoUpdateMeta?wdAutoUpdateMeta.count:0,title:"Nouveautés Workday",sub:wdAutoUpdateMeta&&wdAutoUpdateMeta.count>0?"fiche(s) complétée(s) automatiquement":"Aucune nouveauté pour l'instant",when:wdImportMeta?("Dernier import : "+fmtDT(wdImportMeta.date)):null,color:C.cyan,onClick:()=>setModal("workday")}),
       React.createElement(NewsCard,{icon:"⚠️",count:aCompleterCount,title:"Fiches à compléter",sub:"matricule ou badge manquant",color:"#CA8A04",onClick:()=>setModal("completer")}),
@@ -1912,7 +1993,7 @@ function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasi
     ),
 
     // ══════════════ Bannières : bravo / astuce du jour (l'anniversaire est affiché dans l'en-tête bleu) ══════════════
-    React.createElement("div",{className:"banners-row",style:{marginBottom:10}},
+    false&&React.createElement("div",{className:"banners-row",style:{marginBottom:10}},
       overdueRecup.length===0&&React.createElement("div",{className:"banner bravo"},
         React.createElement("span",{className:"ico"},"🎉"),
         React.createElement("div",null,React.createElement("div",{className:"txt"},"Bravo, aucun badge en retard de récupération !"),React.createElement("div",{className:"sub"},"Tous les badges « à récupérer » sont dans les temps"))
@@ -1941,7 +2022,7 @@ function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasi
     ),
 
     // ══════════════ 3) KPI — l'essentiel, cliquable pour aller plus loin ══════════════
-    React.createElement("div",{className:"kpi-grid",style:{marginBottom:10}},
+    false&&React.createElement("div",{className:"kpi-grid",style:{marginBottom:10}},
       React.createElement(KPI,{label:"Actifs",value:actifs.length,color:C.blue,onClick:()=>setModal("actifs")}),
       React.createElement(KPI,{label:"À récupérer",value:aRecuperer.length,color:C.red,onClick:()=>setModal("recup")}),
       React.createElement(KPI,{label:"Arrivées",sub:"cette semaine",value:arrSemaine.length,color:C.green,onClick:()=>setModal("arrSemaine")}),
@@ -1951,7 +2032,7 @@ function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasi
     ),
 
     // ══════════════ Graphiques : répartition par zone + tendance effectifs + SLA Field Support ══════════════
-    React.createElement("div",{className:"charts-row",style:{marginBottom:10,gridTemplateColumns:"1fr 1fr 1fr"}},
+    false&&React.createElement("div",{className:"charts-row",style:{marginBottom:10,gridTemplateColumns:"1fr 1fr 1fr"}},
       React.createElement(Card,{className:"chart-card"},
         zonesTotal===0
           ?React.createElement("div",{style:{fontSize:12,color:"var(--text3)"}},"Aucun badge affecté à un casier pour l'instant.")
@@ -1997,7 +2078,7 @@ function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasi
     ),
 
     // ══════════════ 4) CETTE SEMAINE — calendrier Lun→Dim avec vraies dates ══════════════
-    React.createElement(Card,{className:"semaine-card",style:{marginBottom:10,padding:"14px 18px"}},
+    false&&React.createElement(Card,{className:"semaine-card",style:{marginBottom:10,padding:"14px 18px"}},
       React.createElement("div",{className:"semaine-top"},
         React.createElement("span",{style:{fontSize:15}},"📅"),
         React.createElement("h3",null,"Cette semaine"),
@@ -8654,6 +8735,86 @@ function parseMSListsCSV(text){
 function buildBody(template, data){
   return (template||"").replace(/\{(\w+)\}/g, (_,k)=>data[k]||"NC");
 }
+function IndicateursTDB({badges,setView,fssData}){
+  const el=React.createElement;const site=window._siteSession||"";const hex=site==="Hexagone";
+  const[colis,setColis]=React.useState([]);const[prets,setPrets]=React.useState([]);const[recs,setRecs]=React.useState([]);const[pk,setPk]=React.useState(null);
+  React.useEffect(()=>{if(!sb)return;const duSite=x=>!site||String(x.site||"Levallois")===site;
+    Promise.resolve(sb.from("lp24_colis").select("*")).then(r=>{if(r&&!r.error&&r.data)setColis(r.data.filter(duSite));}).catch(()=>{});
+    Promise.resolve(sb.from("badges_pret").select("*")).then(r=>{if(r&&!r.error&&r.data)setPrets(r.data.filter(duSite));}).catch(()=>{});
+    if(!hex)Promise.resolve(sb.from("lp24_recommandes").select("id,statut,envoye_le,suivi_label")).then(r=>{if(r&&!r.error&&r.data)setRecs(r.data);}).catch(()=>{});
+    Promise.resolve(sb.from("lp24_parking").select("data").eq("id",1).maybeSingle()).then(r=>{if(r&&!r.error&&r.data&&r.data.data){const d=typeof r.data.data==="string"?JSON.parse(r.data.data):r.data.data;setPk(d||null);}}).catch(()=>{});},[]);
+  const iso=d=>{const x=new Date(d);return isNaN(x)?"":x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");};
+  const auj=iso(new Date());const dans7=iso(Date.now()+7*864e5);
+  const jours=(de,nb)=>{const o=[];for(let i=0;i<nb;i++)o.push(iso(Date.now()+(de+i)*864e5));return o;};
+  const J30=jours(-29,30),J14=jours(-13,14),J7=jours(0,7);
+  const compte=(l,f)=>{const m={};l.forEach(x=>{const d=String(f(x)||"").slice(0,10);if(d)m[d]=(m[d]||0)+1;});return m;};
+  const parJour=(l,f,J)=>{const m=compte(l,f);return J.map(d=>m[d]||0);};
+  const glisse=(l,f)=>{const m=compte(l,f);return J30.map(d=>{let t=0;for(let k=0;k<7;k++)t+=m[iso(new Date(d+"T12:00").getTime()-k*864e5)]||0;return t;});};
+  const semaines=(l,f)=>{const m=compte(l,f);const o=[0,0,0,0];for(let k=0;k<28;k++){const d=iso(Date.now()-k*864e5);o[3-Math.floor(k/7)]+=m[d]||0;}return o;};
+  // ── Petits graphiques variés ──
+  const W=84,H=30;
+  const gLigne=(v,col)=>{if(!v.some(n=>n>0))return null;const mx=Math.max(...v),mn=Math.min(...v),r=mx-mn||1;const pts=v.map((n,i)=>[(i/(v.length-1))*W,H-2-((n-mn)/r)*(H-4)]);const ln=pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
+    return el("svg",{width:W,height:H,viewBox:"0 0 "+W+" "+H},el("polygon",{points:"0,"+H+" "+ln+" "+W+","+H,fill:col,fillOpacity:.12}),el("polyline",{points:ln,fill:"none",stroke:col,strokeWidth:1.6,strokeLinejoin:"round",strokeLinecap:"round"}));};
+  const gPoints=(v,col)=>{if(!v.some(n=>n>0))return null;const mx=Math.max(...v)||1;const pas=W/(v.length-1);
+    return el("svg",{width:W,height:H,viewBox:"0 0 "+W+" "+H},el("line",{x1:0,x2:W,y1:H-2,y2:H-2,stroke:col,strokeOpacity:.25}),v.map((n,i)=>el("circle",{key:i,cx:i*pas,cy:H-3-(n/mx)*(H-7),r:n?2.2:1.2,fill:col,fillOpacity:n?1:.3})));};
+  const gBarres=(v,col)=>{if(!v.some(n=>n>0))return null;const mx=Math.max(...v)||1;const bw=W/v.length;
+    return el("svg",{width:W,height:H,viewBox:"0 0 "+W+" "+H},v.map((n,i)=>{const h=Math.max(2,(n/mx)*(H-2));return el("rect",{key:i,x:i*bw+bw*.18,y:H-h,width:bw*.64,height:h,rx:1.5,fill:col,fillOpacity:n?.85:.2});}));};
+  const gAnneau=(n,tot,col)=>{if(!tot)return null;const r=17,c=2*Math.PI*r,p=Math.min(1,n/tot);
+    return el("svg",{width:46,height:46,viewBox:"0 0 46 46"},el("circle",{cx:23,cy:23,r,fill:"none",stroke:col,strokeOpacity:.15,strokeWidth:6}),
+      el("circle",{cx:23,cy:23,r,fill:"none",stroke:col,strokeWidth:6,strokeDasharray:(p*c).toFixed(1)+" "+c.toFixed(1),strokeLinecap:"round",transform:"rotate(-90 23 23)"}),
+      el("text",{x:23,y:26.5,textAnchor:"middle",fontSize:10.5,fontWeight:800,fill:col},Math.round(p*100)+"%"));};
+  const gJauge=(n,tot,col)=>{if(!tot)return null;const p=Math.min(1,n/tot);
+    return el("div",{style:{width:W}},el("div",{style:{height:7,borderRadius:99,background:col+"26",overflow:"hidden"}},el("div",{style:{width:(p*100).toFixed(0)+"%",height:"100%",background:col,borderRadius:99}})),
+      el("div",{style:{fontSize:10,color:"var(--text3)",textAlign:"right",marginTop:3}},n+" / "+tot));};
+  const graph=(g,col)=>{if(!g)return null;const v=g.t==="ligne"?gLigne(g.v,col):g.t==="points"?gPoints(g.v,col):g.t==="barres"?gBarres(g.v,col):g.t==="anneau"?gAnneau(g.n,g.tot,col):g.t==="jauge"?gJauge(g.n,g.tot,col):null;
+    if(!v)return null;return el("div",{style:{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:2,flexShrink:0}},v,g.leg&&el("div",{style:{fontSize:10,color:"var(--text3)"}},g.leg));};
+  const PAL=["#2563EB","#16A34A","#EA580C","#0891B2","#7C3AED","#DC2626","#CA8A04","#DB2777"];let iC=0;
+  const tuile=(k,n,label,sub,g,vue,alerte)=>{const COL=PAL[iC++%PAL.length];return el("button",{key:k,type:"button",onClick:()=>vue&&setView(vue),className:"tdb-tuile",style:{textAlign:"left",background:"linear-gradient(180deg,"+COL+"0D,var(--surface) 55%)",border:"1px solid var(--border)",borderTop:"3px solid "+COL,borderRadius:14,padding:"13px 16px 14px",cursor:vue?"pointer":"default",display:"flex",flexWrap:"wrap",alignItems:"flex-end",justifyContent:"space-between",gap:10,minHeight:92}},
+    el("div",{style:{minWidth:0,flex:"1 1 110px"}},el("div",{style:{display:"flex",alignItems:"center",gap:8}},el("span",{style:{fontSize:26,fontWeight:800,lineHeight:1.1,color:COL}},n),alerte&&n>0&&el("span",{style:{fontSize:10.5,fontWeight:700,color:"#92400E",background:"#FEF3C7",borderRadius:999,padding:"2px 8px"}},"à traiter")),
+      el("div",{style:{fontSize:13,fontWeight:700,color:"var(--text)",marginTop:4}},label),
+      sub&&el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:2}},sub)),
+    graph(g,COL));};
+  const bloc=(titre,tuiles)=>tuiles.length?el("div",{style:{marginBottom:14}},
+    el("div",{style:{fontSize:11.5,fontWeight:800,letterSpacing:".06em",textTransform:"uppercase",color:"var(--text3)",margin:"0 2px 8px"}},titre),
+    el("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(210px,44vw),1fr))",gap:10}},tuiles)):null;
+  // Responsable de site
+  const B=badges||[];const sortie=b=>b.date_sortie||b.date_sortie_prevue||"";
+  const actifs=B.filter(b=>b.statut==="Actif");
+  const serieActifs=J30.map(d=>B.filter(b=>(!b.date_entree||b.date_entree<=d)&&!(sortie(b)&&sortie(b)<=d)&&!(b.statut==="Archivé"&&!sortie(b))).length);
+  const arr=B.filter(b=>b.statut!=="Archivé"&&b.date_entree&&b.date_entree>=auj&&b.date_entree<=dans7);
+  const dep=B.filter(b=>b.statut!=="Archivé"&&b.date_sortie_prevue&&b.date_sortie_prevue>=auj&&b.date_sortie_prevue<=dans7);
+  const mvt7=J7.map(d=>arr.filter(b=>b.date_entree===d).length+dep.filter(b=>b.date_sortie_prevue===d).length);
+  const recup=B.filter(b=>b.statut==="À récupérer");
+  const site1=hex?[]:[tuile("a",actifs.length,"Collaborateurs actifs","",{t:"ligne",v:serieActifs,leg:"30 jours"},"collaborateurs"),
+    tuile("b",arr.length+dep.length,"Arrivées / départs à venir",arr.length+" arrivée"+(arr.length>1?"s":"")+" · "+dep.length+" départ"+(dep.length>1?"s":""),{t:"barres",v:mvt7,leg:"7 prochains jours"},"arrivees"),
+    tuile("c",recup.length,"Badges à récupérer","départs dont le badge n'est pas rendu",{t:"points",v:parJour(B.filter(b=>b.statut==="À récupérer"||b.statut==="Archivé"),sortie,J14),leg:"départs · 14 jours"},"collaborateurs",true)];
+  // Field Support
+  const F=fssData||[];const age=f=>{const d=String(f.dateEvt||"").slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(d)?Math.max(0,Math.round((Date.now()-new Date(d+"T00:00:00"))/864e5)):0;};
+  const fAT=F.filter(f=>f.statut==="A traiter"&&!fssPlusTard(f));const fEC=F.filter(f=>f.statut==="En cours");const fOuv=F.filter(f=>f.statut==="A traiter"||f.statut==="En cours");
+  const fRet=fOuv.filter(f=>age(f)>3);const fMoy=fOuv.length?Math.round(fOuv.reduce((a,f)=>a+age(f),0)/fOuv.length):0;
+  const field=hex?[]:[tuile("k",fAT.length,"Fiches à traiter","",{t:"barres",v:semaines(F,f=>f.dateEvt),leg:"nouvelles · 4 semaines"},"field_support",true),
+    tuile("l",fEC.length,"Fiches en cours","part des fiches ouvertes",{t:"anneau",n:fEC.length,tot:fOuv.length},"field_support"),
+    tuile("m",fRet.length,"Ouvertes depuis plus de 3 jours",fOuv.length?"âge moyen "+fMoy+" j":"aucune fiche ouverte",{t:"jauge",n:fRet.length,tot:fOuv.length},"field_support",true)];
+  // Accueil
+  const gA=hex?"gestion_accueil_hex":"gestion_accueil";
+  const aPrev=colis.filter(c=>c.statut==="recu");const prev=colis.filter(c=>c.statut==="prevenu");
+  const sortis=prets.filter(p=>p.statut==="prete"||p.statut==="empruntee");const retard=sortis.filter(p=>{const d=String(p.date_retour_prevu||"").slice(0,10);return d&&d<auj;});
+  const enC=recs.filter(x=>x.statut==="envoye");const nonD=x=>/pas pu [eê]tre distribu|non distribu/i.test(String(x.suivi_label||""));
+  const rel=enC.filter(x=>nonD(x)||(x.envoye_le&&(Date.now()-new Date(x.envoye_le))/864e5>15));
+  const accueil=[tuile("d",aPrev.length,"Colis à prévenir",prev.length+" prévenu"+(prev.length>1?"s":"")+", en attente de retrait",{t:"barres",v:parJour(colis,c=>c.recu_le||c.created_at,J14),leg:"reçus · 14 jours"},gA,true),
+    tuile("e",sortis.length,"Badges de prêt sortis",retard.length?"dont "+retard.length+" en retard":"aucun retard",{t:"anneau",n:sortis.length,tot:prets.filter(p=>p.statut!=="hs").length},gA),
+    ...(hex?[]:[tuile("f",enC.length,"Recommandés en cours","en attente d'AR",{t:"ligne",v:glisse(recs,x=>x.envoye_le),leg:"envois · 30 jours"},"recommandes"),
+      tuile("g",rel.length,"À relancer / non distribués","sans AR depuis 15 jours ou non distribués",{t:"jauge",n:rel.length,tot:enC.length},"recommandes",true)])];
+  // Fleet
+  let fleet=[];
+  if(pk&&!hex){const PR=pk.prets||[],DP=(pk.departs||[]).filter(d=>!d.annule),PL=(pk.places||[]);
+    const pEnC=PR.filter(p=>!p.rendu);const pRet=pEnC.filter(p=>p.au&&p.au<auj);
+    const dSem=DP.filter(d=>d.date>=auj&&d.date<=dans7);const libres=PL.filter(p=>!p.tit&&!p.ko);
+    fleet=[tuile("h",pEnC.length,"Prêts de véhicules en cours",pRet.length?"dont "+pRet.length+" à rendre (date dépassée)":"aucun retard",{t:"points",v:parJour(PR,p=>p.du,J14),leg:"prêts · 14 jours"},"prets_vehicules"),
+      tuile("i",dSem.length,"Départs convoyeur","7 prochains jours",{t:"barres",v:J7.map(d=>DP.filter(x=>x.date===d).length),leg:"7 prochains jours"},"departs_convoyeur"),
+      tuile("j",libres.length,"Places de parking libres","sur "+PL.length+" places",{t:"anneau",n:libres.length,tot:PL.length},"parking")];}
+  return el("div",{className:"tdb-indicateurs",style:{marginBottom:6}},bloc("Responsable de site",site1),bloc("Field Support",field),bloc(hex?"Accueil Hexagone":"Accueil Levallois",accueil),bloc("Fleet",fleet));
+}
 function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasiers,showToast,addLog,settings,fssData,setFssData,isIT,histo,openHistorique,openDonnees,pendingOpen,setPendingOpen,seulMouvements}){
   // ── Ouvre directement la fiche d'un collaborateur depuis l'accueil (au lieu de juste changer d'onglet) ──
   const openCollab=b=>{
@@ -8949,7 +9110,8 @@ function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasi
               React.createElement("span",{className:"ios-chev"},"›")))
       )
     ),
-    React.createElement(BlocAujourdhui,{badges,extra:notifExtra,setView}),
+    false&&React.createElement(BlocAujourdhui,{badges,extra:notifExtra,setView}),
+    React.createElement(IndicateursTDB,{badges,setView,fssData}),
 
     // ══════════════ 2) ENREGISTRER UN MOUVEMENT — deux icônes, chacune ouvre sa fenêtre ══════════════
     React.createElement("div",{className:"mvt-icon-row",style:{marginBottom:10}},
@@ -8972,7 +9134,7 @@ function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasi
 
     React.createElement(DetailsMobile,{titre:"📊 Plus de chiffres et de détails",cle:"accueil-details"},
     // ══════════════ 1) NOUVEAUTÉS — ce qui a été saisi / importé / à compléter, en un coup d'œil ══════════════
-    React.createElement("div",{className:"news-grid",style:{marginBottom:10}},
+    false&&React.createElement("div",{className:"news-grid",style:{marginBottom:10}},
       React.createElement(NewsCard,{icon:"📝",count:histoToday.length,title:"Saisies aujourd'hui",sub:histoToday.length?"actions enregistrées":"Aucune saisie pour l'instant",color:C.blue,onClick:()=>setModal("saisies")}),
       React.createElement(NewsCard,{icon:"📡",count:wdAutoUpdateMeta?wdAutoUpdateMeta.count:0,title:"Nouveautés Workday",sub:wdAutoUpdateMeta&&wdAutoUpdateMeta.count>0?"fiche(s) complétée(s) automatiquement":"Aucune nouveauté pour l'instant",when:wdImportMeta?("Dernier import : "+fmtDT(wdImportMeta.date)):null,color:C.cyan,onClick:()=>setModal("workday")}),
       React.createElement(NewsCard,{icon:"⚠️",count:aCompleterCount,title:"Fiches à compléter",sub:"matricule ou badge manquant",color:"#CA8A04",onClick:()=>setModal("completer")}),
@@ -8980,7 +9142,7 @@ function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasi
     ),
 
     // ══════════════ Bannières : bravo / astuce du jour (l'anniversaire est affiché dans l'en-tête bleu) ══════════════
-    React.createElement("div",{className:"banners-row",style:{marginBottom:10}},
+    false&&React.createElement("div",{className:"banners-row",style:{marginBottom:10}},
       overdueRecup.length===0&&React.createElement("div",{className:"banner bravo"},
         React.createElement("span",{className:"ico"},"🎉"),
         React.createElement("div",null,React.createElement("div",{className:"txt"},"Bravo, aucun badge en retard de récupération !"),React.createElement("div",{className:"sub"},"Tous les badges « à récupérer » sont dans les temps"))
@@ -8990,7 +9152,7 @@ function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasi
     // ══════════════ Tâches du jour (checklist) ══════════════,
 
     // ══════════════ 3) KPI — l'essentiel, cliquable pour aller plus loin ══════════════
-    React.createElement("div",{className:"kpi-grid",style:{marginBottom:10}},
+    false&&React.createElement("div",{className:"kpi-grid",style:{marginBottom:10}},
       React.createElement(KPI,{label:"Actifs",value:actifs.length,color:C.blue,onClick:()=>setModal("actifs")}),
       React.createElement(KPI,{label:"À récupérer",value:aRecuperer.length,color:C.red,onClick:()=>setModal("recup")}),
       React.createElement(KPI,{label:"Arrivées",sub:"cette semaine",value:arrSemaine.length,color:C.green,onClick:()=>setModal("arrSemaine")}),
@@ -9000,7 +9162,7 @@ function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasi
     ),
 
     // ══════════════ Graphiques : répartition par zone + tendance effectifs + SLA Field Support ══════════════
-    React.createElement("div",{className:"charts-row",style:{marginBottom:10,gridTemplateColumns:"1fr 1fr 1fr"}},
+    false&&React.createElement("div",{className:"charts-row",style:{marginBottom:10,gridTemplateColumns:"1fr 1fr 1fr"}},
       React.createElement(Card,{className:"chart-card"},
         zonesTotal===0
           ?React.createElement("div",{style:{fontSize:12,color:"var(--text3)"}},"Aucun badge affecté à un casier pour l'instant.")
@@ -9046,7 +9208,7 @@ function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasi
     ),
 
     // ══════════════ 4) CETTE SEMAINE — calendrier Lun→Dim avec vraies dates ══════════════
-    React.createElement(Card,{className:"semaine-card",style:{marginBottom:10,padding:"14px 18px"}},
+    false&&React.createElement(Card,{className:"semaine-card",style:{marginBottom:10,padding:"14px 18px"}},
       React.createElement("div",{className:"semaine-top"},
         React.createElement("span",{style:{fontSize:15}},"📅"),
         React.createElement("h3",null,"Cette semaine"),
@@ -15050,7 +15212,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v167';var affiche=false,dernier=0;
+    var VERSION_PAGE='v168';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
