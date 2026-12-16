@@ -4476,7 +4476,7 @@ el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mob
             el("a",{href:suivi(x.numero),target:"_blank",rel:"noopener",style:{fontFamily:"ui-monospace,monospace",fontSize:12.5,fontWeight:700,color:"var(--text2)",textDecoration:"none"}},numF(x.numero)),
             el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:2}},String(fr(x.envoye_le)).slice(0,5)+(heureDep(x)?" · "+heureDep(x):"")+(recQui(x)?" · "+recQui(x):""))),
           pill(t,c,b)),
-        x.suivi_label&&el("div",{style:{fontSize:12,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:6}},"📮 "+lpCourt(x.suivi_label)+(x.suivi_date?" ("+new Date(x.suivi_date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+")":"")),
+        ligne2(x),
         el("div",{style:{display:"flex",gap:8,marginTop:8,flexWrap:"wrap",alignItems:"center"}},
           el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 12px"},onClick:()=>{setLecture("");setForm({...x,numero:numF(x.numero),heure:heureDep(x).replace("h",":")});}},"✎ Modifier"),
           ph.depot&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"depot"),style:{border:"none",background:"none",cursor:"pointer",fontSize:12,color:"#1E3A8A",fontWeight:600}},"📎 Dépôt"),
@@ -11556,7 +11556,7 @@ el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mob
             el("a",{href:suivi(x.numero),target:"_blank",rel:"noopener",style:{fontFamily:"ui-monospace,monospace",fontSize:12.5,fontWeight:700,color:"var(--text2)",textDecoration:"none"}},numF(x.numero)),
             el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:2}},String(fr(x.envoye_le)).slice(0,5)+(heureDep(x)?" · "+heureDep(x):"")+(recQui(x)?" · "+recQui(x):""))),
           pill(t,c,b)),
-        x.suivi_label&&el("div",{style:{fontSize:12,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:6}},"📮 "+lpCourt(x.suivi_label)+(x.suivi_date?" ("+new Date(x.suivi_date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+")":"")),
+        ligne2(x),
         el("div",{style:{display:"flex",gap:8,marginTop:8,flexWrap:"wrap",alignItems:"center"}},
           el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 12px"},onClick:()=>{setLecture("");setForm({...x,numero:numF(x.numero),heure:heureDep(x).replace("h",":")});}},"✎ Modifier"),
           ph.depot&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"depot"),style:{border:"none",background:"none",cursor:"pointer",fontSize:12,color:"#1E3A8A",fontWeight:600}},"📎 Dépôt"),
@@ -14901,7 +14901,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v172';var affiche=false,dernier=0;
+    var VERSION_PAGE='v173';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
