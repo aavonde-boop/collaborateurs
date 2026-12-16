@@ -1986,28 +1986,9 @@ function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasi
         )
       )
     ),
-    false&&React.createElement(BlocAujourdhui,{badges,extra:notifExtra,setView}),
     React.createElement(IndicateursTDB,{badges,setView,fssData}),
 
     // ══════════════ 1) NOUVEAUTÉS — ce qui a été saisi / importé / à compléter, en un coup d'œil ══════════════
-    false&&React.createElement("div",{className:"news-grid",style:{marginBottom:10}},
-      React.createElement(NewsCard,{icon:"📝",count:histoToday.length,title:"Saisies aujourd'hui",sub:histoToday.length?"actions enregistrées":"Aucune saisie pour l'instant",color:C.blue,onClick:()=>setModal("saisies")}),
-      React.createElement(NewsCard,{icon:"📡",count:wdAutoUpdateMeta?wdAutoUpdateMeta.count:0,title:"Nouveautés Workday",sub:wdAutoUpdateMeta&&wdAutoUpdateMeta.count>0?"fiche(s) complétée(s) automatiquement":"Aucune nouveauté pour l'instant",when:wdImportMeta?("Dernier import : "+fmtDT(wdImportMeta.date)):null,color:C.cyan,onClick:()=>setModal("workday")}),
-      React.createElement(NewsCard,{icon:"⚠️",count:aCompleterCount,title:"Fiches à compléter",sub:"matricule ou badge manquant",color:"#CA8A04",onClick:()=>setModal("completer")}),
-      React.createElement(NewsCard,{icon:"🎒",count:futursSansBadge.length,title:"Sans badge",sub:"arrivées récentes et à venir",color:C.orange,onClick:()=>setModal("sansBadge")})
-    ),
-
-    // ══════════════ Bannières : bravo / astuce du jour (l'anniversaire est affiché dans l'en-tête bleu) ══════════════
-    false&&React.createElement("div",{className:"banners-row",style:{marginBottom:10}},
-      overdueRecup.length===0&&React.createElement("div",{className:"banner bravo"},
-        React.createElement("span",{className:"ico"},"🎉"),
-        React.createElement("div",null,React.createElement("div",{className:"txt"},"Bravo, aucun badge en retard de récupération !"),React.createElement("div",{className:"sub"},"Tous les badges « à récupérer » sont dans les temps"))
-      )
-    ),
-
-    // ══════════════ Tâches du jour (checklist) ══════════════,
-
-    // ══════════════ 2) ENREGISTRER UN MOUVEMENT — deux icônes, chacune ouvre sa fenêtre ══════════════
     React.createElement("div",{className:"mvt-icon-row",style:{marginBottom:10}},
       React.createElement("div",{className:"mvt-icon arr",onClick:()=>setModal("arrivee")},
         React.createElement("div",{className:"ico"},"🟢"),
@@ -2027,103 +2008,6 @@ function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasi
     ),
 
     // ══════════════ 3) KPI — l'essentiel, cliquable pour aller plus loin ══════════════
-    false&&React.createElement("div",{className:"kpi-grid",style:{marginBottom:10}},
-      React.createElement(KPI,{label:"Actifs",value:actifs.length,color:C.blue,onClick:()=>setModal("actifs")}),
-      React.createElement(KPI,{label:"À récupérer",value:aRecuperer.length,color:C.red,onClick:()=>setModal("recup")}),
-      React.createElement(KPI,{label:"Arrivées",sub:"cette semaine",value:arrSemaine.length,color:C.green,onClick:()=>setModal("arrSemaine")}),
-      React.createElement(KPI,{label:"Départs",sub:"cette semaine",value:depSemaine.length,color:C.red,onClick:()=>setModal("depSemaine")}),
-      React.createElement(KPI,{label:"Field Support",value:fssATraiter,sub:"à traiter",color:C.cyan,onClick:()=>setModal("fss")}),
-      React.createElement(KPI,{label:"Badges en double",value:doublonsBadges.length,color:C.orange,onClick:()=>setModal("doublons")})
-    ),
-
-    // ══════════════ Graphiques : répartition par zone + tendance effectifs + SLA Field Support ══════════════
-    false&&React.createElement("div",{className:"charts-row",style:{marginBottom:10,gridTemplateColumns:"1fr 1fr 1fr"}},
-      React.createElement(Card,{className:"chart-card"},
-        zonesTotal===0
-          ?React.createElement("div",{style:{fontSize:12,color:"var(--text3)"}},"Aucun badge affecté à un casier pour l'instant.")
-          :React.createElement(React.Fragment,null,
-              React.createElement("div",{className:"donut-wrap"},
-                React.createElement("svg",{width:76,height:76,viewBox:"0 0 76 76"},
-                  React.createElement("circle",{cx:38,cy:38,r:30,fill:"none",stroke:"var(--surface3)",strokeWidth:8}),
-                  donutSegs.map(s=>React.createElement("circle",{key:s.zone,cx:38,cy:38,r:30,fill:"none",stroke:s.color,strokeWidth:8,strokeDasharray:s.len+" "+DONUT_CIRC,strokeDashoffset:-s.offset,strokeLinecap:"round"}))
-                ),
-                React.createElement("div",{className:"donut-center"},React.createElement("div",{className:"n"},zonesTotal))
-              ),
-              React.createElement("div",null,
-                React.createElement("h4",null,"Répartition par zone"),
-                React.createElement("div",{className:"chart-sub"},"selon le casier assigné"),
-                React.createElement("div",{className:"legend-mini",style:{marginTop:8}},
-                  ZONES.filter(z=>zonesStats[z]>0).map(z=>React.createElement("div",{key:z,className:"li"},
-                    React.createElement("span",{className:"dot",style:{background:ZONES_COLORS[z]}}),
-                    ZONES_LABELS[z]+" — "+zonesStats[z]
-                  ))
-                )
-              )
-            )
-      ),
-      React.createElement(Card,{className:"chart-card"},
-        React.createElement("div",{className:"spark-wrap"},
-          React.createElement("h4",null,"Effectifs — 7 derniers jours"),
-          React.createElement("div",{className:"spark-val"},
-            React.createElement("span",{className:"n"},trend[trend.length-1]),
-            React.createElement("span",{className:"delta",style:{color:trendDelta>=0?C.green:C.red,background:trendDelta>=0?C.greenBg:C.redBg}},(trendDelta>=0?"+":"")+trendDelta)
-          ),
-          React.createElement("svg",{width:120,height:36,viewBox:"0 0 120 36"},
-            React.createElement("polyline",{points:sparkPts,fill:"none",stroke:"var(--accent)",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round"})
-          ),
-          React.createElement("div",{className:"chart-sub",style:{marginTop:4}},"Estimation d'après dates d'ajout / archivage")
-        )
-      ),
-      React.createElement(Card,{className:"chart-card",style:{flexWrap:"wrap",gap:10}},
-        React.createElement("div",{className:"sla-stat"},React.createElement("div",{className:"n"},fssOpen.length),React.createElement("div",{className:"l"},"Tickets ouverts")),
-        React.createElement("div",{className:"sla-divider"}),
-        React.createElement("div",{className:"sla-stat"},React.createElement("div",{className:"n"},fssOpen.length?slaAvg+"j":"—"),React.createElement("div",{className:"l"},"Âge moyen")),
-        slaLate>0&&React.createElement("div",{className:"sla-alert",style:{marginLeft:0,fontSize:10.5,padding:"5px 10px"},onClick:()=>setView("field_support")},"⚠️ "+slaLate+" +3j")
-      )
-    ),
-
-    // ══════════════ 4) CETTE SEMAINE — calendrier Lun→Dim avec vraies dates ══════════════
-    false&&React.createElement(Card,{className:"semaine-card",style:{marginBottom:10,padding:"14px 18px"}},
-      React.createElement("div",{className:"semaine-top"},
-        React.createElement("span",{style:{fontSize:15}},"📅"),
-        React.createElement("h3",null,"Cette semaine"),
-        React.createElement("span",{className:"week-no"},"Semaine "+weekNumber),
-        React.createElement("span",{className:"cnt"},weekTotal)
-      ),
-      React.createElement("div",{className:"days-row"},
-        weekDays.map(d=>React.createElement("div",{key:d.iso,className:"day-col"},
-          React.createElement("div",{className:"day-head"+(d.isToday?" today":"")+(d.isWeekend?" weekend":"")},
-            React.createElement("span",{className:"dname"},d.dname),
-            React.createElement("span",{className:"dnum"},d.dnum)
-          ),
-          d.arrivals.length===0&&d.departures.length===0
-            ?React.createElement("div",{className:"day-empty"},"·")
-            :React.createElement("div",null,
-                d.arrivals.map(b=>React.createElement("div",{key:"da"+b.id,className:"person-chip arr",title:b.prenom+" "+b.nom,onClick:()=>openCollab(b)},React.createElement("span",{className:"dot"},"A"),React.createElement("span",{className:"nm"},b.prenom+" "+b.nom))),
-                d.departures.map(b=>React.createElement("div",{key:"dd"+b.id,className:"person-chip dep",title:b.prenom+" "+b.nom,onClick:()=>openCollab(b)},React.createElement("span",{className:"dot"},"D"),React.createElement("span",{className:"nm"},b.prenom+" "+b.nom)))
-              )
-        ))
-      ),
-      React.createElement("div",{className:"countdown-row"},
-        React.createElement("div",{className:"countdown-txt"},
-          React.createElement("div",{className:"t1"},daysToFriday===0?"Rapport aujourd'hui !":"Prochain rapport dans "+daysToFriday+" jour(s)"),
-          React.createElement("div",{className:"t2"},getNextFriday())
-        ),
-        React.createElement("div",{className:"acc-ring"},
-          React.createElement("svg",{width:46,height:46,viewBox:"0 0 46 46"},
-            React.createElement("circle",{cx:23,cy:23,r:18,fill:"none",stroke:"var(--border)",strokeWidth:4}),
-            React.createElement("circle",{cx:23,cy:23,r:18,fill:"none",stroke:"var(--accent)",strokeWidth:4,strokeDasharray:RING_CIRC,strokeDashoffset:RING_CIRC*(1-ringFrac),strokeLinecap:"round"})
-          ),
-          React.createElement("div",{className:"center"},daysToFriday===0?"J0":"J-"+daysToFriday)
-        )
-      )
-    ),
-
-    // ══════════════ Raccourcis rapides + export du jour ══════════════,
-
-    // ══════════════ 5) ACTIVITÉ RÉCENTE — uniquement Field Support, en timeline ══════════════,
-
-    // ══════════════ MODALES — l'info utile uniquement, au clic, puis proposition d'aller à l'onglet ══════════════
     modal==="arrivee"&&React.createElement(AccueilModal,{title:"Nouvelle arrivée",icon:"🟢",onClose:closeModal,maxWidth:460},
       foundArr
         ?React.createElement("div",{className:"wd-badge"},"📡 Workday — "+foundArr.prenom+" "+foundArr.nom,React.createElement("button",{onClick:wdClear},"✕"))
@@ -4006,7 +3890,6 @@ function VueParking({showToast,addLog,badges,session,mode}){
               const p=p0;const H=hit(p);const voiture=p.tit&&!p.ko;
               return el("g",{key:k,onClick:()=>ouvrir(p.id),onMouseEnter:()=>setZoom(p.id),className:"pk-pl",style:{cursor:"pointer"},transform:"translate("+x+" "+y+") rotate("+r+")",opacity:anyHit&&!H?.28:1},el("title",null,tip(p)),
                 el("rect",{x:-w/2,y:-h/2,width:w,height:h,fill:p.ko?"url(#pk-hach)":"#fef3c7",fillOpacity:p.ko?1:.35,stroke:H?"#2563eb":"#d97706",strokeWidth:H?3.4:2,strokeDasharray:H?null:"5 4"}),
-                false&&(()=>{const hz=w>h,L=Math.max(w,h),S=Math.min(w,h);return el("g",{transform:hz?"rotate(90)":null},el("rect",{x:-S/2+2,y:L/2-7,width:S-4,height:5,fill:"#f59e0b"}),el("rect",{x:-S/2+2,y:-L/2+2,width:S-4,height:5,fill:"#f59e0b"}));})(),
                 voiture&&!(jum(p)&&ptDe(jum(p)))&&pkVoitureSvg(w,h,PK_COUL[p.couleur]||"#2c5f85"),
                 el("g",{transform:"rotate("+(-r)+")"},el("text",{textAnchor:"middle",dominantBaseline:"central",fontSize:Math.min(16,Math.min(w,h)*.42),fontWeight:800,fontFamily:"Inter,system-ui,sans-serif",
                   fill:voiture?"#fff":"#92400e",stroke:voiture?"#111827":"none",strokeWidth:voiture?2.4:0,paintOrder:"stroke",opacity:.95},p.num)),
@@ -4016,10 +3899,7 @@ function VueParking({showToast,addLog,badges,session,mode}){
               const [x1,y1,w,h,r]=a,[x2,y2]=b;const mx=(x1+x2)/2,my=(y1+y2)/2;const rad=-r*Math.PI/180;const dx=(x2-x1)*Math.cos(rad)-(y2-y1)*Math.sin(rad),dy=(x2-x1)*Math.sin(rad)+(y2-y1)*Math.cos(rad);
               const W=Math.abs(dx)>Math.abs(dy)?w+Math.abs(dx):w,H=Math.abs(dx)>Math.abs(dy)?h:h+Math.abs(dy);const lg=Math.max(W,H),ct=Math.min(W,H);
               const cw=W>=H?Math.min(lg,Math.max(w,h)*1.15):ct*.95,ch=W>=H?ct*.95:Math.min(lg,Math.max(w,h)*1.15);
-              return el("g",{key:"j"+p.id,transform:"translate("+mx+" "+my+") rotate("+r+")",onClick:()=>ouvrir(p.id),onMouseEnter:()=>setZoom(p.id),style:{cursor:"pointer"}},pkVoitureSvg(w,h,PK_COUL[p.couleur]||"#2c5f85"));}),
-            false&&el("g",{className:"pk-blanc",pointerEvents:"none"},
-              nv==="-1"?el("rect",{x:vb[0],y:vb[1],width:vb[2],height:vb[3],rx:10,fill:"#fbfbfa"}):el("polygon",{points:PK_CONTOUR.map(q=>q.join(",")).join(" "),fill:"#fbfbfa",stroke:"#334155",strokeWidth:4}),
-              Object.entries(PL.pts).map(([k,[x,y,w,h,r]])=>{const p=byKey[pkKey(k)];const att=pkNous(p);return el("rect",{key:k,x:-w/2,y:-h/2,width:w,height:h,transform:"translate("+x+" "+y+") rotate("+r+")",fill:att?"#fef3c7":"none",stroke:att?"#d97706":"#cbd5e1",strokeWidth:att?2.4:1.2});})))));})()),
+              return el("g",{key:"j"+p.id,transform:"translate("+mx+" "+my+") rotate("+r+")",onClick:()=>ouvrir(p.id),onMouseEnter:()=>setZoom(p.id),style:{cursor:"pointer"}},pkVoitureSvg(w,h,PK_COUL[p.couleur]||"#2c5f85"));}))));})()),
       grosPlan(pl.find(p=>p.id===zoom)||(qn?pl.find(hit):null))),
       el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:8}},"Survole une place pour la voir en gros plan, clique pour ouvrir sa fiche. La recherche (nom, plaque, numéro) met la place en évidence."+(sans.length?" · Places de ce niveau absentes du plan : "+sans.map(p=>p.num).join(", "):"")));};
 
@@ -4362,7 +4242,7 @@ function recRapprocher(lu,choix){const n=t=>String(t||"").normalize("NFD").repla
 function VueRecommandes({showToast,addLog,badges,session}){
   const el=React.createElement;const SITE="Levallois";const MAJ=t=>String(t||"").replace(/\s+/g," ").trim().toLocaleUpperCase("fr-FR");
   const[photos,setPhotos]=React.useState({});const[lecture,setLecture]=React.useState("");const[voir,setVoir]=React.useState(null);const refAr=React.useRef(null);
-  const[liste,setListe]=React.useState(null);const[err,setErr]=React.useState("");const[filtre,setFiltre]=React.useState("tous");const[q,setQ]=React.useState("");const[tri,setTri]=React.useState({k:"envoye",s:-1});const[t123,setT123]=React.useState(null);
+  const[liste,setListe]=React.useState(null);const[err,setErr]=React.useState("");const[filtre,setFiltre]=React.useState("tous");const[q,setQ]=React.useState("");const[tri,setTri]=React.useState({k:"envoye",s:-1});
   const[form,setForm]=React.useState(null);const[ar,setAr]=React.useState(null);
   const auj=new Date().toISOString().slice(0,10);
   const charger=async()=>{if(!sb){setListe([]);return;}try{const r=await sb.from("lp24_recommandes").select("*").order("envoye_le",{ascending:false}).limit(2000);
@@ -4423,7 +4303,13 @@ function VueRecommandes({showToast,addLog,badges,session}){
       ok&&x.statut==="envoye"&&x.suivi_label&&el("span",{style:{color:"var(--text2)"}},"📮 "+String(x.suivi_label).replace(/\s*Dès qu.il nous sera confié.*$/i,"")),
       ok&&el("span",null,"Mise à jour : "+majLP(x.suivi_maj)+" · La Poste"),
       ph.depot&&lien("depot","📎 Dépôt"),ph.ar&&lien("ar","📎 AR"));};
-  const ligne2=x=>{const ok=lpOk(x);const lab=ok&&x.statut==="envoye"&&x.suivi_label?String(x.suivi_label).replace(/\s*Dès qu.il nous sera confié.*$/i,"").replace(/^Votre envoi /i,"").replace(/\.$/,""):"";
+  const lpCourt=t=>{const s0=String(t||"");const n=s0.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+    const R=[[/prete a prendre en charge/,"Pas encore déposé"],[/pas pu etre distribue|non distribue/,"Non distribué"],[/retour a l.expediteur|retourne/,"Retour en cours"],
+      [/en cours de distribution|en tournee/,"En distribution"],[/disponible|instance|a retirer|attente de retrait/,"En instance au bureau"],[/arrive.*(site|bureau|centre) de distribution/,"Arrivé au bureau distributeur"],
+      [/en transit/,"En transit"],[/trie/,"Trié au centre"],[/achemin/,"En acheminement"],[/pris en charge|depose/,"Pris en charge"]];
+    for(const[r,c]of R)if(r.test(n))return c;
+    return s0.replace(/^Votre (envoi|courrier) (est |a ete )?/i,"").replace(/\s*\(\d{2}\/\d{2}\)\.?$/,"").replace(/\.$/,"").replace(/^./,c=>c.toUpperCase()).slice(0,40);};
+  const ligne2=x=>{const ok=lpOk(x);let lab=ok&&x.statut==="envoye"&&x.suivi_label?lpCourt(x.suivi_label):"";if(lab&&lab===etat(x)[0])lab="";
     const p=[x.distribue_le?"le "+fr(x.distribue_le):"",lab?"📮 "+lab:"",ok?"màj "+majLP(x.suivi_maj):""].filter(Boolean);if(!p.length)return null;
     return el("div",{title:(x.suivi_label?"La Poste : "+x.suivi_label+"\n":"")+(ok?"Mise à jour : "+majLP(x.suivi_maj)+" · La Poste":""),style:{fontSize:11,color:"var(--text3)",marginTop:3,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:280}},p.join(" · "));};
   const nonDistrib=x=>/pas pu [eê]tre distribu|non distribu/i.test(String(x.suivi_label||""));
@@ -4490,10 +4376,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
       el("button",{type:"button",className:"btn btn-primary",onClick:enregistrer},form.id?"Enregistrer":form.lus&&Object.values(form.lus).some(Boolean)?"J'ai vérifié, valider":"Enregistrer l'envoi"))));
   const[imp,setImp]=React.useState(null);const[cpt,setCpt]=React.useState(null);
   const majCompteur=async()=>{try{const r=await sb.rpc("lp24_compteur_lectures");if(!r.error&&r.data)setCpt(r.data);}catch(e){}};
-  React.useEffect(()=>{if(sb)majCompteur();},[]);const[lots,setLots]=React.useState(null);const collerRef=React.useRef(null);const dejaLu=React.useRef("");
-  React.useEffect(()=>{if(!lots||!navigator.clipboard||!navigator.clipboard.readText)return;
-    const f=async()=>{if(document.hidden)return;try{const t=await navigator.clipboard.readText();if(!t||t===dejaLu.current||t.length<40)return;dejaLu.current=t;collerRef.current&&collerRef.current(t,true);}catch(e){}};
-    window.addEventListener("focus",f);document.addEventListener("visibilitychange",f);return()=>{window.removeEventListener("focus",f);document.removeEventListener("visibilitychange",f);};},[!!lots]);const[suiviEnCours,setSuiviEnCours]=React.useState(false);
+  React.useEffect(()=>{if(sb)majCompteur();},[]);const[suiviEnCours,setSuiviEnCours]=React.useState(false);
   const suiviLaPoste=async()=>{if(!sb)return;setSuiviEnCours(true);
     try{const r=await sb.rpc("lp24_suivi_maintenant",{p_etape:"lancer"});
       if(r.error){showToast(/function|schema cache|PGRST202/i.test(r.error.message||"")?"⚠️ Lance d'abord le script 20 (Suivi La Poste) dans Supabase":"❌ "+r.error.message,"err");setSuiviEnCours(false);return;}
@@ -4570,8 +4453,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
           background:cpt.mois>=cpt.par_mois||cpt.jour>=cpt.par_jour?"#FEF3C7":"var(--surface2)",color:cpt.mois>=cpt.par_mois||cpt.jour>=cpt.par_jour?"#B45309":"var(--text2)",border:"1px solid var(--border)"}},
           "📷 Lectures photo : "+cpt.mois+"/"+cpt.par_mois+" ce mois · "+cpt.jour+"/"+cpt.par_jour+" aujourd'hui")),
       el("div",{style:{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",width:mobile?"100%":"auto"},className:mobile?"rec-actions":""},lecture&&!form&&!ar&&el("span",{style:{fontSize:12,color:"var(--text3)"}},lecture),
-false&&enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick:()=>setLots({vus:{}}),style:{whiteSpace:"nowrap"}},mobile?"🔎 La Poste":"🔎 Vérifier sur La Poste"),
-        el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mobile?{whiteSpace:"nowrap"}:null},mobile?"+ Nouveau":"+ Nouveau recommandé"))),
+el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mobile?{whiteSpace:"nowrap"}:null},mobile?"+ Nouveau":"+ Nouveau recommandé"))),
     el("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:mobile?6:12,marginBottom:14}},kpi(L.filter(x=>String(x.envoye_le).slice(0,7)===mois).length,"Envoyés ce mois-ci"),kpi(enCours.length,"En cours","en attente d'AR"),
       kpi(relance.length,"À relancer","sans AR depuis plus de 15 jours"),kpi(L.filter(x=>x.statut==="distribue"&&String(x.distribue_le||"").slice(0,7)===mois).length,"AR reçus ce mois-ci")),
     el("div",{style:{display:"flex",gap:10,alignItems:"center",marginBottom:12,flexWrap:"wrap"}},
@@ -4600,57 +4482,12 @@ false&&enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",
           el("td",{style:td},el("b",null,x.destinataire),x.adresse&&el("div",{style:{fontSize:11.5,color:"var(--text3)",maxWidth:240,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},title:x.adresse},x.adresse.replace(/\n/g,", "))),
           el("td",{style:{...td,color:"var(--text2)"}},x.service||x.demandeur||"—",x.service&&x.demandeur&&el("div",{style:{fontSize:11.5,color:"var(--text3)"}},x.demandeur)),
           el("td",{style:{...td,maxWidth:280}},pill(t,c,b),ligne2(x),
-            false&&el("div",{title:"La Poste"+(x.suivi_maj?" · vérifié le "+new Date(x.suivi_maj).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""),style:{fontSize:11.5,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:4,lineHeight:1.35}},
-              "📮 "+x.suivi_label+(x.suivi_date?" ("+new Date(x.suivi_date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+")":"")),
             false?el("div",{style:{display:"flex",gap:8,marginTop:4}},
               (photos[x.id]||{}).depot&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"depot"),style:{border:"none",background:"none",padding:0,cursor:"pointer",fontSize:11.5,color:"#1E3A8A",fontWeight:600}},"📎 Dépôt"),
               (photos[x.id]||{}).ar&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"ar"),style:{border:"none",background:"none",padding:0,cursor:"pointer",fontSize:11.5,color:"#1E3A8A",fontWeight:600}},"📎 AR")):null),
           el("td",{style:{...td,textAlign:"right",whiteSpace:"nowrap"}},
             el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 10px",marginLeft:6},title:"Modifier",onClick:()=>{setLecture("");setForm({...x,numero:numF(x.numero),heure:heureDep(x).replace("h",":")});}},"✎"))),bas&&el("tr",null,el("td",{colSpan:9,style:{padding:"0 14px 10px",fontSize:11,color:"var(--text3)"}},bas)));})))),
     fiche,ficheAr,ficheImp,
-    lots&&(()=>{const nums=enCours.slice().sort((a,b)=>String(a.envoye_le).localeCompare(String(b.envoye_le))).map(x=>String(x.numero).replace(/\s/g,"").toUpperCase());const paquets=[];for(let i=0;i<nums.length;i+=10)paquets.push(nums.slice(i,i+10));
-      const lireColle=txt=>{txt=String(txt||"");if(!txt.trim())return null;
-        const MOIS={janvier:1,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,aout:8,septembre:9,octobre:10,novembre:11,decembre:12};
-        const sansAcc=t=>t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
-        const pos=enCours.map(x=>{const n=String(x.numero).replace(/\s/g,"").toUpperCase();const re=new RegExp(n.split("").join("\\s?"),"i");const m=re.exec(txt);return m?{x,i:m.index,fin:m.index+m[0].length}:null;}).filter(Boolean).sort((a,b)=>a.i-b.i);
-        const res=pos.map((p,k)=>{const seg=txt.slice(p.fin,k+1<pos.length?pos[k+1].i:p.fin+1500);const sa=sansAcc(seg);
-          let statut="envoye",label="";
-          const lignes=seg.split(/\n+/).map(l=>l.trim()).filter(l=>l.length>8);
-          const trouve=re=>lignes.find(l=>re.test(sansAcc(l)));
-          let l;
-          if((l=trouve(/retourne|renvoye|retour a l.expediteur|distribue a l.expediteur/))){statut="retourne";label=l;}
-          else if((l=lignes.find(z=>{const t=sansAcc(z);return /distribue|remis au destinataire|livre/.test(t)&&!/pas pu etre distribue|non distribue|pas ete distribue|en cours de distribution/.test(t);}))){statut="distribue";label=l;}
-          else if((l=trouve(/pas pu etre distribue|non distribue|pas ete distribue|disponible|en instance|avise|a retirer|en attente de retrait/))){label=l;}
-          else if((l=trouve(/achemin|pris en charge|en cours d|\btrie\b|\bdepose\b|en transit|plateforme/))){label=l;}
-          let d=null;const m1=seg.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
-          if(m1)d=(m1[3].length===2?"20"+m1[3]:m1[3])+"-"+m1[2].padStart(2,"0")+"-"+m1[1].padStart(2,"0");
-          else{const m2=sa.match(/(\d{1,2})(?:er)?\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\s*(\d{4})?/);if(m2)d=(m2[3]||auj.slice(0,4))+"-"+String(MOIS[m2[2]]).padStart(2,"0")+"-"+m2[1].padStart(2,"0");}
-          return {x:p.x,statut,label:label.slice(0,140),date:d,ok:!!label};});
-        return res;};
-      const coller=async(txt,auto)=>{const res=lireColle(txt);if(!res)return;if(auto&&!res.some(r=>r.ok))return;if(!res.length){showToast("⚠️ Aucun recommandé en cours retrouvé dans le texte collé","err");setLots(l=>({...l,texte:""}));return;}await appliquer(res);};
-      const appliquer=async res=>{const now=new Date().toISOString();let n=0;
-        try{for(const r of res.filter(r=>r.ok)){const maj={suivi_label:r.label,suivi_code:r.statut==="distribue"?"DI1":r.statut==="retourne"?"RE1":"MANUEL",suivi_date:r.date?r.date+"T12:00:00":null,suivi_maj:now,maj:now};
-            if(r.statut!=="envoye"){maj.statut=r.statut;maj.distribue_le=r.date||auj;}
-            const q=await sb.from("lp24_recommandes").update(maj).eq("id",r.x.id);if(q.error)throw q.error;n++;}
-          addLog&&addLog("Suivi La Poste reporté pour "+n+" recommandé(s)");showToast(n?"✅ "+n+" recommandé(s) mis à jour":"⚠️ Aucun statut lisible dans le texte collé",n?undefined:"err");setLots(l=>({...l,res,texte:"",vus:{}}));charger();}
-        catch(e){showToast("❌ "+(e.message||e),"err");}};
-      collerRef.current=coller;
-      const ouvrir=(p,i)=>{const t=p.join(",");dejaLu.current=t;try{navigator.clipboard.writeText(t);}catch(e){}window.open("https://www.laposte.fr/outils/suivre-vos-envois?code="+encodeURIComponent(t),"_blank","noopener");setLots(l=>({...l,vus:{...l.vus,[i]:true}}));};
-      return fenetre("Vérifier sur laposte.fr",()=>setLots(null),el("div",{style:{display:"flex",flexDirection:"column",gap:10}},
-        el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10}},el("div",{style:{fontSize:13,color:"var(--text2)",lineHeight:1.5}},enCours.length+" recommandé(s) en cours, par lots de 10. Ouvre un lot sur La Poste, fais Ctrl+A puis Ctrl+C sur la page de résultats et reviens ici : l'appli récupère les statuts et les enregistre toute seule."),
-          el("a",{href:"https://www.laposte.fr/outils/suivre-vos-envois",target:"_blank",rel:"noopener",className:"btn btn-outline",style:{whiteSpace:"nowrap",textDecoration:"none"}},"laposte.fr ↗")),
-        paquets.map((p,i)=>el("div",{key:i,style:{display:"flex",alignItems:"center",gap:12,border:"1px solid var(--border)",borderRadius:10,padding:"10px 12px",background:lots.vus[i]?"var(--surface2)":"var(--surface)"}},
-          el("div",{style:{flex:1,minWidth:0}},el("div",{style:{fontWeight:700,fontSize:13.5,color:"var(--text)"}},"Lot "+(i+1)+" · "+p.length+" recommandé"+(p.length>1?"s":"")),
-            el("div",{style:{fontSize:11.5,color:"var(--text3)",fontFamily:"ui-monospace,monospace",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}},p.map(numF).join(" · "))),
-          el("button",{type:"button",className:lots.vus[i]?"btn btn-outline":"btn btn-primary",style:{whiteSpace:"nowrap"},onClick:()=>ouvrir(p,i)},lots.vus[i]?"Rouvrir":"Ouvrir sur La Poste"))),
-        el("textarea",{className:"inp",rows:3,value:lots.texte||"",onPaste:e=>{const t=e.clipboardData&&e.clipboardData.getData("text");if(t){e.preventDefault();coller(t);}},onChange:e=>{const v=e.target.value;setLots(l=>({...l,texte:v}));},placeholder:"Colle ici la page de résultats La Poste (Ctrl+V)",style:{width:"100%",resize:"vertical",fontSize:12.5}}),
-        String(lots.texte||"").trim()&&el("button",{type:"button",className:"btn btn-primary",onClick:()=>coller(lots.texte)},"Mettre à jour"),
-        lots.res&&el("div",{style:{fontSize:12,fontWeight:700,color:"var(--text3)",textTransform:"uppercase",letterSpacing:".04em",marginTop:4}},"Dernier collage enregistré"),
-        lots.res&&el("div",{style:{border:"1px solid var(--border)",borderRadius:10,overflow:"hidden"}},
-          lots.res.map((r,i)=>el("div",{key:r.x.id,style:{display:"flex",gap:10,alignItems:"flex-start",padding:"8px 12px",borderTop:i?"1px solid var(--border)":"none",opacity:r.ok?1:.55}},
-            el("div",{style:{flex:1,minWidth:0}},el("div",{style:{fontSize:13,fontWeight:700,color:"var(--text)"}},r.x.destinataire+" ",el("span",{style:{fontFamily:"ui-monospace,monospace",fontWeight:500,fontSize:11.5,color:"var(--text3)"}},numF(r.x.numero))),
-              el("div",{style:{fontSize:12,color:"var(--text2)",marginTop:2}},r.ok?"📮 "+r.label+(r.date?" ("+fr(r.date)+")":""):"Statut non trouvé : non modifié")),
-            r.ok&&(()=>{const[t,c,b]=r.statut==="distribue"?["Distribué","#1E3A8A","#E0E7FF"]:r.statut==="retourne"?["Retourné","#475569","#E2E8F0"]:["En cours","#334155","#F1F5F9"];return pill(t,c,b);})())))));})(),
     voir&&fenetre(voir.titre,()=>setVoir(null),voir.src?el("img",{src:voir.src,alt:voir.titre,style:{width:"100%",borderRadius:8,border:"1px solid var(--border)"}}):el("div",{style:{fontSize:13,color:"var(--text3)"}},voir.vide?"Photo introuvable.":"Chargement…")));
 }
 function VueHistoriqueColis({site}={}){
@@ -6270,7 +6107,7 @@ function Courbe({vals,col,w=104,h=34}){if(!vals||vals.length<2)return null;const
   const pts=vals.map((v,i)=>[i*w/(vals.length-1),h-2-(v-mn)/((mx-mn)||1)*(h-6)]);const d="M"+pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" L");
   return React.createElement("svg",{className:"courbe",width:w,height:h,viewBox:"0 0 "+w+" "+h},React.createElement("path",{d:d+" L"+w+","+h+" L0,"+h+" Z",fill:col,opacity:.12}),React.createElement("path",{d,fill:"none",stroke:col,strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round"}));}
 // ── Menu caché (☰) ──
-const MENU_SECTIONS=[["",["accueil"]],["Responsable de site",["calendrier","casiers","arrivees","collaborateurs","#Outils","impression","rapport","coherence"]],["",["field_support"]],["Accueil",["#Levallois","gestion_accueil","recommandes","historique_pret","historique_colis","#Hexagone","gestion_accueil_hex","historique_pret_hex","historique_colis_hex"]],["Fleet",["parking","prets_vehicules","departs_convoyeur"]]];
+const MENU_SECTIONS=[["",["accueil"]],["Responsable de site",["collaborateurs","arrivees","casiers","calendrier","#Outils","impression","rapport","coherence"]],["",["field_support"]],["Accueil",["#Levallois","gestion_accueil","recommandes","historique_pret","historique_colis","#Hexagone","gestion_accueil_hex","historique_pret_hex","historique_colis_hex"]],["Fleet",["parking","prets_vehicules","departs_convoyeur"]]];
 ["historique_pret","historique_colis"].forEach(k=>{if(ICONES_NAV[k]&&!ICONES_NAV[k+"_hex"])ICONES_NAV[k+"_hex"]=ICONES_NAV[k];});
 // Sous-titres du menu Accueil (« #Levallois »…) et libellés courts
 function menuAccueil(l){const hex=window._siteSession==="Hexagone";const r=hex?l.map(id=>id==="#Levallois"?"#Hexagone":id==="#Hexagone"?"#__":id):l;
@@ -6543,16 +6380,7 @@ function SettingsModal({settings,setSettings,showToast,setShowSettings,racineRef
           React.createElement(AddUserForm,{settings,setSettings,showToast})
         ),
         tab==="templates"&&React.createElement("div",{style:{display:"grid",gap:14}},
-          React.createElement(EditeurTextesMails,{settings,setSettings,showToast}),
-          false&&React.createElement("details",{style:{border:"1px solid var(--border)",borderRadius:8,padding:"10px 14px"}},
-            React.createElement("summary",{style:{cursor:"pointer",fontWeight:600,fontSize:13,color:"var(--text2)"}},"Mails manuels (boutons de l'Accueil)"),
-            React.createElement("div",{style:{display:"grid",gap:14,marginTop:12}},
-          React.createElement("div",{style:{background:"var(--surface2)",border:"1px solid var(--border)",borderRadius:8,padding:"10px 14px",fontSize:11,color:"var(--text3)",marginBottom:4}},"Variables disponibles : {nom} {prenom} {matricule} {email} {date_entree} {date_sortie_prevue} {serie} {manager} {mail_manager}"),
-          React.createElement("div",null,React.createElement(Lbl,null,"Arrivée → Restaurant"),React.createElement("textarea",{value:settings.bodyArriveeResto||"",onChange:e=>setSettings(s=>({...s,bodyArriveeResto:e.target.value})),rows:4,className:"inp",style:{resize:"vertical",fontFamily:"'JetBrains Mono',monospace",fontSize:11}})),
-          React.createElement("div",null,React.createElement(Lbl,null,"Arrivée → IT"),React.createElement("textarea",{value:settings.bodyArriveeIT||"",onChange:e=>setSettings(s=>({...s,bodyArriveeIT:e.target.value})),rows:4,className:"inp",style:{resize:"vertical",fontFamily:"'JetBrains Mono',monospace",fontSize:11}})),
-          React.createElement("div",null,React.createElement(Lbl,null,"Départ → Restaurant"),React.createElement("textarea",{value:settings.bodyDepartResto||"",onChange:e=>setSettings(s=>({...s,bodyDepartResto:e.target.value})),rows:4,className:"inp",style:{resize:"vertical",fontFamily:"'JetBrains Mono',monospace",fontSize:11}})),
-          React.createElement("div",null,React.createElement(Lbl,null,"Départ → IT"),React.createElement("textarea",{value:settings.bodyDepartIT||"",onChange:e=>setSettings(s=>({...s,bodyDepartIT:e.target.value})),rows:4,className:"inp",style:{resize:"vertical",fontFamily:"'JetBrains Mono',monospace",fontSize:11}}))
-            ))
+          React.createElement(EditeurTextesMails,{settings,setSettings,showToast})
         ),
         tab==="historique"&&React.createElement(VueHistorique,{histo:histo||[]}),
         tab==="archives"&&React.createElement(VueArchives,{badges,setBadges,showToast,addLog}),
@@ -7755,16 +7583,10 @@ useEffect(()=>{
       ),
       React.createElement("div",{className:"nav-links",style:{display:"flex",alignItems:"center",gap:1,flex:1,overflow:"hidden"}},
         visibleNav.map(n=>React.createElement("button",{key:n.id,onClick:()=>setView(n.id),className:"nav-item"+(navActif(n.id)?" active":""),style:{fontSize:11,padding:"5px 8px",flexShrink:0}},
-          ICONES_NAV[n.id]?React.createElement(IconeNav,{id:n.id}):n.icon,ICONES_NAV[n.id]?"":" ",n.label,
-          false&&React.createElement("span",{style:{background:"var(--red)",color:"#fff",borderRadius:999,fontSize:8,fontWeight:700,padding:"1px 4px",marginLeft:2}},fssOpenCount)
+          ICONES_NAV[n.id]?React.createElement(IconeNav,{id:n.id}):n.icon,ICONES_NAV[n.id]?"":" ",n.label
         ))
       ),
       React.createElement("div",{style:{marginLeft:8,flexShrink:0}},toolbarButtons)
-    ),
-    React.createElement("div",{className:"mobile-nav no-print",style:{overflowX:"auto",WebkitOverflowScrolling:"touch",scrollbarWidth:"none"}},
-      React.createElement("div",{style:{display:"flex",minWidth:"max-content",padding:"0 4px"}},
-        visibleNav.map(n=>React.createElement("button",{key:n.id,onClick:()=>setView(n.id),style:{flex:"none",minWidth:60,background:"transparent",color:navActif(n.id)?"var(--text)":"var(--text3)",border:"none",padding:"8px 6px 4px",fontSize:7,fontWeight:600,cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:2,borderTop:navActif(n.id)?"2px solid var(--accent)":"2px solid transparent"}},React.createElement("span",{style:{fontSize:15}},n.icon),n.label))
-      )
     ),
     React.createElement("main",{style:{width:"100%",padding:"16px 20px"}},view==="accueil"&&React.createElement(CarteInstall,{showToast}),view==="accueil"&&React.createElement(CarteNotifs,{showToast}),view==="accueil"&&!isIT&&React.createElement(CompteurMails,{alerteSeule:true}),renderView())
   );
@@ -9102,10 +8924,6 @@ function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasi
 
     // ══════════════ HEADER — salutation, horloge, recherche (collaborateur/badge), thème ══════════════
     React.createElement("div",{className:"ios-head"},
-      React.createElement("div",{className:"ios-navbtns"},
-        React.createElement("button",{type:"button",className:"ios-ico",title:"Notifications",onClick:()=>setView("notifications")},React.createElement(IconeNav,{id:"notifications",size:22}),window._nbNotifs?React.createElement("span",{className:"ios-ico-n"},window._nbNotifs):null),
-        React.createElement("button",{type:"button",className:"ios-ico",title:"Réglages",onClick:()=>window.dispatchEvent(new Event("ouvrir-reglages"))},React.createElement(IconeNav,{id:"settings",size:22})),
-        ),
       React.createElement("h1",{className:"ios-large"},"Tableau de bord"),
       React.createElement("p",{className:"ios-sub"},greeting+" · "+dateLongStr+" · "+clockStr),
       anniversaire.length>0&&React.createElement("p",{className:"ios-sub",style:{marginTop:-8}},"🎂 Anniversaire d'arrivée : "+anniversaire.map(b=>b.prenom+" "+b.nom).join(", ")),
@@ -9120,7 +8938,6 @@ function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasi
               React.createElement("span",{className:"ios-chev"},"›")))
       )
     ),
-    false&&React.createElement(BlocAujourdhui,{badges,extra:notifExtra,setView}),
     React.createElement(IndicateursTDB,{badges,setView,fssData}),
 
     // ══════════════ 2) ENREGISTRER UN MOUVEMENT — deux icônes, chacune ouvre sa fenêtre ══════════════
@@ -9144,120 +8961,6 @@ function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasi
 
     React.createElement(DetailsMobile,{titre:"📊 Plus de chiffres et de détails",cle:"accueil-details"},
     // ══════════════ 1) NOUVEAUTÉS — ce qui a été saisi / importé / à compléter, en un coup d'œil ══════════════
-    false&&React.createElement("div",{className:"news-grid",style:{marginBottom:10}},
-      React.createElement(NewsCard,{icon:"📝",count:histoToday.length,title:"Saisies aujourd'hui",sub:histoToday.length?"actions enregistrées":"Aucune saisie pour l'instant",color:C.blue,onClick:()=>setModal("saisies")}),
-      React.createElement(NewsCard,{icon:"📡",count:wdAutoUpdateMeta?wdAutoUpdateMeta.count:0,title:"Nouveautés Workday",sub:wdAutoUpdateMeta&&wdAutoUpdateMeta.count>0?"fiche(s) complétée(s) automatiquement":"Aucune nouveauté pour l'instant",when:wdImportMeta?("Dernier import : "+fmtDT(wdImportMeta.date)):null,color:C.cyan,onClick:()=>setModal("workday")}),
-      React.createElement(NewsCard,{icon:"⚠️",count:aCompleterCount,title:"Fiches à compléter",sub:"matricule ou badge manquant",color:"#CA8A04",onClick:()=>setModal("completer")}),
-      React.createElement(NewsCard,{icon:"🎒",count:futursSansBadge.length,title:"Sans badge",sub:"arrivées récentes et à venir",color:C.orange,onClick:()=>setModal("sansBadge")})
-    ),
-
-    // ══════════════ Bannières : bravo / astuce du jour (l'anniversaire est affiché dans l'en-tête bleu) ══════════════
-    false&&React.createElement("div",{className:"banners-row",style:{marginBottom:10}},
-      overdueRecup.length===0&&React.createElement("div",{className:"banner bravo"},
-        React.createElement("span",{className:"ico"},"🎉"),
-        React.createElement("div",null,React.createElement("div",{className:"txt"},"Bravo, aucun badge en retard de récupération !"),React.createElement("div",{className:"sub"},"Tous les badges « à récupérer » sont dans les temps"))
-      )
-    ),
-
-    // ══════════════ Tâches du jour (checklist) ══════════════,
-
-    // ══════════════ 3) KPI — l'essentiel, cliquable pour aller plus loin ══════════════
-    false&&React.createElement("div",{className:"kpi-grid",style:{marginBottom:10}},
-      React.createElement(KPI,{label:"Actifs",value:actifs.length,color:C.blue,onClick:()=>setModal("actifs")}),
-      React.createElement(KPI,{label:"À récupérer",value:aRecuperer.length,color:C.red,onClick:()=>setModal("recup")}),
-      React.createElement(KPI,{label:"Arrivées",sub:"cette semaine",value:arrSemaine.length,color:C.green,onClick:()=>setModal("arrSemaine")}),
-      React.createElement(KPI,{label:"Départs",sub:"cette semaine",value:depSemaine.length,color:C.red,onClick:()=>setModal("depSemaine")}),
-      React.createElement(KPI,{label:"Field Support",value:fssATraiter,sub:"à traiter",color:C.cyan,onClick:()=>setModal("fss")}),
-      React.createElement(KPI,{label:"Badges en double",value:doublonsBadges.length,color:C.orange,onClick:()=>setModal("doublons")})
-    ),
-
-    // ══════════════ Graphiques : répartition par zone + tendance effectifs + SLA Field Support ══════════════
-    false&&React.createElement("div",{className:"charts-row",style:{marginBottom:10,gridTemplateColumns:"1fr 1fr 1fr"}},
-      React.createElement(Card,{className:"chart-card"},
-        zonesTotal===0
-          ?React.createElement("div",{style:{fontSize:12,color:"var(--text3)"}},"Aucun badge affecté à un casier pour l'instant.")
-          :React.createElement(React.Fragment,null,
-              React.createElement("div",{className:"donut-wrap"},
-                React.createElement("svg",{width:76,height:76,viewBox:"0 0 76 76"},
-                  React.createElement("circle",{cx:38,cy:38,r:30,fill:"none",stroke:"var(--surface3)",strokeWidth:8}),
-                  donutSegs.map(s=>React.createElement("circle",{key:s.zone,cx:38,cy:38,r:30,fill:"none",stroke:s.color,strokeWidth:8,strokeDasharray:s.len+" "+DONUT_CIRC,strokeDashoffset:-s.offset,strokeLinecap:"round"}))
-                ),
-                React.createElement("div",{className:"donut-center"},React.createElement("div",{className:"n"},zonesTotal))
-              ),
-              React.createElement("div",null,
-                React.createElement("h4",null,"Répartition par zone"),
-                React.createElement("div",{className:"chart-sub"},"selon le casier assigné"),
-                React.createElement("div",{className:"legend-mini",style:{marginTop:8}},
-                  ZONES.filter(z=>zonesStats[z]>0).map(z=>React.createElement("div",{key:z,className:"li"},
-                    React.createElement("span",{className:"dot",style:{background:ZONES_COLORS[z]}}),
-                    ZONES_LABELS[z]+" — "+zonesStats[z]
-                  ))
-                )
-              )
-            )
-      ),
-      React.createElement(Card,{className:"chart-card"},
-        React.createElement("div",{className:"spark-wrap"},
-          React.createElement("h4",null,"Effectifs — 7 derniers jours"),
-          React.createElement("div",{className:"spark-val"},
-            React.createElement("span",{className:"n"},trend[trend.length-1]),
-            React.createElement("span",{className:"delta",style:{color:trendDelta>=0?C.green:C.red,background:trendDelta>=0?C.greenBg:C.redBg}},(trendDelta>=0?"+":"")+trendDelta)
-          ),
-          React.createElement("svg",{width:120,height:36,viewBox:"0 0 120 36"},
-            React.createElement("polyline",{points:sparkPts,fill:"none",stroke:"var(--accent)",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round"})
-          ),
-          React.createElement("div",{className:"chart-sub",style:{marginTop:4}},"Estimation d'après dates d'ajout / archivage")
-        )
-      ),
-      React.createElement(Card,{className:"chart-card",style:{flexWrap:"wrap",gap:10}},
-        React.createElement("div",{className:"sla-stat"},React.createElement("div",{className:"n"},fssOpen.length),React.createElement("div",{className:"l"},"Tickets ouverts")),
-        React.createElement("div",{className:"sla-divider"}),
-        React.createElement("div",{className:"sla-stat"},React.createElement("div",{className:"n"},fssOpen.length?slaAvg+"j":"—"),React.createElement("div",{className:"l"},"Âge moyen")),
-        slaLate>0&&React.createElement("div",{className:"sla-alert",style:{marginLeft:0,fontSize:10.5,padding:"5px 10px"},onClick:()=>setView("field_support")},"⚠️ "+slaLate+" +3j")
-      )
-    ),
-
-    // ══════════════ 4) CETTE SEMAINE — calendrier Lun→Dim avec vraies dates ══════════════
-    false&&React.createElement(Card,{className:"semaine-card",style:{marginBottom:10,padding:"14px 18px"}},
-      React.createElement("div",{className:"semaine-top"},
-        React.createElement("span",{style:{fontSize:15}},"📅"),
-        React.createElement("h3",null,"Cette semaine"),
-        React.createElement("span",{className:"week-no"},"Semaine "+weekNumber),
-        React.createElement("span",{className:"cnt"},weekTotal)
-      ),
-      React.createElement("div",{className:"days-row"},
-        weekDays.map(d=>React.createElement("div",{key:d.iso,className:"day-col"},
-          React.createElement("div",{className:"day-head"+(d.isToday?" today":"")+(d.isWeekend?" weekend":"")},
-            React.createElement("span",{className:"dname"},d.dname),
-            React.createElement("span",{className:"dnum"},d.dnum)
-          ),
-          d.arrivals.length===0&&d.departures.length===0
-            ?React.createElement("div",{className:"day-empty"},"·")
-            :React.createElement("div",null,
-                d.arrivals.map(b=>React.createElement("div",{key:"da"+b.id,className:"person-chip arr",title:b.prenom+" "+b.nom,onClick:()=>openCollab(b)},React.createElement("span",{className:"dot"},"A"),React.createElement("span",{className:"nm"},b.prenom+" "+b.nom))),
-                d.departures.map(b=>React.createElement("div",{key:"dd"+b.id,className:"person-chip dep",title:b.prenom+" "+b.nom,onClick:()=>openCollab(b)},React.createElement("span",{className:"dot"},"D"),React.createElement("span",{className:"nm"},b.prenom+" "+b.nom)))
-              )
-        ))
-      ),
-      React.createElement("div",{className:"countdown-row"},
-        React.createElement("div",{className:"countdown-txt"},
-          React.createElement("div",{className:"t1"},daysToFriday===0?"Rapport aujourd'hui !":"Prochain rapport dans "+daysToFriday+" jour(s)"),
-          React.createElement("div",{className:"t2"},getNextFriday())
-        ),
-        React.createElement("div",{className:"acc-ring"},
-          React.createElement("svg",{width:46,height:46,viewBox:"0 0 46 46"},
-            React.createElement("circle",{cx:23,cy:23,r:18,fill:"none",stroke:"var(--border)",strokeWidth:4}),
-            React.createElement("circle",{cx:23,cy:23,r:18,fill:"none",stroke:"var(--accent)",strokeWidth:4,strokeDasharray:RING_CIRC,strokeDashoffset:RING_CIRC*(1-ringFrac),strokeLinecap:"round"})
-          ),
-          React.createElement("div",{className:"center"},daysToFriday===0?"J0":"J-"+daysToFriday)
-        )
-      )
-    ),
-
-    // ══════════════ Raccourcis rapides + export du jour ══════════════,
-
-    // ══════════════ 5) ACTIVITÉ RÉCENTE — uniquement Field Support, en timeline ══════════════,
-
     null),
 
     // ══════════════ MODALES — l'info utile uniquement, au clic, puis proposition d'aller à l'onglet ══════════════
@@ -11241,7 +10944,6 @@ function VueParking({showToast,addLog,badges,session,mode}){
               const p=p0;const H=hit(p);const voiture=p.tit&&!p.ko;
               return el("g",{key:k,onClick:()=>ouvrir(p.id),onMouseEnter:()=>setZoom(p.id),className:"pk-pl",style:{cursor:"pointer"},transform:"translate("+x+" "+y+") rotate("+r+")",opacity:anyHit&&!H?.28:1},el("title",null,tip(p)),
                 el("rect",{x:-w/2,y:-h/2,width:w,height:h,fill:p.ko?"url(#pk-hach)":"#fef3c7",fillOpacity:p.ko?1:.35,stroke:H?"#2563eb":"#d97706",strokeWidth:H?3.4:2,strokeDasharray:H?null:"5 4"}),
-                false&&(()=>{const hz=w>h,L=Math.max(w,h),S=Math.min(w,h);return el("g",{transform:hz?"rotate(90)":null},el("rect",{x:-S/2+2,y:L/2-7,width:S-4,height:5,fill:"#f59e0b"}),el("rect",{x:-S/2+2,y:-L/2+2,width:S-4,height:5,fill:"#f59e0b"}));})(),
                 voiture&&!(jum(p)&&ptDe(jum(p)))&&pkVoitureSvg(w,h,PK_COUL[p.couleur]||"#2c5f85"),
                 el("g",{transform:"rotate("+(-r)+")"},el("text",{textAnchor:"middle",dominantBaseline:"central",fontSize:Math.min(16,Math.min(w,h)*.42),fontWeight:800,fontFamily:"Inter,system-ui,sans-serif",
                   fill:voiture?"#fff":"#92400e",stroke:voiture?"#111827":"none",strokeWidth:voiture?2.4:0,paintOrder:"stroke",opacity:.95},p.num)),
@@ -11251,10 +10953,7 @@ function VueParking({showToast,addLog,badges,session,mode}){
               const [x1,y1,w,h,r]=a,[x2,y2]=b;const mx=(x1+x2)/2,my=(y1+y2)/2;const rad=-r*Math.PI/180;const dx=(x2-x1)*Math.cos(rad)-(y2-y1)*Math.sin(rad),dy=(x2-x1)*Math.sin(rad)+(y2-y1)*Math.cos(rad);
               const W=Math.abs(dx)>Math.abs(dy)?w+Math.abs(dx):w,H=Math.abs(dx)>Math.abs(dy)?h:h+Math.abs(dy);const lg=Math.max(W,H),ct=Math.min(W,H);
               const cw=W>=H?Math.min(lg,Math.max(w,h)*1.15):ct*.95,ch=W>=H?ct*.95:Math.min(lg,Math.max(w,h)*1.15);
-              return el("g",{key:"j"+p.id,transform:"translate("+mx+" "+my+") rotate("+r+")",onClick:()=>ouvrir(p.id),onMouseEnter:()=>setZoom(p.id),style:{cursor:"pointer"}},pkVoitureSvg(w,h,PK_COUL[p.couleur]||"#2c5f85"));}),
-            false&&el("g",{className:"pk-blanc",pointerEvents:"none"},
-              nv==="-1"?el("rect",{x:vb[0],y:vb[1],width:vb[2],height:vb[3],rx:10,fill:"#fbfbfa"}):el("polygon",{points:PK_CONTOUR.map(q=>q.join(",")).join(" "),fill:"#fbfbfa",stroke:"#334155",strokeWidth:4}),
-              Object.entries(PL.pts).map(([k,[x,y,w,h,r]])=>{const p=byKey[pkKey(k)];const att=pkNous(p);return el("rect",{key:k,x:-w/2,y:-h/2,width:w,height:h,transform:"translate("+x+" "+y+") rotate("+r+")",fill:att?"#fef3c7":"none",stroke:att?"#d97706":"#cbd5e1",strokeWidth:att?2.4:1.2});})))));})()),
+              return el("g",{key:"j"+p.id,transform:"translate("+mx+" "+my+") rotate("+r+")",onClick:()=>ouvrir(p.id),onMouseEnter:()=>setZoom(p.id),style:{cursor:"pointer"}},pkVoitureSvg(w,h,PK_COUL[p.couleur]||"#2c5f85"));}))));})()),
       grosPlan(pl.find(p=>p.id===zoom)||(qn?pl.find(hit):null))),
       el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:8}},"Survole une place pour la voir en gros plan, clique pour ouvrir sa fiche. La recherche (nom, plaque, numéro) met la place en évidence."+(sans.length?" · Places de ce niveau absentes du plan : "+sans.map(p=>p.num).join(", "):"")));};
 
@@ -11597,7 +11296,7 @@ function recRapprocher(lu,choix){const n=t=>String(t||"").normalize("NFD").repla
 function VueRecommandes({showToast,addLog,badges,session}){
   const el=React.createElement;const SITE="Levallois";const MAJ=t=>String(t||"").replace(/\s+/g," ").trim().toLocaleUpperCase("fr-FR");
   const[photos,setPhotos]=React.useState({});const[lecture,setLecture]=React.useState("");const[voir,setVoir]=React.useState(null);const refAr=React.useRef(null);
-  const[liste,setListe]=React.useState(null);const[err,setErr]=React.useState("");const[filtre,setFiltre]=React.useState("tous");const[q,setQ]=React.useState("");const[tri,setTri]=React.useState({k:"envoye",s:-1});const[t123,setT123]=React.useState(null);
+  const[liste,setListe]=React.useState(null);const[err,setErr]=React.useState("");const[filtre,setFiltre]=React.useState("tous");const[q,setQ]=React.useState("");const[tri,setTri]=React.useState({k:"envoye",s:-1});
   const[form,setForm]=React.useState(null);const[ar,setAr]=React.useState(null);
   const auj=new Date().toISOString().slice(0,10);
   const charger=async()=>{if(!sb){setListe([]);return;}try{const r=await sb.from("lp24_recommandes").select("*").order("envoye_le",{ascending:false}).limit(2000);
@@ -11658,7 +11357,13 @@ function VueRecommandes({showToast,addLog,badges,session}){
       ok&&x.statut==="envoye"&&x.suivi_label&&el("span",{style:{color:"var(--text2)"}},"📮 "+String(x.suivi_label).replace(/\s*Dès qu.il nous sera confié.*$/i,"")),
       ok&&el("span",null,"Mise à jour : "+majLP(x.suivi_maj)+" · La Poste"),
       ph.depot&&lien("depot","📎 Dépôt"),ph.ar&&lien("ar","📎 AR"));};
-  const ligne2=x=>{const ok=lpOk(x);const lab=ok&&x.statut==="envoye"&&x.suivi_label?String(x.suivi_label).replace(/\s*Dès qu.il nous sera confié.*$/i,"").replace(/^Votre envoi /i,"").replace(/\.$/,""):"";
+  const lpCourt=t=>{const s0=String(t||"");const n=s0.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+    const R=[[/prete a prendre en charge/,"Pas encore déposé"],[/pas pu etre distribue|non distribue/,"Non distribué"],[/retour a l.expediteur|retourne/,"Retour en cours"],
+      [/en cours de distribution|en tournee/,"En distribution"],[/disponible|instance|a retirer|attente de retrait/,"En instance au bureau"],[/arrive.*(site|bureau|centre) de distribution/,"Arrivé au bureau distributeur"],
+      [/en transit/,"En transit"],[/trie/,"Trié au centre"],[/achemin/,"En acheminement"],[/pris en charge|depose/,"Pris en charge"]];
+    for(const[r,c]of R)if(r.test(n))return c;
+    return s0.replace(/^Votre (envoi|courrier) (est |a ete )?/i,"").replace(/\s*\(\d{2}\/\d{2}\)\.?$/,"").replace(/\.$/,"").replace(/^./,c=>c.toUpperCase()).slice(0,40);};
+  const ligne2=x=>{const ok=lpOk(x);let lab=ok&&x.statut==="envoye"&&x.suivi_label?lpCourt(x.suivi_label):"";if(lab&&lab===etat(x)[0])lab="";
     const p=[x.distribue_le?"le "+fr(x.distribue_le):"",lab?"📮 "+lab:"",ok?"màj "+majLP(x.suivi_maj):""].filter(Boolean);if(!p.length)return null;
     return el("div",{title:(x.suivi_label?"La Poste : "+x.suivi_label+"\n":"")+(ok?"Mise à jour : "+majLP(x.suivi_maj)+" · La Poste":""),style:{fontSize:11,color:"var(--text3)",marginTop:3,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:280}},p.join(" · "));};
   const nonDistrib=x=>/pas pu [eê]tre distribu|non distribu/i.test(String(x.suivi_label||""));
@@ -11725,10 +11430,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
       el("button",{type:"button",className:"btn btn-primary",onClick:enregistrer},form.id?"Enregistrer":form.lus&&Object.values(form.lus).some(Boolean)?"J'ai vérifié, valider":"Enregistrer l'envoi"))));
   const[imp,setImp]=React.useState(null);const[cpt,setCpt]=React.useState(null);
   const majCompteur=async()=>{try{const r=await sb.rpc("lp24_compteur_lectures");if(!r.error&&r.data)setCpt(r.data);}catch(e){}};
-  React.useEffect(()=>{if(sb)majCompteur();},[]);const[lots,setLots]=React.useState(null);const collerRef=React.useRef(null);const dejaLu=React.useRef("");
-  React.useEffect(()=>{if(!lots||!navigator.clipboard||!navigator.clipboard.readText)return;
-    const f=async()=>{if(document.hidden)return;try{const t=await navigator.clipboard.readText();if(!t||t===dejaLu.current||t.length<40)return;dejaLu.current=t;collerRef.current&&collerRef.current(t,true);}catch(e){}};
-    window.addEventListener("focus",f);document.addEventListener("visibilitychange",f);return()=>{window.removeEventListener("focus",f);document.removeEventListener("visibilitychange",f);};},[!!lots]);const[suiviEnCours,setSuiviEnCours]=React.useState(false);
+  React.useEffect(()=>{if(sb)majCompteur();},[]);const[suiviEnCours,setSuiviEnCours]=React.useState(false);
   const suiviLaPoste=async()=>{if(!sb)return;setSuiviEnCours(true);
     try{const r=await sb.rpc("lp24_suivi_maintenant",{p_etape:"lancer"});
       if(r.error){showToast(/function|schema cache|PGRST202/i.test(r.error.message||"")?"⚠️ Lance d'abord le script 20 (Suivi La Poste) dans Supabase":"❌ "+r.error.message,"err");setSuiviEnCours(false);return;}
@@ -11805,8 +11507,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
           background:cpt.mois>=cpt.par_mois||cpt.jour>=cpt.par_jour?"#FEF3C7":"var(--surface2)",color:cpt.mois>=cpt.par_mois||cpt.jour>=cpt.par_jour?"#B45309":"var(--text2)",border:"1px solid var(--border)"}},
           "📷 Lectures photo : "+cpt.mois+"/"+cpt.par_mois+" ce mois · "+cpt.jour+"/"+cpt.par_jour+" aujourd'hui")),
       el("div",{style:{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",width:mobile?"100%":"auto"},className:mobile?"rec-actions":""},lecture&&!form&&!ar&&el("span",{style:{fontSize:12,color:"var(--text3)"}},lecture),
-false&&enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick:()=>setLots({vus:{}}),style:{whiteSpace:"nowrap"}},mobile?"🔎 La Poste":"🔎 Vérifier sur La Poste"),
-        el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mobile?{whiteSpace:"nowrap"}:null},mobile?"+ Nouveau":"+ Nouveau recommandé"))),
+el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mobile?{whiteSpace:"nowrap"}:null},mobile?"+ Nouveau":"+ Nouveau recommandé"))),
     el("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:mobile?6:12,marginBottom:14}},kpi(L.filter(x=>String(x.envoye_le).slice(0,7)===mois).length,"Envoyés ce mois-ci"),kpi(enCours.length,"En cours","en attente d'AR"),
       kpi(relance.length,"À relancer","sans AR depuis plus de 15 jours"),kpi(L.filter(x=>x.statut==="distribue"&&String(x.distribue_le||"").slice(0,7)===mois).length,"AR reçus ce mois-ci")),
     el("div",{style:{display:"flex",gap:10,alignItems:"center",marginBottom:12,flexWrap:"wrap"}},
@@ -11835,57 +11536,12 @@ false&&enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",
           el("td",{style:td},el("b",null,x.destinataire),x.adresse&&el("div",{style:{fontSize:11.5,color:"var(--text3)",maxWidth:240,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},title:x.adresse},x.adresse.replace(/\n/g,", "))),
           el("td",{style:{...td,color:"var(--text2)"}},x.service||x.demandeur||"—",x.service&&x.demandeur&&el("div",{style:{fontSize:11.5,color:"var(--text3)"}},x.demandeur)),
           el("td",{style:{...td,maxWidth:280}},pill(t,c,b),ligne2(x),
-            false&&el("div",{title:"La Poste"+(x.suivi_maj?" · vérifié le "+new Date(x.suivi_maj).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""),style:{fontSize:11.5,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:4,lineHeight:1.35}},
-              "📮 "+x.suivi_label+(x.suivi_date?" ("+new Date(x.suivi_date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+")":"")),
             false?el("div",{style:{display:"flex",gap:8,marginTop:4}},
               (photos[x.id]||{}).depot&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"depot"),style:{border:"none",background:"none",padding:0,cursor:"pointer",fontSize:11.5,color:"#1E3A8A",fontWeight:600}},"📎 Dépôt"),
               (photos[x.id]||{}).ar&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"ar"),style:{border:"none",background:"none",padding:0,cursor:"pointer",fontSize:11.5,color:"#1E3A8A",fontWeight:600}},"📎 AR")):null),
           el("td",{style:{...td,textAlign:"right",whiteSpace:"nowrap"}},
             el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 10px",marginLeft:6},title:"Modifier",onClick:()=>{setLecture("");setForm({...x,numero:numF(x.numero),heure:heureDep(x).replace("h",":")});}},"✎"))),bas&&el("tr",null,el("td",{colSpan:9,style:{padding:"0 14px 10px",fontSize:11,color:"var(--text3)"}},bas)));})))),
     fiche,ficheAr,ficheImp,
-    lots&&(()=>{const nums=enCours.slice().sort((a,b)=>String(a.envoye_le).localeCompare(String(b.envoye_le))).map(x=>String(x.numero).replace(/\s/g,"").toUpperCase());const paquets=[];for(let i=0;i<nums.length;i+=10)paquets.push(nums.slice(i,i+10));
-      const lireColle=txt=>{txt=String(txt||"");if(!txt.trim())return null;
-        const MOIS={janvier:1,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,aout:8,septembre:9,octobre:10,novembre:11,decembre:12};
-        const sansAcc=t=>t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
-        const pos=enCours.map(x=>{const n=String(x.numero).replace(/\s/g,"").toUpperCase();const re=new RegExp(n.split("").join("\\s?"),"i");const m=re.exec(txt);return m?{x,i:m.index,fin:m.index+m[0].length}:null;}).filter(Boolean).sort((a,b)=>a.i-b.i);
-        const res=pos.map((p,k)=>{const seg=txt.slice(p.fin,k+1<pos.length?pos[k+1].i:p.fin+1500);const sa=sansAcc(seg);
-          let statut="envoye",label="";
-          const lignes=seg.split(/\n+/).map(l=>l.trim()).filter(l=>l.length>8);
-          const trouve=re=>lignes.find(l=>re.test(sansAcc(l)));
-          let l;
-          if((l=trouve(/retourne|renvoye|retour a l.expediteur|distribue a l.expediteur/))){statut="retourne";label=l;}
-          else if((l=lignes.find(z=>{const t=sansAcc(z);return /distribue|remis au destinataire|livre/.test(t)&&!/pas pu etre distribue|non distribue|pas ete distribue|en cours de distribution/.test(t);}))){statut="distribue";label=l;}
-          else if((l=trouve(/pas pu etre distribue|non distribue|pas ete distribue|disponible|en instance|avise|a retirer|en attente de retrait/))){label=l;}
-          else if((l=trouve(/achemin|pris en charge|en cours d|\btrie\b|\bdepose\b|en transit|plateforme/))){label=l;}
-          let d=null;const m1=seg.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
-          if(m1)d=(m1[3].length===2?"20"+m1[3]:m1[3])+"-"+m1[2].padStart(2,"0")+"-"+m1[1].padStart(2,"0");
-          else{const m2=sa.match(/(\d{1,2})(?:er)?\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\s*(\d{4})?/);if(m2)d=(m2[3]||auj.slice(0,4))+"-"+String(MOIS[m2[2]]).padStart(2,"0")+"-"+m2[1].padStart(2,"0");}
-          return {x:p.x,statut,label:label.slice(0,140),date:d,ok:!!label};});
-        return res;};
-      const coller=async(txt,auto)=>{const res=lireColle(txt);if(!res)return;if(auto&&!res.some(r=>r.ok))return;if(!res.length){showToast("⚠️ Aucun recommandé en cours retrouvé dans le texte collé","err");setLots(l=>({...l,texte:""}));return;}await appliquer(res);};
-      const appliquer=async res=>{const now=new Date().toISOString();let n=0;
-        try{for(const r of res.filter(r=>r.ok)){const maj={suivi_label:r.label,suivi_code:r.statut==="distribue"?"DI1":r.statut==="retourne"?"RE1":"MANUEL",suivi_date:r.date?r.date+"T12:00:00":null,suivi_maj:now,maj:now};
-            if(r.statut!=="envoye"){maj.statut=r.statut;maj.distribue_le=r.date||auj;}
-            const q=await sb.from("lp24_recommandes").update(maj).eq("id",r.x.id);if(q.error)throw q.error;n++;}
-          addLog&&addLog("Suivi La Poste reporté pour "+n+" recommandé(s)");showToast(n?"✅ "+n+" recommandé(s) mis à jour":"⚠️ Aucun statut lisible dans le texte collé",n?undefined:"err");setLots(l=>({...l,res,texte:"",vus:{}}));charger();}
-        catch(e){showToast("❌ "+(e.message||e),"err");}};
-      collerRef.current=coller;
-      const ouvrir=(p,i)=>{const t=p.join(",");dejaLu.current=t;try{navigator.clipboard.writeText(t);}catch(e){}window.open("https://www.laposte.fr/outils/suivre-vos-envois?code="+encodeURIComponent(t),"_blank","noopener");setLots(l=>({...l,vus:{...l.vus,[i]:true}}));};
-      return fenetre("Vérifier sur laposte.fr",()=>setLots(null),el("div",{style:{display:"flex",flexDirection:"column",gap:10}},
-        el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10}},el("div",{style:{fontSize:13,color:"var(--text2)",lineHeight:1.5}},enCours.length+" recommandé(s) en cours, par lots de 10. Ouvre un lot sur La Poste, fais Ctrl+A puis Ctrl+C sur la page de résultats et reviens ici : l'appli récupère les statuts et les enregistre toute seule."),
-          el("a",{href:"https://www.laposte.fr/outils/suivre-vos-envois",target:"_blank",rel:"noopener",className:"btn btn-outline",style:{whiteSpace:"nowrap",textDecoration:"none"}},"laposte.fr ↗")),
-        paquets.map((p,i)=>el("div",{key:i,style:{display:"flex",alignItems:"center",gap:12,border:"1px solid var(--border)",borderRadius:10,padding:"10px 12px",background:lots.vus[i]?"var(--surface2)":"var(--surface)"}},
-          el("div",{style:{flex:1,minWidth:0}},el("div",{style:{fontWeight:700,fontSize:13.5,color:"var(--text)"}},"Lot "+(i+1)+" · "+p.length+" recommandé"+(p.length>1?"s":"")),
-            el("div",{style:{fontSize:11.5,color:"var(--text3)",fontFamily:"ui-monospace,monospace",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}},p.map(numF).join(" · "))),
-          el("button",{type:"button",className:lots.vus[i]?"btn btn-outline":"btn btn-primary",style:{whiteSpace:"nowrap"},onClick:()=>ouvrir(p,i)},lots.vus[i]?"Rouvrir":"Ouvrir sur La Poste"))),
-        el("textarea",{className:"inp",rows:3,value:lots.texte||"",onPaste:e=>{const t=e.clipboardData&&e.clipboardData.getData("text");if(t){e.preventDefault();coller(t);}},onChange:e=>{const v=e.target.value;setLots(l=>({...l,texte:v}));},placeholder:"Colle ici la page de résultats La Poste (Ctrl+V)",style:{width:"100%",resize:"vertical",fontSize:12.5}}),
-        String(lots.texte||"").trim()&&el("button",{type:"button",className:"btn btn-primary",onClick:()=>coller(lots.texte)},"Mettre à jour"),
-        lots.res&&el("div",{style:{fontSize:12,fontWeight:700,color:"var(--text3)",textTransform:"uppercase",letterSpacing:".04em",marginTop:4}},"Dernier collage enregistré"),
-        lots.res&&el("div",{style:{border:"1px solid var(--border)",borderRadius:10,overflow:"hidden"}},
-          lots.res.map((r,i)=>el("div",{key:r.x.id,style:{display:"flex",gap:10,alignItems:"flex-start",padding:"8px 12px",borderTop:i?"1px solid var(--border)":"none",opacity:r.ok?1:.55}},
-            el("div",{style:{flex:1,minWidth:0}},el("div",{style:{fontSize:13,fontWeight:700,color:"var(--text)"}},r.x.destinataire+" ",el("span",{style:{fontFamily:"ui-monospace,monospace",fontWeight:500,fontSize:11.5,color:"var(--text3)"}},numF(r.x.numero))),
-              el("div",{style:{fontSize:12,color:"var(--text2)",marginTop:2}},r.ok?"📮 "+r.label+(r.date?" ("+fr(r.date)+")":""):"Statut non trouvé : non modifié")),
-            r.ok&&(()=>{const[t,c,b]=r.statut==="distribue"?["Distribué","#1E3A8A","#E0E7FF"]:r.statut==="retourne"?["Retourné","#475569","#E2E8F0"]:["En cours","#334155","#F1F5F9"];return pill(t,c,b);})())))));})(),
     voir&&fenetre(voir.titre,()=>setVoir(null),voir.src?el("img",{src:voir.src,alt:voir.titre,style:{width:"100%",borderRadius:8,border:"1px solid var(--border)"}}):el("div",{style:{fontSize:13,color:"var(--text3)"}},voir.vide?"Photo introuvable.":"Chargement…")));
 }
 function VueHistoriqueColis({site}={}){
@@ -13546,7 +13202,7 @@ function Courbe({vals,col,w=104,h=34}){if(!vals||vals.length<2)return null;const
   const pts=vals.map((v,i)=>[i*w/(vals.length-1),h-2-(v-mn)/((mx-mn)||1)*(h-6)]);const d="M"+pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" L");
   return React.createElement("svg",{className:"courbe",width:w,height:h,viewBox:"0 0 "+w+" "+h},React.createElement("path",{d:d+" L"+w+","+h+" L0,"+h+" Z",fill:col,opacity:.12}),React.createElement("path",{d,fill:"none",stroke:col,strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round"}));}
 // ── Menu caché (☰) ──
-const MENU_SECTIONS=[["",["accueil"]],["Responsable de site",["calendrier","casiers","arrivees","collaborateurs","#Outils","impression","rapport","coherence"]],["",["field_support"]],["Accueil",["#Levallois","gestion_accueil","recommandes","historique_pret","historique_colis","#Hexagone","gestion_accueil_hex","historique_pret_hex","historique_colis_hex"]],["Fleet",["parking","prets_vehicules","departs_convoyeur"]]];
+const MENU_SECTIONS=[["",["accueil"]],["Responsable de site",["collaborateurs","arrivees","casiers","calendrier","#Outils","impression","rapport","coherence"]],["",["field_support"]],["Accueil",["#Levallois","gestion_accueil","recommandes","historique_pret","historique_colis","#Hexagone","gestion_accueil_hex","historique_pret_hex","historique_colis_hex"]],["Fleet",["parking","prets_vehicules","departs_convoyeur"]]];
 ["historique_pret","historique_colis"].forEach(k=>{if(ICONES_NAV[k]&&!ICONES_NAV[k+"_hex"])ICONES_NAV[k+"_hex"]=ICONES_NAV[k];});
 // Sous-titres du menu Accueil (« #Levallois »…) et libellés courts
 function menuAccueil(l){const hex=window._siteSession==="Hexagone";const r=hex?l.map(id=>id==="#Levallois"?"#Hexagone":id==="#Hexagone"?"#__":id):l;
@@ -13879,16 +13535,7 @@ function SettingsModal({settings,setSettings,showToast,setShowSettings,racineRef
           React.createElement(AddUserForm,{settings,setSettings,showToast})
         ),
         tab==="templates"&&React.createElement("div",{style:{display:"grid",gap:14}},
-          React.createElement(EditeurTextesMails,{settings,setSettings,showToast}),
-          false&&React.createElement("details",{style:{border:"1px solid var(--border)",borderRadius:8,padding:"10px 14px"}},
-            React.createElement("summary",{style:{cursor:"pointer",fontWeight:600,fontSize:13,color:"var(--text2)"}},"Mails manuels (boutons de l'Accueil)"),
-            React.createElement("div",{style:{display:"grid",gap:14,marginTop:12}},
-          React.createElement("div",{style:{background:"var(--surface2)",border:"1px solid var(--border)",borderRadius:8,padding:"10px 14px",fontSize:11,color:"var(--text3)",marginBottom:4}},"Variables disponibles : {nom} {prenom} {matricule} {email} {date_entree} {date_sortie_prevue} {serie} {manager} {mail_manager}"),
-          React.createElement("div",null,React.createElement(Lbl,null,"Arrivée → Restaurant"),React.createElement("textarea",{value:settings.bodyArriveeResto||"",onChange:e=>setSettings(s=>({...s,bodyArriveeResto:e.target.value})),rows:4,className:"inp",style:{resize:"vertical",fontFamily:"'JetBrains Mono',monospace",fontSize:11}})),
-          React.createElement("div",null,React.createElement(Lbl,null,"Arrivée → IT"),React.createElement("textarea",{value:settings.bodyArriveeIT||"",onChange:e=>setSettings(s=>({...s,bodyArriveeIT:e.target.value})),rows:4,className:"inp",style:{resize:"vertical",fontFamily:"'JetBrains Mono',monospace",fontSize:11}})),
-          React.createElement("div",null,React.createElement(Lbl,null,"Départ → Restaurant"),React.createElement("textarea",{value:settings.bodyDepartResto||"",onChange:e=>setSettings(s=>({...s,bodyDepartResto:e.target.value})),rows:4,className:"inp",style:{resize:"vertical",fontFamily:"'JetBrains Mono',monospace",fontSize:11}})),
-          React.createElement("div",null,React.createElement(Lbl,null,"Départ → IT"),React.createElement("textarea",{value:settings.bodyDepartIT||"",onChange:e=>setSettings(s=>({...s,bodyDepartIT:e.target.value})),rows:4,className:"inp",style:{resize:"vertical",fontFamily:"'JetBrains Mono',monospace",fontSize:11}}))
-            ))
+          React.createElement(EditeurTextesMails,{settings,setSettings,showToast})
         ),
         tab==="historique"&&React.createElement(VueHistorique,{histo:histo||[]}),
         tab==="archives"&&React.createElement(VueArchives,{badges,setBadges,showToast,addLog}),
@@ -15105,31 +14752,11 @@ useEffect(()=>{
       ),
       React.createElement("div",{className:"nav-links",style:{display:"flex",alignItems:"center",gap:1,flex:1,overflow:"hidden"}},
         visibleNav.map(n=>React.createElement("button",{key:n.id,onClick:()=>setView(n.id),className:"nav-item"+(navActif(n.id)?" active":""),style:{fontSize:11,padding:"5px 8px",flexShrink:0}},
-          React.createElement(IosIcon,{id:n.id,size:17,filled:navActif(n.id)}),n.label,
-          false&&React.createElement("span",{style:{background:"var(--red)",color:"#fff",borderRadius:999,fontSize:8,fontWeight:700,padding:"1px 4px",marginLeft:2}},fssOpenCount)
+          React.createElement(IosIcon,{id:n.id,size:17,filled:navActif(n.id)}),n.label
         ))
       ),
       React.createElement("div",{style:{marginLeft:8,flexShrink:0}},toolbarButtons)
     ),
-    React.createElement("div",{className:"mobile-nav no-print"},
-      React.createElement("div",{className:"ios-tabs"},
-        iosGroupes.map(g=>React.createElement("button",{key:g.cle,type:"button",onClick:()=>g.ids.length===1?setView(g.ids[0]):setGrpOuvert(g.cle),className:"ios-tab"+(g.ids.some(id=>navActif(id))?" on":""),"aria-label":g.label},
-          React.createElement(IosIcon,{id:g.icon,filled:g.ids.some(id=>navActif(id))}),
-          React.createElement("span",{className:"tlbl"},g.court),
-          g.compte?React.createElement("span",{className:"tb"},g.compte):null)),
-        React.createElement("button",{type:"button",onClick:()=>setShowMore(true),className:"ios-tab","aria-label":"Compte"},
-          React.createElement(IosIcon,{id:"collaborateurs"}),React.createElement("span",{className:"tlbl"},"Compte"))
-      )
-    ),
-    grpOuvert&&(()=>{const g=iosGroupes.find(x=>x.cle===grpOuvert);if(!g)return null;
-      const it=id=>{const n=visibleNav.find(x=>x.id===id);return n&&{label:menuLib(id,n.label,!g.l.some(x=>x[0]==="#")),icon:id,onClick:()=>setView(id),compte:id==="coherence"&&canAccess("coherence")?nbCoh:0};};
-      const items=[];let grp=null;g.l.forEach(id=>{if(id[0]==="#"){grp={label:id.slice(1),icon:MENU_ICONES[id.slice(1)]||null,groupe:[]};items.push(grp);}else{const x=it(id);if(x)(grp?grp.groupe:items).push(x);}});
-      return React.createElement(IosSheet,{title:g.label,onClose:()=>setGrpOuvert(null),items});})(),
-    showMore&&React.createElement(IosSheet,{title:session&&session.label?("Connecté : "+session.label):null,onClose:()=>setShowMore(false),items:[
-      ...(window._espace&&window._espace.admin?[{label:"Changer d'espace",icon:"collaborateurs",groupe:ESPACES.filter(([k])=>k!==window._espace.actuel).map(([k,l])=>({label:k?(k==="it"||k==="fleet"?l:"Accueil "+l):"Revenir à mon espace",icon:"accueil",onClick:()=>window._espace.changer(k)}))}]:[]),
-      {label:"Mentions légales et confidentialité",onClick:()=>window.dispatchEvent(new CustomEvent("ouvrir-legal",{detail:"mentions"}))},
-      session&&{label:"Déconnexion",icon:"logout",danger:true,onClick:logout}
-    ]}),
     React.createElement("main",{style:{width:"100%",padding:"16px 20px"}},view==="accueil"&&React.createElement(CarteInstall,{showToast}),view==="accueil"&&React.createElement(CarteNotifs,{showToast}),view==="accueil"&&!isIT&&React.createElement(CompteurMails,{alerteSeule:true}),renderView())
   );
 }
@@ -15222,7 +14849,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v170';var affiche=false,dernier=0;
+    var VERSION_PAGE='v171';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
