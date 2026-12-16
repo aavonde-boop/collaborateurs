@@ -1644,9 +1644,14 @@ function IndicateursTDB({badges,setView,fssData}){
   const dep=B.filter(b=>b.statut!=="Archivé"&&b.date_sortie_prevue&&b.date_sortie_prevue>=auj&&b.date_sortie_prevue<=dans7);
   const mvt7=J7.map(d=>arr.filter(b=>b.date_entree===d).length+dep.filter(b=>b.date_sortie_prevue===d).length);
   const recup=B.filter(b=>b.statut==="À récupérer");
+  const vivants=B.filter(b=>b.statut!=="Archivé"&&!b.vip);const sansMat=b=>!b.matricule||String(b.matricule)==="0";
+  const aComp=vivants.filter(b=>sansMat(b)||!b.serie);const nSansMat=vivants.filter(sansMat).length;
+  const il30=iso(Date.now()-30*864e5);const sansBadge=B.filter(b=>b.statut!=="Archivé"&&b.statut!=="À récupérer"&&!String(b.serie||"").trim()&&(b.statut==="Futur arrivant"||(b.date_entree&&String(b.date_entree).slice(0,10)>=il30)));
   const site1=hex?[]:[tuile("a",actifs.length,"Collaborateurs actifs","",{t:"ligne",v:serieActifs,leg:"30 jours"},"collaborateurs"),
     tuile("b",arr.length+dep.length,"Arrivées / départs à venir",arr.length+" arrivée"+(arr.length>1?"s":"")+" · "+dep.length+" départ"+(dep.length>1?"s":""),{t:"barres",v:mvt7,leg:"7 prochains jours"},"arrivees"),
-    tuile("c",recup.length,"Badges à récupérer","départs dont le badge n'est pas rendu",{t:"points",v:parJour(B.filter(b=>b.statut==="À récupérer"||b.statut==="Archivé"),sortie,J14),leg:"départs · 14 jours"},"collaborateurs",true)];
+    tuile("c",recup.length,"Badges à récupérer","départs dont le badge n'est pas rendu",{t:"points",v:parJour(B.filter(b=>b.statut==="À récupérer"||b.statut==="Archivé"),sortie,J14),leg:"départs · 14 jours"},"collaborateurs",true),
+    tuile("c2",aComp.length,"Fiches à compléter",nSansMat+" sans matricule · "+vivants.filter(b=>!b.serie).length+" sans badge",{t:"jauge",n:aComp.length,tot:vivants.length},"collaborateurs",true),
+    tuile("c3",sansBadge.length,"Sans badge","arrivées récentes et à venir",{t:"barres",v:J14.map((d,i)=>sansBadge.filter(b=>String(b.date_entree||"").slice(0,10)===iso(Date.now()+(i-6)*864e5)).length),leg:"arrivées · ±7 jours"},"arrivees",true)];
   // Field Support
   const F=fssData||[];const age=f=>{const d=String(f.dateEvt||"").slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(d)?Math.max(0,Math.round((Date.now()-new Date(d+"T00:00:00"))/864e5)):0;};
   const fAT=F.filter(f=>f.statut==="A traiter"&&!fssPlusTard(f));const fEC=F.filter(f=>f.statut==="En cours");const fOuv=F.filter(f=>f.statut==="A traiter"||f.statut==="En cours");
@@ -8785,9 +8790,14 @@ function IndicateursTDB({badges,setView,fssData}){
   const dep=B.filter(b=>b.statut!=="Archivé"&&b.date_sortie_prevue&&b.date_sortie_prevue>=auj&&b.date_sortie_prevue<=dans7);
   const mvt7=J7.map(d=>arr.filter(b=>b.date_entree===d).length+dep.filter(b=>b.date_sortie_prevue===d).length);
   const recup=B.filter(b=>b.statut==="À récupérer");
+  const vivants=B.filter(b=>b.statut!=="Archivé"&&!b.vip);const sansMat=b=>!b.matricule||String(b.matricule)==="0";
+  const aComp=vivants.filter(b=>sansMat(b)||!b.serie);const nSansMat=vivants.filter(sansMat).length;
+  const il30=iso(Date.now()-30*864e5);const sansBadge=B.filter(b=>b.statut!=="Archivé"&&b.statut!=="À récupérer"&&!String(b.serie||"").trim()&&(b.statut==="Futur arrivant"||(b.date_entree&&String(b.date_entree).slice(0,10)>=il30)));
   const site1=hex?[]:[tuile("a",actifs.length,"Collaborateurs actifs","",{t:"ligne",v:serieActifs,leg:"30 jours"},"collaborateurs"),
     tuile("b",arr.length+dep.length,"Arrivées / départs à venir",arr.length+" arrivée"+(arr.length>1?"s":"")+" · "+dep.length+" départ"+(dep.length>1?"s":""),{t:"barres",v:mvt7,leg:"7 prochains jours"},"arrivees"),
-    tuile("c",recup.length,"Badges à récupérer","départs dont le badge n'est pas rendu",{t:"points",v:parJour(B.filter(b=>b.statut==="À récupérer"||b.statut==="Archivé"),sortie,J14),leg:"départs · 14 jours"},"collaborateurs",true)];
+    tuile("c",recup.length,"Badges à récupérer","départs dont le badge n'est pas rendu",{t:"points",v:parJour(B.filter(b=>b.statut==="À récupérer"||b.statut==="Archivé"),sortie,J14),leg:"départs · 14 jours"},"collaborateurs",true),
+    tuile("c2",aComp.length,"Fiches à compléter",nSansMat+" sans matricule · "+vivants.filter(b=>!b.serie).length+" sans badge",{t:"jauge",n:aComp.length,tot:vivants.length},"collaborateurs",true),
+    tuile("c3",sansBadge.length,"Sans badge","arrivées récentes et à venir",{t:"barres",v:J14.map((d,i)=>sansBadge.filter(b=>String(b.date_entree||"").slice(0,10)===iso(Date.now()+(i-6)*864e5)).length),leg:"arrivées · ±7 jours"},"arrivees",true)];
   // Field Support
   const F=fssData||[];const age=f=>{const d=String(f.dateEvt||"").slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(d)?Math.max(0,Math.round((Date.now()-new Date(d+"T00:00:00"))/864e5)):0;};
   const fAT=F.filter(f=>f.statut==="A traiter"&&!fssPlusTard(f));const fEC=F.filter(f=>f.statut==="En cours");const fOuv=F.filter(f=>f.statut==="A traiter"||f.statut==="En cours");
@@ -15212,7 +15222,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v168';var affiche=false,dernier=0;
+    var VERSION_PAGE='v169';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
