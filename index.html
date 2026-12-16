@@ -862,6 +862,14 @@ html body.dark .ios-head,html body.dark .cc-top{background:transparent!important
 <body>
 <div id="root"></div>
 <script type="text/plain" id="app-desktop">
+// ── Textes courts (recommandés) : nom du demandeur affiché une seule fois, en court ──
+const recNorm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]+/g," ").trim();
+const recNomCourt=v=>{const s=String(v||"").replace(/^[A-Za-zÀ-ÿ]{1,6}\s*\/\s*/,"").trim();const w=s.split(/\s+/).filter(Boolean);if(!w.length)return "";
+  const cap=m=>m.split("-").map(p=>p.charAt(0).toUpperCase()+p.slice(1).toLowerCase()).join("-");
+  if(w.length===1)return w[0].length<=4?w[0].toUpperCase():cap(w[0]);return cap(w[0])+" "+w[1].charAt(0).toUpperCase()+".";};
+const recQui=x=>{const u=[];[x.service,x.demandeur].filter(Boolean).forEach(v=>{const n=recNorm(v.replace(/^[A-Za-zÀ-ÿ]{1,6}\s*\/\s*/,""));
+  if(!u.some(w=>{const m=recNorm(w.replace(/^[A-Za-zÀ-ÿ]{1,6}\s*\/\s*/,""));const ct=n.split(" ").filter(k=>k.length>2&&m.split(" ").includes(k)).length;return m.includes(n)||n.includes(m)||ct>=2;}))u.push(v);});
+  return u.map(recNomCourt).filter(Boolean).join(" · ");};
 const{useState,useMemo,useCallback,useEffect,useRef}=React;
 // ── Envoi garanti des écritures Supabase ──
 // Avec Supabase, une requête n'est envoyée que lorsqu'on attend sa réponse (await / .then).
@@ -4295,20 +4303,20 @@ function VueRecommandes({showToast,addLog,badges,session}){
   const majLP=d=>{try{const x=new Date(d);return x.toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+" à "+x.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}).replace(":","h");}catch(e){return "";}};
   const lpOk=x=>x.suivi_maj&&x.suivi_code!=="CLE"&&x.suivi_code!=="T123_ERR";
   const lpMaj=x=>lpOk(x)&&el(React.Fragment,null,
-    x.statut==="envoye"&&x.suivi_label&&el("div",{style:{fontSize:11.5,color:"var(--text2)",marginTop:4,lineHeight:1.35}},"📮 "+String(x.suivi_label).replace(/\s*Dès qu.il nous sera confié.*$/i,"")),
+    x.statut==="envoye"&&x.suivi_label&&el("div",{style:{fontSize:11.5,color:"var(--text2)",marginTop:4,lineHeight:1.35}},"📮 "+lpCourt(x.suivi_label)),
     el("div",{style:{fontSize:11,color:"var(--text3)",marginTop:3}},"Mise à jour : "+majLP(x.suivi_maj)+" · La Poste"));
   const ligneBas=x=>{const ph=photos[x.id]||{};const ok=lpOk(x);if(!ok&&!ph.depot&&!ph.ar)return null;
     const lien=(k,t)=>el("button",{type:"button",onClick:()=>ouvrirPhoto(x,k),style:{border:"none",background:"none",padding:0,cursor:"pointer",fontSize:11,color:"#1E3A8A",fontWeight:600}},t);
     return el("div",{style:{display:"flex",gap:14,alignItems:"center",flexWrap:"wrap"}},
-      ok&&x.statut==="envoye"&&x.suivi_label&&el("span",{style:{color:"var(--text2)"}},"📮 "+String(x.suivi_label).replace(/\s*Dès qu.il nous sera confié.*$/i,"")),
+      ok&&x.statut==="envoye"&&x.suivi_label&&el("span",{style:{color:"var(--text2)"}},"📮 "+lpCourt(x.suivi_label)),
       ok&&el("span",null,"Mise à jour : "+majLP(x.suivi_maj)+" · La Poste"),
       ph.depot&&lien("depot","📎 Dépôt"),ph.ar&&lien("ar","📎 AR"));};
   const lpCourt=t=>{const s0=String(t||"");const n=s0.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-    const R=[[/prete a prendre en charge/,"Pas encore déposé"],[/pas pu etre distribue|non distribue/,"Non distribué"],[/retour a l.expediteur|retourne/,"Retour en cours"],
-      [/en cours de distribution|en tournee/,"En distribution"],[/disponible|instance|a retirer|attente de retrait/,"En instance au bureau"],[/arrive.*(site|bureau|centre) de distribution/,"Arrivé au bureau distributeur"],
-      [/en transit/,"En transit"],[/trie/,"Trié au centre"],[/achemin/,"En acheminement"],[/pris en charge|depose/,"Pris en charge"]];
+    const R=[[/prete a prendre en charge/,"Pas encore déposé"],[/pas pu etre distribue|non distribue/,"Non distribué"],[/retour a l.expediteur|retourne/,"Retour"],
+      [/en cours de distribution|en tournee/,"En distribution"],[/disponible|instance|a retirer|attente de retrait/,"À retirer"],[/arrive.*(site|bureau|centre) de distribution/,"Au bureau"],
+      [/en transit/,"En transit"],[/trie/,"Trié"],[/achemin/,"En acheminement"],[/pris en charge|depose/,"Pris en charge"]];
     for(const[r,c]of R)if(r.test(n))return c;
-    return s0.replace(/^Votre (envoi|courrier) (est |a ete )?/i,"").replace(/\s*\(\d{2}\/\d{2}\)\.?$/,"").replace(/\.$/,"").replace(/^./,c=>c.toUpperCase()).slice(0,40);};
+    return s0.replace(/^Votre (envoi|courrier) (est |a ete )?/i,"").replace(/\s*\(\d{2}\/\d{2}\)\.?$/,"").replace(/\.$/,"").replace(/^./,c=>c.toUpperCase()).split(/\s+/).slice(0,3).join(" ");};
   const ligne2=x=>{const ok=lpOk(x);let lab=ok&&x.statut==="envoye"&&x.suivi_label?lpCourt(x.suivi_label):"";if(lab&&lab===etat(x)[0])lab="";
     const p=[x.distribue_le?"le "+fr(x.distribue_le):"",lab?"📮 "+lab:"",ok?"màj "+majLP(x.suivi_maj):""].filter(Boolean);if(!p.length)return null;
     return el("div",{title:(x.suivi_label?"La Poste : "+x.suivi_label+"\n":"")+(ok?"Mise à jour : "+majLP(x.suivi_maj)+" · La Poste":""),style:{fontSize:11,color:"var(--text3)",marginTop:3,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:280}},p.join(" · "));};
@@ -4464,11 +4472,11 @@ el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mob
       !vis.length?el("div",{style:{padding:28,textAlign:"center",fontSize:13.5,color:"var(--text2)"}},L.length?"Aucun recommandé dans cette liste.":"Aucun recommandé enregistré pour l'instant."):
       mobile?el("div",null,vis.map(x=>{const[t,c,b]=etat(x);const ph=photos[x.id]||{};return el("div",{key:x.id,style:{padding:"12px 14px",borderTop:"1px solid var(--border)"}},
         el("div",{style:{display:"flex",justifyContent:"space-between",gap:8,alignItems:"flex-start"}},
-          el("div",{style:{minWidth:0}},el("div",{style:{fontWeight:700,fontSize:14,color:"var(--text)"}},x.destinataire),
+          el("div",{style:{minWidth:0}},el("div",{style:{fontWeight:700,fontSize:14,color:"var(--text)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},title:x.destinataire},x.destinataire),
             el("a",{href:suivi(x.numero),target:"_blank",rel:"noopener",style:{fontFamily:"ui-monospace,monospace",fontSize:12.5,fontWeight:700,color:"var(--text2)",textDecoration:"none"}},numF(x.numero)),
-            el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:2}},"Envoyé le "+fr(x.envoye_le)+(heureDep(x)?" à "+heureDep(x):"")+([x.service,x.demandeur].filter(Boolean).length?" · "+[x.service,x.demandeur].filter(Boolean).join(" · "):""))),
+            el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:2}},String(fr(x.envoye_le)).slice(0,5)+(heureDep(x)?" · "+heureDep(x):"")+(recQui(x)?" · "+recQui(x):""))),
           pill(t,c,b)),
-        x.suivi_label&&el("div",{style:{fontSize:12,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:6}},"📮 "+x.suivi_label+(x.suivi_date?" ("+new Date(x.suivi_date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+")":"")),
+        x.suivi_label&&el("div",{style:{fontSize:12,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:6}},"📮 "+lpCourt(x.suivi_label)+(x.suivi_date?" ("+new Date(x.suivi_date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+")":"")),
         el("div",{style:{display:"flex",gap:8,marginTop:8,flexWrap:"wrap",alignItems:"center"}},
           el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 12px"},onClick:()=>{setLecture("");setForm({...x,numero:numF(x.numero),heure:heureDep(x).replace("h",":")});}},"✎ Modifier"),
           ph.depot&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"depot"),style:{border:"none",background:"none",cursor:"pointer",fontSize:12,color:"#1E3A8A",fontWeight:600}},"📎 Dépôt"),
@@ -4480,7 +4488,7 @@ el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mob
           el("td",{style:{...td,whiteSpace:"nowrap"}},el("a",{href:suivi(x.numero),target:"_blank",rel:"noopener",title:"Suivre sur laposte.fr",style:{fontFamily:"ui-monospace,monospace",fontWeight:700,color:"var(--text)",textDecoration:"none",borderBottom:"1px dashed var(--text3)"}},numF(x.numero)),
             el("div",{style:{fontSize:11.5,color:"var(--text3)",whiteSpace:"nowrap"}},x.type+(x.avec_ar?" · avec AR":""),(photos[x.id]||{}).depot&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"depot"),style:{border:"none",background:"none",padding:0,marginLeft:8,cursor:"pointer",fontSize:11.5,color:"#1E3A8A",fontWeight:600}},"📎 Dépôt"),(photos[x.id]||{}).ar&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"ar"),style:{border:"none",background:"none",padding:0,marginLeft:8,cursor:"pointer",fontSize:11.5,color:"#1E3A8A",fontWeight:600}},"📎 AR"))),
           el("td",{style:td},el("b",null,x.destinataire),x.adresse&&el("div",{style:{fontSize:11.5,color:"var(--text3)",maxWidth:240,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},title:x.adresse},x.adresse.replace(/\n/g,", "))),
-          el("td",{style:{...td,color:"var(--text2)"}},x.service||x.demandeur||"—",x.service&&x.demandeur&&el("div",{style:{fontSize:11.5,color:"var(--text3)"}},x.demandeur)),
+          el("td",{style:{...td,color:"var(--text2)"}},recQui(x)||"—"),
           el("td",{style:{...td,maxWidth:280}},pill(t,c,b),ligne2(x),
             false?el("div",{style:{display:"flex",gap:8,marginTop:4}},
               (photos[x.id]||{}).depot&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"depot"),style:{border:"none",background:"none",padding:0,cursor:"pointer",fontSize:11.5,color:"#1E3A8A",fontWeight:600}},"📎 Dépôt"),
@@ -7683,6 +7691,14 @@ try{ReactDOM.createRoot(document.getElementById("root")).render(React.createElem
 catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;font-family:monospace"><h2 style="color:red">Erreur</h2><pre>'+e.message+'</pre></div>';}
 </script>
 <script type="text/plain" id="app-ios">
+// ── Textes courts (recommandés) : nom du demandeur affiché une seule fois, en court ──
+const recNorm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]+/g," ").trim();
+const recNomCourt=v=>{const s=String(v||"").replace(/^[A-Za-zÀ-ÿ]{1,6}\s*\/\s*/,"").trim();const w=s.split(/\s+/).filter(Boolean);if(!w.length)return "";
+  const cap=m=>m.split("-").map(p=>p.charAt(0).toUpperCase()+p.slice(1).toLowerCase()).join("-");
+  if(w.length===1)return w[0].length<=4?w[0].toUpperCase():cap(w[0]);return cap(w[0])+" "+w[1].charAt(0).toUpperCase()+".";};
+const recQui=x=>{const u=[];[x.service,x.demandeur].filter(Boolean).forEach(v=>{const n=recNorm(v.replace(/^[A-Za-zÀ-ÿ]{1,6}\s*\/\s*/,""));
+  if(!u.some(w=>{const m=recNorm(w.replace(/^[A-Za-zÀ-ÿ]{1,6}\s*\/\s*/,""));const ct=n.split(" ").filter(k=>k.length>2&&m.split(" ").includes(k)).length;return m.includes(n)||n.includes(m)||ct>=2;}))u.push(v);});
+  return u.map(recNomCourt).filter(Boolean).join(" · ");};
 // ── Style iPhone : émojis remplacés par des icônes façon iOS (Framework7 Icons, licence MIT) ──
 // • Boutons « émoji seul » (✏️ 🗑️ 🧹 ⚙️ …) → icône seule. • Titres de page (h1, h2) → émoji retiré.
 // • Partout ailleurs (textes, cartes, messages, listes) → chaque émoji devient une icône dans le texte.
@@ -11367,20 +11383,20 @@ function VueRecommandes({showToast,addLog,badges,session}){
   const majLP=d=>{try{const x=new Date(d);return x.toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+" à "+x.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}).replace(":","h");}catch(e){return "";}};
   const lpOk=x=>x.suivi_maj&&x.suivi_code!=="CLE"&&x.suivi_code!=="T123_ERR";
   const lpMaj=x=>lpOk(x)&&el(React.Fragment,null,
-    x.statut==="envoye"&&x.suivi_label&&el("div",{style:{fontSize:11.5,color:"var(--text2)",marginTop:4,lineHeight:1.35}},"📮 "+String(x.suivi_label).replace(/\s*Dès qu.il nous sera confié.*$/i,"")),
+    x.statut==="envoye"&&x.suivi_label&&el("div",{style:{fontSize:11.5,color:"var(--text2)",marginTop:4,lineHeight:1.35}},"📮 "+lpCourt(x.suivi_label)),
     el("div",{style:{fontSize:11,color:"var(--text3)",marginTop:3}},"Mise à jour : "+majLP(x.suivi_maj)+" · La Poste"));
   const ligneBas=x=>{const ph=photos[x.id]||{};const ok=lpOk(x);if(!ok&&!ph.depot&&!ph.ar)return null;
     const lien=(k,t)=>el("button",{type:"button",onClick:()=>ouvrirPhoto(x,k),style:{border:"none",background:"none",padding:0,cursor:"pointer",fontSize:11,color:"#1E3A8A",fontWeight:600}},t);
     return el("div",{style:{display:"flex",gap:14,alignItems:"center",flexWrap:"wrap"}},
-      ok&&x.statut==="envoye"&&x.suivi_label&&el("span",{style:{color:"var(--text2)"}},"📮 "+String(x.suivi_label).replace(/\s*Dès qu.il nous sera confié.*$/i,"")),
+      ok&&x.statut==="envoye"&&x.suivi_label&&el("span",{style:{color:"var(--text2)"}},"📮 "+lpCourt(x.suivi_label)),
       ok&&el("span",null,"Mise à jour : "+majLP(x.suivi_maj)+" · La Poste"),
       ph.depot&&lien("depot","📎 Dépôt"),ph.ar&&lien("ar","📎 AR"));};
   const lpCourt=t=>{const s0=String(t||"");const n=s0.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-    const R=[[/prete a prendre en charge/,"Pas encore déposé"],[/pas pu etre distribue|non distribue/,"Non distribué"],[/retour a l.expediteur|retourne/,"Retour en cours"],
-      [/en cours de distribution|en tournee/,"En distribution"],[/disponible|instance|a retirer|attente de retrait/,"En instance au bureau"],[/arrive.*(site|bureau|centre) de distribution/,"Arrivé au bureau distributeur"],
-      [/en transit/,"En transit"],[/trie/,"Trié au centre"],[/achemin/,"En acheminement"],[/pris en charge|depose/,"Pris en charge"]];
+    const R=[[/prete a prendre en charge/,"Pas encore déposé"],[/pas pu etre distribue|non distribue/,"Non distribué"],[/retour a l.expediteur|retourne/,"Retour"],
+      [/en cours de distribution|en tournee/,"En distribution"],[/disponible|instance|a retirer|attente de retrait/,"À retirer"],[/arrive.*(site|bureau|centre) de distribution/,"Au bureau"],
+      [/en transit/,"En transit"],[/trie/,"Trié"],[/achemin/,"En acheminement"],[/pris en charge|depose/,"Pris en charge"]];
     for(const[r,c]of R)if(r.test(n))return c;
-    return s0.replace(/^Votre (envoi|courrier) (est |a ete )?/i,"").replace(/\s*\(\d{2}\/\d{2}\)\.?$/,"").replace(/\.$/,"").replace(/^./,c=>c.toUpperCase()).slice(0,40);};
+    return s0.replace(/^Votre (envoi|courrier) (est |a ete )?/i,"").replace(/\s*\(\d{2}\/\d{2}\)\.?$/,"").replace(/\.$/,"").replace(/^./,c=>c.toUpperCase()).split(/\s+/).slice(0,3).join(" ");};
   const ligne2=x=>{const ok=lpOk(x);let lab=ok&&x.statut==="envoye"&&x.suivi_label?lpCourt(x.suivi_label):"";if(lab&&lab===etat(x)[0])lab="";
     const p=[x.distribue_le?"le "+fr(x.distribue_le):"",lab?"📮 "+lab:"",ok?"màj "+majLP(x.suivi_maj):""].filter(Boolean);if(!p.length)return null;
     return el("div",{title:(x.suivi_label?"La Poste : "+x.suivi_label+"\n":"")+(ok?"Mise à jour : "+majLP(x.suivi_maj)+" · La Poste":""),style:{fontSize:11,color:"var(--text3)",marginTop:3,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:280}},p.join(" · "));};
@@ -11536,11 +11552,11 @@ el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mob
       !vis.length?el("div",{style:{padding:28,textAlign:"center",fontSize:13.5,color:"var(--text2)"}},L.length?"Aucun recommandé dans cette liste.":"Aucun recommandé enregistré pour l'instant."):
       mobile?el("div",null,vis.map(x=>{const[t,c,b]=etat(x);const ph=photos[x.id]||{};return el("div",{key:x.id,style:{padding:"12px 14px",borderTop:"1px solid var(--border)"}},
         el("div",{style:{display:"flex",justifyContent:"space-between",gap:8,alignItems:"flex-start"}},
-          el("div",{style:{minWidth:0}},el("div",{style:{fontWeight:700,fontSize:14,color:"var(--text)"}},x.destinataire),
+          el("div",{style:{minWidth:0}},el("div",{style:{fontWeight:700,fontSize:14,color:"var(--text)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},title:x.destinataire},x.destinataire),
             el("a",{href:suivi(x.numero),target:"_blank",rel:"noopener",style:{fontFamily:"ui-monospace,monospace",fontSize:12.5,fontWeight:700,color:"var(--text2)",textDecoration:"none"}},numF(x.numero)),
-            el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:2}},"Envoyé le "+fr(x.envoye_le)+(heureDep(x)?" à "+heureDep(x):"")+([x.service,x.demandeur].filter(Boolean).length?" · "+[x.service,x.demandeur].filter(Boolean).join(" · "):""))),
+            el("div",{style:{fontSize:12,color:"var(--text3)",marginTop:2}},String(fr(x.envoye_le)).slice(0,5)+(heureDep(x)?" · "+heureDep(x):"")+(recQui(x)?" · "+recQui(x):""))),
           pill(t,c,b)),
-        x.suivi_label&&el("div",{style:{fontSize:12,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:6}},"📮 "+x.suivi_label+(x.suivi_date?" ("+new Date(x.suivi_date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+")":"")),
+        x.suivi_label&&el("div",{style:{fontSize:12,color:x.suivi_code==="INCONNU"||x.suivi_code==="CLE"?"#B45309":"var(--text2)",marginTop:6}},"📮 "+lpCourt(x.suivi_label)+(x.suivi_date?" ("+new Date(x.suivi_date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+")":"")),
         el("div",{style:{display:"flex",gap:8,marginTop:8,flexWrap:"wrap",alignItems:"center"}},
           el("button",{type:"button",className:"btn btn-outline",style:{fontSize:12.5,padding:"6px 12px"},onClick:()=>{setLecture("");setForm({...x,numero:numF(x.numero),heure:heureDep(x).replace("h",":")});}},"✎ Modifier"),
           ph.depot&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"depot"),style:{border:"none",background:"none",cursor:"pointer",fontSize:12,color:"#1E3A8A",fontWeight:600}},"📎 Dépôt"),
@@ -11552,7 +11568,7 @@ el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mob
           el("td",{style:{...td,whiteSpace:"nowrap"}},el("a",{href:suivi(x.numero),target:"_blank",rel:"noopener",title:"Suivre sur laposte.fr",style:{fontFamily:"ui-monospace,monospace",fontWeight:700,color:"var(--text)",textDecoration:"none",borderBottom:"1px dashed var(--text3)"}},numF(x.numero)),
             el("div",{style:{fontSize:11.5,color:"var(--text3)",whiteSpace:"nowrap"}},x.type+(x.avec_ar?" · avec AR":""),(photos[x.id]||{}).depot&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"depot"),style:{border:"none",background:"none",padding:0,marginLeft:8,cursor:"pointer",fontSize:11.5,color:"#1E3A8A",fontWeight:600}},"📎 Dépôt"),(photos[x.id]||{}).ar&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"ar"),style:{border:"none",background:"none",padding:0,marginLeft:8,cursor:"pointer",fontSize:11.5,color:"#1E3A8A",fontWeight:600}},"📎 AR"))),
           el("td",{style:td},el("b",null,x.destinataire),x.adresse&&el("div",{style:{fontSize:11.5,color:"var(--text3)",maxWidth:240,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},title:x.adresse},x.adresse.replace(/\n/g,", "))),
-          el("td",{style:{...td,color:"var(--text2)"}},x.service||x.demandeur||"—",x.service&&x.demandeur&&el("div",{style:{fontSize:11.5,color:"var(--text3)"}},x.demandeur)),
+          el("td",{style:{...td,color:"var(--text2)"}},recQui(x)||"—"),
           el("td",{style:{...td,maxWidth:280}},pill(t,c,b),ligne2(x),
             false?el("div",{style:{display:"flex",gap:8,marginTop:4}},
               (photos[x.id]||{}).depot&&el("button",{type:"button",onClick:()=>ouvrirPhoto(x,"depot"),style:{border:"none",background:"none",padding:0,cursor:"pointer",fontSize:11.5,color:"#1E3A8A",fontWeight:600}},"📎 Dépôt"),
