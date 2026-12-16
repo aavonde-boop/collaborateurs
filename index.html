@@ -4570,7 +4570,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
           background:cpt.mois>=cpt.par_mois||cpt.jour>=cpt.par_jour?"#FEF3C7":"var(--surface2)",color:cpt.mois>=cpt.par_mois||cpt.jour>=cpt.par_jour?"#B45309":"var(--text2)",border:"1px solid var(--border)"}},
           "📷 Lectures photo : "+cpt.mois+"/"+cpt.par_mois+" ce mois · "+cpt.jour+"/"+cpt.par_jour+" aujourd'hui")),
       el("div",{style:{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",width:mobile?"100%":"auto"},className:mobile?"rec-actions":""},lecture&&!form&&!ar&&el("span",{style:{fontSize:12,color:"var(--text3)"}},lecture),
-enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick:()=>setLots({vus:{}}),style:{whiteSpace:"nowrap"}},mobile?"🔎 La Poste":"🔎 Vérifier sur La Poste"),
+false&&enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick:()=>setLots({vus:{}}),style:{whiteSpace:"nowrap"}},mobile?"🔎 La Poste":"🔎 Vérifier sur La Poste"),
         el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mobile?{whiteSpace:"nowrap"}:null},mobile?"+ Nouveau":"+ Nouveau recommandé"))),
     el("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:mobile?6:12,marginBottom:14}},kpi(L.filter(x=>String(x.envoye_le).slice(0,7)===mois).length,"Envoyés ce mois-ci"),kpi(enCours.length,"En cours","en attente d'AR"),
       kpi(relance.length,"À relancer","sans AR depuis plus de 15 jours"),kpi(L.filter(x=>x.statut==="distribue"&&String(x.distribue_le||"").slice(0,7)===mois).length,"AR reçus ce mois-ci")),
@@ -11805,7 +11805,7 @@ function VueRecommandes({showToast,addLog,badges,session}){
           background:cpt.mois>=cpt.par_mois||cpt.jour>=cpt.par_jour?"#FEF3C7":"var(--surface2)",color:cpt.mois>=cpt.par_mois||cpt.jour>=cpt.par_jour?"#B45309":"var(--text2)",border:"1px solid var(--border)"}},
           "📷 Lectures photo : "+cpt.mois+"/"+cpt.par_mois+" ce mois · "+cpt.jour+"/"+cpt.par_jour+" aujourd'hui")),
       el("div",{style:{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",width:mobile?"100%":"auto"},className:mobile?"rec-actions":""},lecture&&!form&&!ar&&el("span",{style:{fontSize:12,color:"var(--text3)"}},lecture),
-enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick:()=>setLots({vus:{}}),style:{whiteSpace:"nowrap"}},mobile?"🔎 La Poste":"🔎 Vérifier sur La Poste"),
+false&&enCours.length>0&&el("button",{type:"button",className:"btn btn-outline",onClick:()=>setLots({vus:{}}),style:{whiteSpace:"nowrap"}},mobile?"🔎 La Poste":"🔎 Vérifier sur La Poste"),
         el("button",{type:"button",className:"btn btn-primary",onClick:nouveau,style:mobile?{whiteSpace:"nowrap"}:null},mobile?"+ Nouveau":"+ Nouveau recommandé"))),
     el("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:mobile?6:12,marginBottom:14}},kpi(L.filter(x=>String(x.envoye_le).slice(0,7)===mois).length,"Envoyés ce mois-ci"),kpi(enCours.length,"En cours","en attente d'AR"),
       kpi(relance.length,"À relancer","sans AR depuis plus de 15 jours"),kpi(L.filter(x=>x.statut==="distribue"&&String(x.distribue_le||"").slice(0,7)===mois).length,"AR reçus ce mois-ci")),
@@ -15222,7 +15222,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v169';var affiche=false,dernier=0;
+    var VERSION_PAGE='v170';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
