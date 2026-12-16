@@ -862,14 +862,14 @@ html body.dark .ios-head,html body.dark .cc-top{background:transparent!important
 <body>
 <div id="root"></div>
 <script type="text/plain" id="app-desktop">
-// ── Textes courts (recommandés) : nom du demandeur affiché une seule fois, en court ──
+// ── Recommandés : nom du demandeur affiché une seule fois (nom complet) ──
 const recNorm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]+/g," ").trim();
 const recNomCourt=v=>{const s=String(v||"").replace(/^[A-Za-zÀ-ÿ]{1,6}\s*\/\s*/,"").trim();const w=s.split(/\s+/).filter(Boolean);if(!w.length)return "";
   const cap=m=>m.split("-").map(p=>p.charAt(0).toUpperCase()+p.slice(1).toLowerCase()).join("-");
   if(w.length===1)return w[0].length<=4?w[0].toUpperCase():cap(w[0]);return cap(w[0])+" "+w[1].charAt(0).toUpperCase()+".";};
 const recQui=x=>{const u=[];[x.service,x.demandeur].filter(Boolean).forEach(v=>{const n=recNorm(v.replace(/^[A-Za-zÀ-ÿ]{1,6}\s*\/\s*/,""));
   if(!u.some(w=>{const m=recNorm(w.replace(/^[A-Za-zÀ-ÿ]{1,6}\s*\/\s*/,""));const ct=n.split(" ").filter(k=>k.length>2&&m.split(" ").includes(k)).length;return m.includes(n)||n.includes(m)||ct>=2;}))u.push(v);});
-  return u.map(recNomCourt).filter(Boolean).join(" · ");};
+  return u.map(v=>String(v).trim()).filter(Boolean).join(" · ");};
 const{useState,useMemo,useCallback,useEffect,useRef}=React;
 // ── Envoi garanti des écritures Supabase ──
 // Avec Supabase, une requête n'est envoyée que lorsqu'on attend sa réponse (await / .then).
@@ -7691,14 +7691,14 @@ try{ReactDOM.createRoot(document.getElementById("root")).render(React.createElem
 catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;font-family:monospace"><h2 style="color:red">Erreur</h2><pre>'+e.message+'</pre></div>';}
 </script>
 <script type="text/plain" id="app-ios">
-// ── Textes courts (recommandés) : nom du demandeur affiché une seule fois, en court ──
+// ── Recommandés : nom du demandeur affiché une seule fois (nom complet) ──
 const recNorm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]+/g," ").trim();
 const recNomCourt=v=>{const s=String(v||"").replace(/^[A-Za-zÀ-ÿ]{1,6}\s*\/\s*/,"").trim();const w=s.split(/\s+/).filter(Boolean);if(!w.length)return "";
   const cap=m=>m.split("-").map(p=>p.charAt(0).toUpperCase()+p.slice(1).toLowerCase()).join("-");
   if(w.length===1)return w[0].length<=4?w[0].toUpperCase():cap(w[0]);return cap(w[0])+" "+w[1].charAt(0).toUpperCase()+".";};
 const recQui=x=>{const u=[];[x.service,x.demandeur].filter(Boolean).forEach(v=>{const n=recNorm(v.replace(/^[A-Za-zÀ-ÿ]{1,6}\s*\/\s*/,""));
   if(!u.some(w=>{const m=recNorm(w.replace(/^[A-Za-zÀ-ÿ]{1,6}\s*\/\s*/,""));const ct=n.split(" ").filter(k=>k.length>2&&m.split(" ").includes(k)).length;return m.includes(n)||n.includes(m)||ct>=2;}))u.push(v);});
-  return u.map(recNomCourt).filter(Boolean).join(" · ");};
+  return u.map(v=>String(v).trim()).filter(Boolean).join(" · ");};
 // ── Style iPhone : émojis remplacés par des icônes façon iOS (Framework7 Icons, licence MIT) ──
 // • Boutons « émoji seul » (✏️ 🗑️ 🧹 ⚙️ …) → icône seule. • Titres de page (h1, h2) → émoji retiré.
 // • Partout ailleurs (textes, cartes, messages, listes) → chaque émoji devient une icône dans le texte.
