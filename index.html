@@ -1264,7 +1264,7 @@ function sessionFromSettings(user,st){
   }
   const role=entry.role||"user";
   const perms=role==="admin"?DEFAULT_PERMS:role==="it"?IT_PERMS:role==="badge"?BADGE_PERMS:role==="fleet"?FLEET_PERMS:(entry.perms||DEFAULT_PERMS);
-  return{role,email:user.email,label:entry.label||user.email,perms,site:entry.site||"Levallois",parking:role==="admin"||role==="fleet"};
+  return{role,email:user.email,label:entry.label||user.email,perms,site:entry.site||"Levallois",parking:role==="admin"||role==="fleet",bloque:role==="admin"?[]:(Array.isArray(entry.bloque)?entry.bloque:[])};
 }
 const IT_PERMS={accueil:PERM_READ,collaborateurs:PERM_NONE,casiers:PERM_NONE,rapport:PERM_READ,impression:PERM_NONE,historique:PERM_NONE,archives:PERM_NONE,field_support:PERM_WRITE,colis:PERM_NONE};
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
@@ -1628,7 +1628,7 @@ function IndicateursTDB({badges,setView,fssData}){
   const graph=(g,col)=>{if(!g)return null;const v=g.t==="ligne"?gLigne(g.v,col):g.t==="points"?gPoints(g.v,col):g.t==="barres"?gBarres(g.v,col):g.t==="anneau"?gAnneau(g.n,g.tot,col):g.t==="jauge"?gJauge(g.n,g.tot,col):null;
     if(!v)return null;return el("div",{style:{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:2,flexShrink:0}},v,g.leg&&el("div",{style:{fontSize:10,color:"var(--text3)"}},g.leg));};
   const PAL=["#2563EB","#16A34A","#EA580C","#0891B2","#7C3AED","#DC2626","#CA8A04","#DB2777"];let iC=0;
-  const tuile=(k,n,label,sub,g,vue,alerte)=>{const COL=PAL[iC++%PAL.length];return el("button",{key:k,type:"button",onClick:()=>vue&&setView(vue),className:"tdb-tuile",style:{textAlign:"left",background:"linear-gradient(180deg,"+COL+"0D,var(--surface) 55%)",border:"1px solid var(--border)",borderTop:"3px solid "+COL,borderRadius:14,padding:"13px 16px 14px",cursor:vue?"pointer":"default",display:"flex",flexWrap:"wrap",alignItems:"flex-end",justifyContent:"space-between",gap:10,minHeight:92}},
+  const tuile=(k,n,label,sub,g,vue,alerte)=>{if(vue&&window._canAccess&&!window._canAccess(vue))return null;const COL=PAL[iC++%PAL.length];return el("button",{key:k,type:"button",onClick:()=>vue&&setView(vue),className:"tdb-tuile",style:{textAlign:"left",background:"linear-gradient(180deg,"+COL+"0D,var(--surface) 55%)",border:"1px solid var(--border)",borderTop:"3px solid "+COL,borderRadius:14,padding:"13px 16px 14px",cursor:vue?"pointer":"default",display:"flex",flexWrap:"wrap",alignItems:"flex-end",justifyContent:"space-between",gap:10,minHeight:92}},
     el("div",{style:{minWidth:0,flex:"1 1 110px"}},el("div",{style:{display:"flex",alignItems:"center",gap:8}},el("span",{style:{fontSize:26,fontWeight:800,lineHeight:1.1,color:COL}},n),alerte&&n>0&&el("span",{style:{fontSize:10.5,fontWeight:700,color:"#92400E",background:"#FEF3C7",borderRadius:999,padding:"2px 8px"}},"à traiter")),
       el("div",{style:{fontSize:13,fontWeight:700,color:"var(--text)",marginTop:4}},label),
       sub&&el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:2}},sub)),
@@ -6372,7 +6372,10 @@ function SettingsModal({settings,setSettings,showToast,setShowSettings,racineRef
                 React.createElement("select",{value:u.site||"Levallois",title:"Site de l'accueil",onChange:e=>{const v=e.target.value;setSettings(s=>({...s,users:(s.users||[]).map((x,j)=>j===i?{...x,site:v}:x)}));},style:{marginTop:4,marginLeft:6,padding:"3px 6px",borderRadius:5,border:"1px solid var(--border2)",fontSize:11,background:"var(--surface)",color:"var(--text)"}},
                   ["Levallois","Hexagone"].map(v=>React.createElement("option",{key:v,value:v},"Site : "+v))),
 
-                (u.role||"user")==="user"&&u.perms&&Object.entries(u.perms).filter(([,v])=>v===PERM_NONE).length>0&&React.createElement("div",{style:{fontSize:10,color:"var(--red)",marginTop:2}},"🔒 Bloqué : "+Object.entries(u.perms).filter(([,v])=>v===PERM_NONE).map(([k])=>k).join(", "))
+                (u.role||"user")==="user"&&u.perms&&Object.entries(u.perms).filter(([,v])=>v===PERM_NONE).length>0&&React.createElement("div",{style:{fontSize:10,color:"var(--red)",marginTop:2}},"🔒 Bloqué : "+Object.entries(u.perms).filter(([,v])=>v===PERM_NONE).map(([k])=>k).join(", ")),
+                (u.role||"user")!=="admin"&&React.createElement("details",{style:{marginTop:6}},
+                  React.createElement("summary",{style:{cursor:"pointer",fontSize:11.5,fontWeight:700,color:"var(--accent2)"}},"📄 Pages visibles"+((u.bloque||[]).length?" · "+(u.bloque||[]).length+" masquée"+((u.bloque||[]).length>1?"s":""):" · toutes")),
+                  React.createElement(PagesAutorisees,{u,setBloque:v=>setSettings(s=>({...s,users:(s.users||[]).map((x,j)=>j===i?{...x,bloque:v}:x)}))}))
               ),
               React.createElement("button",{onClick:()=>setSettings(s=>({...s,users:(s.users||[]).filter((_,j)=>j!==i)})),className:"btn btn-danger",style:{fontSize:11,padding:"4px 8px"}},"🗑️ Retirer")
             ))
@@ -7465,6 +7468,7 @@ useEffect(()=>{
   const fssOpenCount=fssData.filter(f=>!f.cloture&&f.statut!=="Terminée"&&!fssPlusTard(f)).length;
   const nbCoh=useMemo(()=>compterIncoherences(badges,fssData,settings&&settings.coh_ignores),[badges,fssData,settings&&settings.coh_ignores]);
   const canAccess=useCallback(viewId=>{
+    if(session&&session.role!=="admin"&&viewId!=="accueil"&&viewId!=="aide"&&(session.bloque||[]).includes(viewId))return false;
     if(viewId==="prets_vehicules"||viewId==="departs_convoyeur")return canAccess("parking");
     if(session&&session.role==="fleet")return viewId==="parking"||viewId==="aide";
     if(viewId==="aide"||viewId==="calendrier")return true;
@@ -7493,7 +7497,7 @@ useEffect(()=>{
   window._siteSession=(session&&session.role!=="admin")?(session.site||"Levallois"):"";
   const isIT=session&&session.role==="it";
   const isBadge=session&&session.role==="badge";
-  const visibleNav=nav.filter(n=>canAccess(n.id));
+  window._canAccess=canAccess;const visibleNav=nav.filter(n=>canAccess(n.id));
   window._pageAide=view;
   window._estAdmin=!!(unlocked&&session&&session.role==="admin");
   const[mlLarge,setMlLarge]=useState(()=>{try{return window.matchMedia("(min-width:1100px)").matches;}catch(e){return false;}});
@@ -7593,6 +7597,20 @@ useEffect(()=>{
 }
 
 
+function PagesAutorisees({u,setBloque}){
+  const el=React.createElement;const bl=new Set(u.bloque||[]);
+  const LIB={accueil:"Tableau de bord",field_support:"Field Support",collaborateurs:"Collaborateurs",casiers:"Casiers",rapport:"Rapport",impression:"Étiquettes",arrivees:"Arrivées / Départs",calendrier:"Calendrier",coherence:"Cohérence",parking:"Parking",prets_vehicules:"Prêts de véhicules",departs_convoyeur:"Départs convoyeur"};
+  const groupes=MENU_SECTIONS.map(([t,l])=>({t:t||LIB[l[0]]||l[0],l})).filter(g=>g.l.some(x=>x[0]!=="#"&&x!=="accueil"));
+  const basc=ids=>{const n=new Set(bl);const tous=ids.every(i=>!n.has(i));ids.forEach(i=>tous?n.add(i):n.delete(i));setBloque([...n]);};
+  return el("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:12,marginTop:8,padding:12,background:"var(--surface)",border:"1px solid var(--border)",borderRadius:8}},
+    groupes.map(g=>{const ids=g.l.filter(x=>x[0]!=="#");const tous=ids.every(i=>!bl.has(i));const aucun=ids.every(i=>bl.has(i));const sousTitres=g.l.some(x=>x[0]==="#");
+      return el("div",{key:g.t},
+        el("label",{style:{display:"flex",gap:7,alignItems:"center",fontSize:12.5,fontWeight:800,color:"var(--text)",marginBottom:4,cursor:"pointer"}},
+          el("input",{type:"checkbox",checked:tous,ref:r=>{if(r)r.indeterminate=!tous&&!aucun;},onChange:()=>basc(ids)}),g.t),
+        ids.length>1&&g.l.map(x=>x[0]==="#"?el("div",{key:x,style:{fontSize:10.5,fontWeight:700,color:"var(--text3)",textTransform:"uppercase",letterSpacing:".04em",margin:"6px 0 2px 22px"}},x.slice(1)):
+          el("label",{key:x,style:{display:"flex",gap:7,alignItems:"center",fontSize:12,color:"var(--text2)",padding:"2px 0 2px 22px",cursor:"pointer"}},
+            el("input",{type:"checkbox",checked:!bl.has(x),onChange:()=>basc([x])}),menuLib(x,LIB[x]||x,!sousTitres))));}));
+}
 function AddUserForm({settings,setSettings,showToast}){
   const[nu,setNu]=useState({email:"",label:"",role:"it"});
   const allViews=["accueil","collaborateurs","casiers","rapport","impression","historique","archives"];
@@ -8232,7 +8250,7 @@ function sessionFromSettings(user,st){
   }
   const role=entry.role||"user";
   const perms=role==="admin"?DEFAULT_PERMS:role==="it"?IT_PERMS:role==="badge"?BADGE_PERMS:role==="fleet"?FLEET_PERMS:(entry.perms||DEFAULT_PERMS);
-  return{role,email:user.email,label:entry.label||user.email,perms,site:entry.site||"Levallois",parking:role==="admin"||role==="fleet"};
+  return{role,email:user.email,label:entry.label||user.email,perms,site:entry.site||"Levallois",parking:role==="admin"||role==="fleet",bloque:role==="admin"?[]:(Array.isArray(entry.bloque)?entry.bloque:[])};
 }
 const IT_PERMS={accueil:PERM_READ,collaborateurs:PERM_NONE,casiers:PERM_NONE,rapport:PERM_READ,impression:PERM_NONE,historique:PERM_NONE,archives:PERM_NONE,field_support:PERM_WRITE,colis:PERM_NONE};
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
@@ -8596,7 +8614,7 @@ function IndicateursTDB({badges,setView,fssData}){
   const graph=(g,col)=>{if(!g)return null;const v=g.t==="ligne"?gLigne(g.v,col):g.t==="points"?gPoints(g.v,col):g.t==="barres"?gBarres(g.v,col):g.t==="anneau"?gAnneau(g.n,g.tot,col):g.t==="jauge"?gJauge(g.n,g.tot,col):null;
     if(!v)return null;return el("div",{style:{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:2,flexShrink:0}},v,g.leg&&el("div",{style:{fontSize:10,color:"var(--text3)"}},g.leg));};
   const PAL=["#2563EB","#16A34A","#EA580C","#0891B2","#7C3AED","#DC2626","#CA8A04","#DB2777"];let iC=0;
-  const tuile=(k,n,label,sub,g,vue,alerte)=>{const COL=PAL[iC++%PAL.length];return el("button",{key:k,type:"button",onClick:()=>vue&&setView(vue),className:"tdb-tuile",style:{textAlign:"left",background:"linear-gradient(180deg,"+COL+"0D,var(--surface) 55%)",border:"1px solid var(--border)",borderTop:"3px solid "+COL,borderRadius:14,padding:"13px 16px 14px",cursor:vue?"pointer":"default",display:"flex",flexWrap:"wrap",alignItems:"flex-end",justifyContent:"space-between",gap:10,minHeight:92}},
+  const tuile=(k,n,label,sub,g,vue,alerte)=>{if(vue&&window._canAccess&&!window._canAccess(vue))return null;const COL=PAL[iC++%PAL.length];return el("button",{key:k,type:"button",onClick:()=>vue&&setView(vue),className:"tdb-tuile",style:{textAlign:"left",background:"linear-gradient(180deg,"+COL+"0D,var(--surface) 55%)",border:"1px solid var(--border)",borderTop:"3px solid "+COL,borderRadius:14,padding:"13px 16px 14px",cursor:vue?"pointer":"default",display:"flex",flexWrap:"wrap",alignItems:"flex-end",justifyContent:"space-between",gap:10,minHeight:92}},
     el("div",{style:{minWidth:0,flex:"1 1 110px"}},el("div",{style:{display:"flex",alignItems:"center",gap:8}},el("span",{style:{fontSize:26,fontWeight:800,lineHeight:1.1,color:COL}},n),alerte&&n>0&&el("span",{style:{fontSize:10.5,fontWeight:700,color:"#92400E",background:"#FEF3C7",borderRadius:999,padding:"2px 8px"}},"à traiter")),
       el("div",{style:{fontSize:13,fontWeight:700,color:"var(--text)",marginTop:4}},label),
       sub&&el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:2}},sub)),
@@ -13527,7 +13545,10 @@ function SettingsModal({settings,setSettings,showToast,setShowSettings,racineRef
                 React.createElement("select",{value:u.site||"Levallois",title:"Site de l'accueil",onChange:e=>{const v=e.target.value;setSettings(s=>({...s,users:(s.users||[]).map((x,j)=>j===i?{...x,site:v}:x)}));},style:{marginTop:4,marginLeft:6,padding:"3px 6px",borderRadius:5,border:"1px solid var(--border2)",fontSize:11,background:"var(--surface)",color:"var(--text)"}},
                   ["Levallois","Hexagone"].map(v=>React.createElement("option",{key:v,value:v},"Site : "+v))),
 
-                (u.role||"user")==="user"&&u.perms&&Object.entries(u.perms).filter(([,v])=>v===PERM_NONE).length>0&&React.createElement("div",{style:{fontSize:10,color:"var(--red)",marginTop:2}},"🔒 Bloqué : "+Object.entries(u.perms).filter(([,v])=>v===PERM_NONE).map(([k])=>k).join(", "))
+                (u.role||"user")==="user"&&u.perms&&Object.entries(u.perms).filter(([,v])=>v===PERM_NONE).length>0&&React.createElement("div",{style:{fontSize:10,color:"var(--red)",marginTop:2}},"🔒 Bloqué : "+Object.entries(u.perms).filter(([,v])=>v===PERM_NONE).map(([k])=>k).join(", ")),
+                (u.role||"user")!=="admin"&&React.createElement("details",{style:{marginTop:6}},
+                  React.createElement("summary",{style:{cursor:"pointer",fontSize:11.5,fontWeight:700,color:"var(--accent2)"}},"📄 Pages visibles"+((u.bloque||[]).length?" · "+(u.bloque||[]).length+" masquée"+((u.bloque||[]).length>1?"s":""):" · toutes")),
+                  React.createElement(PagesAutorisees,{u,setBloque:v=>setSettings(s=>({...s,users:(s.users||[]).map((x,j)=>j===i?{...x,bloque:v}:x)}))}))
               ),
               React.createElement("button",{onClick:()=>setSettings(s=>({...s,users:(s.users||[]).filter((_,j)=>j!==i)})),className:"btn btn-danger",style:{fontSize:11,padding:"4px 8px"}},"🗑️ Retirer")
             ))
@@ -14628,6 +14649,7 @@ useEffect(()=>{
   const fssOpenCount=fssData.filter(f=>!f.cloture&&f.statut!=="Terminée"&&!fssPlusTard(f)).length;
   const nbCoh=useMemo(()=>compterIncoherences(badges,fssData,settings&&settings.coh_ignores),[badges,fssData,settings&&settings.coh_ignores]);
   const canAccess=useCallback(viewId=>{
+    if(session&&session.role!=="admin"&&viewId!=="accueil"&&viewId!=="aide"&&(session.bloque||[]).includes(viewId))return false;
     if(viewId==="prets_vehicules"||viewId==="departs_convoyeur")return canAccess("parking");
     if(session&&session.role==="fleet")return viewId==="parking"||viewId==="aide";
     if(viewId==="aide"||viewId==="calendrier")return true;
@@ -14656,7 +14678,7 @@ useEffect(()=>{
   window._siteSession=(session&&session.role!=="admin")?(session.site||"Levallois"):"";
   const isIT=session&&session.role==="it";
   const isBadge=session&&session.role==="badge";
-  const visibleNav=nav.filter(n=>canAccess(n.id));
+  window._canAccess=canAccess;const visibleNav=nav.filter(n=>canAccess(n.id));
   window._pageAide=view;
   window._estAdmin=!!(unlocked&&session&&session.role==="admin");
   useEffect(()=>{const f=()=>setView("aide");window.addEventListener("ouvrir-aide",f);return()=>window.removeEventListener("ouvrir-aide",f);},[]);
@@ -14762,6 +14784,20 @@ useEffect(()=>{
 }
 
 
+function PagesAutorisees({u,setBloque}){
+  const el=React.createElement;const bl=new Set(u.bloque||[]);
+  const LIB={accueil:"Tableau de bord",field_support:"Field Support",collaborateurs:"Collaborateurs",casiers:"Casiers",rapport:"Rapport",impression:"Étiquettes",arrivees:"Arrivées / Départs",calendrier:"Calendrier",coherence:"Cohérence",parking:"Parking",prets_vehicules:"Prêts de véhicules",departs_convoyeur:"Départs convoyeur"};
+  const groupes=MENU_SECTIONS.map(([t,l])=>({t:t||LIB[l[0]]||l[0],l})).filter(g=>g.l.some(x=>x[0]!=="#"&&x!=="accueil"));
+  const basc=ids=>{const n=new Set(bl);const tous=ids.every(i=>!n.has(i));ids.forEach(i=>tous?n.add(i):n.delete(i));setBloque([...n]);};
+  return el("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:12,marginTop:8,padding:12,background:"var(--surface)",border:"1px solid var(--border)",borderRadius:8}},
+    groupes.map(g=>{const ids=g.l.filter(x=>x[0]!=="#");const tous=ids.every(i=>!bl.has(i));const aucun=ids.every(i=>bl.has(i));const sousTitres=g.l.some(x=>x[0]==="#");
+      return el("div",{key:g.t},
+        el("label",{style:{display:"flex",gap:7,alignItems:"center",fontSize:12.5,fontWeight:800,color:"var(--text)",marginBottom:4,cursor:"pointer"}},
+          el("input",{type:"checkbox",checked:tous,ref:r=>{if(r)r.indeterminate=!tous&&!aucun;},onChange:()=>basc(ids)}),g.t),
+        ids.length>1&&g.l.map(x=>x[0]==="#"?el("div",{key:x,style:{fontSize:10.5,fontWeight:700,color:"var(--text3)",textTransform:"uppercase",letterSpacing:".04em",margin:"6px 0 2px 22px"}},x.slice(1)):
+          el("label",{key:x,style:{display:"flex",gap:7,alignItems:"center",fontSize:12,color:"var(--text2)",padding:"2px 0 2px 22px",cursor:"pointer"}},
+            el("input",{type:"checkbox",checked:!bl.has(x),onChange:()=>basc([x])}),menuLib(x,LIB[x]||x,!sousTitres))));}));
+}
 function AddUserForm({settings,setSettings,showToast}){
   const[nu,setNu]=useState({email:"",label:"",role:"it"});
   const allViews=["accueil","collaborateurs","casiers","rapport","impression","historique","archives"];
@@ -14849,7 +14885,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v171';var affiche=false,dernier=0;
+    var VERSION_PAGE='v172';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
