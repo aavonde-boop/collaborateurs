@@ -1608,7 +1608,7 @@ function IndicateursTDB({badges,setView,fssData}){
   React.useEffect(()=>{if(!sb)return;const duSite=x=>!site||String(x.site||"Levallois")===site;
     Promise.resolve(sb.from("lp24_colis").select("*")).then(r=>{if(r&&!r.error&&r.data)setColis(r.data.filter(duSite));}).catch(()=>{});
     Promise.resolve(sb.from("badges_pret").select("*")).then(r=>{if(r&&!r.error&&r.data)setPrets(r.data.filter(duSite));}).catch(()=>{});
-    if(!hex)Promise.resolve(sb.from("lp24_recommandes").select("id,statut,envoye_le,suivi_label")).then(r=>{if(r&&!r.error&&r.data)setRecs(r.data);}).catch(()=>{});
+    Promise.resolve(sb.from("lp24_recommandes").select("id,statut,envoye_le,suivi_label")).then(r=>{if(r&&!r.error&&r.data)setRecs(r.data);}).catch(()=>{});
     Promise.resolve(sb.from("lp24_parking").select("data").eq("id",1).maybeSingle()).then(r=>{if(r&&!r.error&&r.data&&r.data.data){const d=typeof r.data.data==="string"?JSON.parse(r.data.data):r.data.data;setPk(d||null);}}).catch(()=>{});},[]);
   const iso=d=>{const x=new Date(d);return isNaN(x)?"":x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");};
   const auj=iso(new Date());const dans7=iso(Date.now()+7*864e5);
@@ -1636,7 +1636,7 @@ function IndicateursTDB({badges,setView,fssData}){
   const graph=(g,col)=>{if(!g)return null;const v=g.t==="ligne"?gLigne(g.v,col):g.t==="points"?gPoints(g.v,col):g.t==="barres"?gBarres(g.v,col):g.t==="anneau"?gAnneau(g.n,g.tot,col):g.t==="jauge"?gJauge(g.n,g.tot,col):null;
     if(!v)return null;return el("div",{style:{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:2,flexShrink:0}},v,g.leg&&el("div",{style:{fontSize:10,color:"var(--text3)"}},g.leg));};
   const PAL=["#2563EB","#16A34A","#EA580C","#0891B2","#7C3AED","#DC2626","#CA8A04","#DB2777"];let iC=0;
-  const tuile=(k,n,label,sub,g,vue,alerte)=>{if(vue&&window._canAccess&&!window._canAccess(vue))return null;const COL=PAL[iC++%PAL.length];return el("button",{key:k,type:"button",onClick:()=>vue&&setView(vue),className:"tdb-tuile",style:{textAlign:"left",background:"linear-gradient(180deg,"+COL+"0D,var(--surface) 55%)",border:"1px solid var(--border)",borderTop:"3px solid "+COL,borderRadius:14,padding:"13px 16px 14px",cursor:vue?"pointer":"default",display:"flex",flexWrap:"wrap",alignItems:"flex-end",justifyContent:"space-between",gap:10,minHeight:92}},
+  const tuile=(k,n,label,sub,g,vue,alerte)=>{if(vue&&window._canAccess&&!window._canAccess(vue))vue=null;const COL=PAL[iC++%PAL.length];return el("button",{key:k,type:"button",onClick:()=>vue&&setView(vue),className:"tdb-tuile",style:{textAlign:"left",background:"linear-gradient(180deg,"+COL+"0D,var(--surface) 55%)",border:"1px solid var(--border)",borderTop:"3px solid "+COL,borderRadius:14,padding:"13px 16px 14px",cursor:vue?"pointer":"default",display:"flex",flexWrap:"wrap",alignItems:"flex-end",justifyContent:"space-between",gap:10,minHeight:92}},
     el("div",{style:{minWidth:0,flex:"1 1 110px"}},el("div",{style:{display:"flex",alignItems:"center",gap:8}},el("span",{style:{fontSize:26,fontWeight:800,lineHeight:1.1,color:COL}},n),alerte&&n>0&&el("span",{style:{fontSize:10.5,fontWeight:700,color:"#92400E",background:"#FEF3C7",borderRadius:999,padding:"2px 8px"}},"à traiter")),
       el("div",{style:{fontSize:13,fontWeight:700,color:"var(--text)",marginTop:4}},label),
       sub&&el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:2}},sub)),
@@ -1655,7 +1655,7 @@ function IndicateursTDB({badges,setView,fssData}){
   const vivants=B.filter(b=>b.statut!=="Archivé"&&!b.vip);const sansMat=b=>!b.matricule||String(b.matricule)==="0";
   const aComp=vivants.filter(b=>sansMat(b)||!b.serie);const nSansMat=vivants.filter(sansMat).length;
   const il30=iso(Date.now()-30*864e5);const sansBadge=B.filter(b=>b.statut!=="Archivé"&&b.statut!=="À récupérer"&&!String(b.serie||"").trim()&&(b.statut==="Futur arrivant"||(b.date_entree&&String(b.date_entree).slice(0,10)>=il30)));
-  const site1=hex?[]:[tuile("a",actifs.length,"Collaborateurs actifs","",{t:"ligne",v:serieActifs,leg:"30 jours"},"collaborateurs"),
+  const site1=[tuile("a",actifs.length,"Collaborateurs actifs","",{t:"ligne",v:serieActifs,leg:"30 jours"},"collaborateurs"),
     tuile("b",arr.length+dep.length,"Arrivées / départs à venir",arr.length+" arrivée"+(arr.length>1?"s":"")+" · "+dep.length+" départ"+(dep.length>1?"s":""),{t:"barres",v:mvt7,leg:"7 prochains jours"},"arrivees"),
     tuile("c",recup.length,"Badges à récupérer","départs dont le badge n'est pas rendu",{t:"points",v:parJour(B.filter(b=>b.statut==="À récupérer"||b.statut==="Archivé"),sortie,J14),leg:"départs · 14 jours"},"collaborateurs",true),
     tuile("c2",aComp.length,"Fiches à compléter",nSansMat+" sans matricule · "+vivants.filter(b=>!b.serie).length+" sans badge",{t:"jauge",n:aComp.length,tot:vivants.length},"collaborateurs",true),
@@ -1664,7 +1664,7 @@ function IndicateursTDB({badges,setView,fssData}){
   const F=fssData||[];const age=f=>{const d=String(f.dateEvt||"").slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(d)?Math.max(0,Math.round((Date.now()-new Date(d+"T00:00:00"))/864e5)):0;};
   const fAT=F.filter(f=>f.statut==="A traiter"&&!fssPlusTard(f));const fEC=F.filter(f=>f.statut==="En cours");const fOuv=F.filter(f=>f.statut==="A traiter"||f.statut==="En cours");
   const fRet=fOuv.filter(f=>age(f)>3);const fMoy=fOuv.length?Math.round(fOuv.reduce((a,f)=>a+age(f),0)/fOuv.length):0;
-  const field=hex?[]:[tuile("k",fAT.length,"Fiches à traiter","",{t:"barres",v:semaines(F,f=>f.dateEvt),leg:"nouvelles · 4 semaines"},"field_support",true),
+  const field=[tuile("k",fAT.length,"Fiches à traiter","",{t:"barres",v:semaines(F,f=>f.dateEvt),leg:"nouvelles · 4 semaines"},"field_support",true),
     tuile("l",fEC.length,"Fiches en cours","part des fiches ouvertes",{t:"anneau",n:fEC.length,tot:fOuv.length},"field_support"),
     tuile("m",fRet.length,"Ouvertes depuis plus de 3 jours",fOuv.length?"âge moyen "+fMoy+" j":"aucune fiche ouverte",{t:"jauge",n:fRet.length,tot:fOuv.length},"field_support",true)];
   // Accueil
@@ -1675,11 +1675,11 @@ function IndicateursTDB({badges,setView,fssData}){
   const rel=enC.filter(x=>nonD(x)||(x.envoye_le&&(Date.now()-new Date(x.envoye_le))/864e5>15));
   const accueil=[tuile("d",aPrev.length,"Colis à prévenir",prev.length+" prévenu"+(prev.length>1?"s":"")+", en attente de retrait",{t:"barres",v:parJour(colis,c=>c.recu_le||c.created_at,J14),leg:"reçus · 14 jours"},gA,true),
     tuile("e",sortis.length,"Badges de prêt sortis",retard.length?"dont "+retard.length+" en retard":"aucun retard",{t:"anneau",n:sortis.length,tot:prets.filter(p=>p.statut!=="hs").length},gA),
-    ...(hex?[]:[tuile("f",enC.length,"Recommandés en cours","en attente d'AR",{t:"ligne",v:glisse(recs,x=>x.envoye_le),leg:"envois · 30 jours"},"recommandes"),
+    ...([tuile("f",enC.length,"Recommandés en cours","en attente d'AR",{t:"ligne",v:glisse(recs,x=>x.envoye_le),leg:"envois · 30 jours"},"recommandes"),
       tuile("g",rel.length,"À relancer / non distribués","sans AR depuis 15 jours ou non distribués",{t:"jauge",n:rel.length,tot:enC.length},"recommandes",true)])];
   // Fleet
   let fleet=[];
-  if(pk&&!hex){const PR=pk.prets||[],DP=(pk.departs||[]).filter(d=>!d.annule),PL=(pk.places||[]);
+  if(pk){const PR=pk.prets||[],DP=(pk.departs||[]).filter(d=>!d.annule),PL=(pk.places||[]);
     const pEnC=PR.filter(p=>!p.rendu);const pRet=pEnC.filter(p=>p.au&&p.au<auj);
     const dSem=DP.filter(d=>d.date>=auj&&d.date<=dans7);const libres=PL.filter(p=>!p.tit&&!p.ko);
     fleet=[tuile("h",pEnC.length,"Prêts de véhicules en cours",pRet.length?"dont "+pRet.length+" à rendre (date dépassée)":"aucun retard",{t:"points",v:parJour(PR,p=>p.du,J14),leg:"prêts · 14 jours"},"prets_vehicules"),
@@ -1976,9 +1976,7 @@ function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasi
       ),
       React.createElement("div",{className:"search-tabs"},
         React.createElement("button",{className:"search-tab"+(searchMode==="collab"?" active":""),onClick:()=>{setSearchMode("collab");setSearchQuery("");}},"👤 Collaborateur"),
-        React.createElement("button",{className:"search-tab"+(searchMode==="badge"?" active":""),onClick:()=>{setSearchMode("badge");setSearchQuery("");}},"🪪 N° de badge"),
-        React.createElement("div",{className:"acces-rapides"},
-          (window._siteSession==="Hexagone"?[["gestion_accueil","🛎️","Accueil Hexagone"]]:[["gestion_accueil","🛎️","Accueil Levallois"],["recommandes","✉️","Recommandés Levallois"]]).map(([v,i,l])=>React.createElement("button",{key:v,type:"button",className:"acces-rapide",onClick:()=>setView(v)},React.createElement("span",{"aria-hidden":true},i),l)))
+        React.createElement("button",{className:"search-tab"+(searchMode==="badge"?" active":""),onClick:()=>{setSearchMode("badge");setSearchQuery("");}},"🪪 N° de badge")
       ),
       React.createElement("div",{className:"hero-search-wrap"},
         React.createElement("span",{className:"ic"},"🔍"),
@@ -7480,6 +7478,7 @@ useEffect(()=>{
   const nbCoh=useMemo(()=>compterIncoherences(badges,fssData,settings&&settings.coh_ignores),[badges,fssData,settings&&settings.coh_ignores]);
   const canAccess=useCallback(viewId=>{
     if(session&&session.role!=="admin"&&viewId!=="accueil"&&viewId!=="aide"&&(session.bloque||[]).includes(viewId))return false;
+    if(viewId==="accueil")return true;
     if(viewId==="prets_vehicules"||viewId==="departs_convoyeur")return canAccess("parking");
     if(session&&session.role==="fleet")return viewId==="parking"||viewId==="aide";
     if(viewId==="aide"||viewId==="calendrier")return true;
@@ -8605,7 +8604,7 @@ function IndicateursTDB({badges,setView,fssData}){
   React.useEffect(()=>{if(!sb)return;const duSite=x=>!site||String(x.site||"Levallois")===site;
     Promise.resolve(sb.from("lp24_colis").select("*")).then(r=>{if(r&&!r.error&&r.data)setColis(r.data.filter(duSite));}).catch(()=>{});
     Promise.resolve(sb.from("badges_pret").select("*")).then(r=>{if(r&&!r.error&&r.data)setPrets(r.data.filter(duSite));}).catch(()=>{});
-    if(!hex)Promise.resolve(sb.from("lp24_recommandes").select("id,statut,envoye_le,suivi_label")).then(r=>{if(r&&!r.error&&r.data)setRecs(r.data);}).catch(()=>{});
+    Promise.resolve(sb.from("lp24_recommandes").select("id,statut,envoye_le,suivi_label")).then(r=>{if(r&&!r.error&&r.data)setRecs(r.data);}).catch(()=>{});
     Promise.resolve(sb.from("lp24_parking").select("data").eq("id",1).maybeSingle()).then(r=>{if(r&&!r.error&&r.data&&r.data.data){const d=typeof r.data.data==="string"?JSON.parse(r.data.data):r.data.data;setPk(d||null);}}).catch(()=>{});},[]);
   const iso=d=>{const x=new Date(d);return isNaN(x)?"":x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");};
   const auj=iso(new Date());const dans7=iso(Date.now()+7*864e5);
@@ -8633,7 +8632,7 @@ function IndicateursTDB({badges,setView,fssData}){
   const graph=(g,col)=>{if(!g)return null;const v=g.t==="ligne"?gLigne(g.v,col):g.t==="points"?gPoints(g.v,col):g.t==="barres"?gBarres(g.v,col):g.t==="anneau"?gAnneau(g.n,g.tot,col):g.t==="jauge"?gJauge(g.n,g.tot,col):null;
     if(!v)return null;return el("div",{style:{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:2,flexShrink:0}},v,g.leg&&el("div",{style:{fontSize:10,color:"var(--text3)"}},g.leg));};
   const PAL=["#2563EB","#16A34A","#EA580C","#0891B2","#7C3AED","#DC2626","#CA8A04","#DB2777"];let iC=0;
-  const tuile=(k,n,label,sub,g,vue,alerte)=>{if(vue&&window._canAccess&&!window._canAccess(vue))return null;const COL=PAL[iC++%PAL.length];return el("button",{key:k,type:"button",onClick:()=>vue&&setView(vue),className:"tdb-tuile",style:{textAlign:"left",background:"linear-gradient(180deg,"+COL+"0D,var(--surface) 55%)",border:"1px solid var(--border)",borderTop:"3px solid "+COL,borderRadius:14,padding:"13px 16px 14px",cursor:vue?"pointer":"default",display:"flex",flexWrap:"wrap",alignItems:"flex-end",justifyContent:"space-between",gap:10,minHeight:92}},
+  const tuile=(k,n,label,sub,g,vue,alerte)=>{if(vue&&window._canAccess&&!window._canAccess(vue))vue=null;const COL=PAL[iC++%PAL.length];return el("button",{key:k,type:"button",onClick:()=>vue&&setView(vue),className:"tdb-tuile",style:{textAlign:"left",background:"linear-gradient(180deg,"+COL+"0D,var(--surface) 55%)",border:"1px solid var(--border)",borderTop:"3px solid "+COL,borderRadius:14,padding:"13px 16px 14px",cursor:vue?"pointer":"default",display:"flex",flexWrap:"wrap",alignItems:"flex-end",justifyContent:"space-between",gap:10,minHeight:92}},
     el("div",{style:{minWidth:0,flex:"1 1 110px"}},el("div",{style:{display:"flex",alignItems:"center",gap:8}},el("span",{style:{fontSize:26,fontWeight:800,lineHeight:1.1,color:COL}},n),alerte&&n>0&&el("span",{style:{fontSize:10.5,fontWeight:700,color:"#92400E",background:"#FEF3C7",borderRadius:999,padding:"2px 8px"}},"à traiter")),
       el("div",{style:{fontSize:13,fontWeight:700,color:"var(--text)",marginTop:4}},label),
       sub&&el("div",{style:{fontSize:11.5,color:"var(--text3)",marginTop:2}},sub)),
@@ -8652,7 +8651,7 @@ function IndicateursTDB({badges,setView,fssData}){
   const vivants=B.filter(b=>b.statut!=="Archivé"&&!b.vip);const sansMat=b=>!b.matricule||String(b.matricule)==="0";
   const aComp=vivants.filter(b=>sansMat(b)||!b.serie);const nSansMat=vivants.filter(sansMat).length;
   const il30=iso(Date.now()-30*864e5);const sansBadge=B.filter(b=>b.statut!=="Archivé"&&b.statut!=="À récupérer"&&!String(b.serie||"").trim()&&(b.statut==="Futur arrivant"||(b.date_entree&&String(b.date_entree).slice(0,10)>=il30)));
-  const site1=hex?[]:[tuile("a",actifs.length,"Collaborateurs actifs","",{t:"ligne",v:serieActifs,leg:"30 jours"},"collaborateurs"),
+  const site1=[tuile("a",actifs.length,"Collaborateurs actifs","",{t:"ligne",v:serieActifs,leg:"30 jours"},"collaborateurs"),
     tuile("b",arr.length+dep.length,"Arrivées / départs à venir",arr.length+" arrivée"+(arr.length>1?"s":"")+" · "+dep.length+" départ"+(dep.length>1?"s":""),{t:"barres",v:mvt7,leg:"7 prochains jours"},"arrivees"),
     tuile("c",recup.length,"Badges à récupérer","départs dont le badge n'est pas rendu",{t:"points",v:parJour(B.filter(b=>b.statut==="À récupérer"||b.statut==="Archivé"),sortie,J14),leg:"départs · 14 jours"},"collaborateurs",true),
     tuile("c2",aComp.length,"Fiches à compléter",nSansMat+" sans matricule · "+vivants.filter(b=>!b.serie).length+" sans badge",{t:"jauge",n:aComp.length,tot:vivants.length},"collaborateurs",true),
@@ -8661,7 +8660,7 @@ function IndicateursTDB({badges,setView,fssData}){
   const F=fssData||[];const age=f=>{const d=String(f.dateEvt||"").slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(d)?Math.max(0,Math.round((Date.now()-new Date(d+"T00:00:00"))/864e5)):0;};
   const fAT=F.filter(f=>f.statut==="A traiter"&&!fssPlusTard(f));const fEC=F.filter(f=>f.statut==="En cours");const fOuv=F.filter(f=>f.statut==="A traiter"||f.statut==="En cours");
   const fRet=fOuv.filter(f=>age(f)>3);const fMoy=fOuv.length?Math.round(fOuv.reduce((a,f)=>a+age(f),0)/fOuv.length):0;
-  const field=hex?[]:[tuile("k",fAT.length,"Fiches à traiter","",{t:"barres",v:semaines(F,f=>f.dateEvt),leg:"nouvelles · 4 semaines"},"field_support",true),
+  const field=[tuile("k",fAT.length,"Fiches à traiter","",{t:"barres",v:semaines(F,f=>f.dateEvt),leg:"nouvelles · 4 semaines"},"field_support",true),
     tuile("l",fEC.length,"Fiches en cours","part des fiches ouvertes",{t:"anneau",n:fEC.length,tot:fOuv.length},"field_support"),
     tuile("m",fRet.length,"Ouvertes depuis plus de 3 jours",fOuv.length?"âge moyen "+fMoy+" j":"aucune fiche ouverte",{t:"jauge",n:fRet.length,tot:fOuv.length},"field_support",true)];
   // Accueil
@@ -8672,11 +8671,11 @@ function IndicateursTDB({badges,setView,fssData}){
   const rel=enC.filter(x=>nonD(x)||(x.envoye_le&&(Date.now()-new Date(x.envoye_le))/864e5>15));
   const accueil=[tuile("d",aPrev.length,"Colis à prévenir",prev.length+" prévenu"+(prev.length>1?"s":"")+", en attente de retrait",{t:"barres",v:parJour(colis,c=>c.recu_le||c.created_at,J14),leg:"reçus · 14 jours"},gA,true),
     tuile("e",sortis.length,"Badges de prêt sortis",retard.length?"dont "+retard.length+" en retard":"aucun retard",{t:"anneau",n:sortis.length,tot:prets.filter(p=>p.statut!=="hs").length},gA),
-    ...(hex?[]:[tuile("f",enC.length,"Recommandés en cours","en attente d'AR",{t:"ligne",v:glisse(recs,x=>x.envoye_le),leg:"envois · 30 jours"},"recommandes"),
+    ...([tuile("f",enC.length,"Recommandés en cours","en attente d'AR",{t:"ligne",v:glisse(recs,x=>x.envoye_le),leg:"envois · 30 jours"},"recommandes"),
       tuile("g",rel.length,"À relancer / non distribués","sans AR depuis 15 jours ou non distribués",{t:"jauge",n:rel.length,tot:enC.length},"recommandes",true)])];
   // Fleet
   let fleet=[];
-  if(pk&&!hex){const PR=pk.prets||[],DP=(pk.departs||[]).filter(d=>!d.annule),PL=(pk.places||[]);
+  if(pk){const PR=pk.prets||[],DP=(pk.departs||[]).filter(d=>!d.annule),PL=(pk.places||[]);
     const pEnC=PR.filter(p=>!p.rendu);const pRet=pEnC.filter(p=>p.au&&p.au<auj);
     const dSem=DP.filter(d=>d.date>=auj&&d.date<=dans7);const libres=PL.filter(p=>!p.tit&&!p.ko);
     fleet=[tuile("h",pEnC.length,"Prêts de véhicules en cours",pRet.length?"dont "+pRet.length+" à rendre (date dépassée)":"aucun retard",{t:"points",v:parJour(PR,p=>p.du,J14),leg:"prêts · 14 jours"},"prets_vehicules"),
@@ -14672,6 +14671,7 @@ useEffect(()=>{
   const nbCoh=useMemo(()=>compterIncoherences(badges,fssData,settings&&settings.coh_ignores),[badges,fssData,settings&&settings.coh_ignores]);
   const canAccess=useCallback(viewId=>{
     if(session&&session.role!=="admin"&&viewId!=="accueil"&&viewId!=="aide"&&(session.bloque||[]).includes(viewId))return false;
+    if(viewId==="accueil")return true;
     if(viewId==="prets_vehicules"||viewId==="departs_convoyeur")return canAccess("parking");
     if(session&&session.role==="fleet")return viewId==="parking"||viewId==="aide";
     if(viewId==="aide"||viewId==="calendrier")return true;
@@ -14907,7 +14907,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v174';var affiche=false,dernier=0;
+    var VERSION_PAGE='v175';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
