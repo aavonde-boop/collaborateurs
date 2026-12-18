@@ -2174,6 +2174,7 @@ function VueCollaborateurs({badges,casiers,setBadges,setCasiers,showToast,wdCach
     let r=badges.filter(b=>{
       if(fStat==="a_completer")return aCompleter(b);
       if(fStat==="sans_matricule")return(!b.matricule||String(b.matricule)==="0")&&b.statut!=="Archivé";
+      if(fStat==="sans_badge")return !String(b.serie||"").trim()&&b.statut!=="Archivé";
       if(fStat==="badge_non_donne")return!b.badge_donne&&b.statut!=="Archivé";
       if(fStat==="sans_etiquette")return!b.etiquette_imprimee&&b.statut!=="Archivé";
       if(fStat==="nouveau_mat")return b.from_accueil&&!b.serie;
@@ -2282,12 +2283,13 @@ function VueCollaborateurs({badges,casiers,setBadges,setCasiers,showToast,wdCach
     React.createElement("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12,flexWrap:"wrap",gap:8}},
       React.createElement("div",{style:{flex:1}},
         null,
-        React.createElement("div",{className:"m-grid-2",style:{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:8,marginBottom:4}},
+        React.createElement("div",{className:"m-grid-2",style:{display:"grid",gridTemplateColumns:"repeat(6,1fr)",gap:8,marginBottom:4}},
           [
             {label:"Total",val:badges.filter(b=>b.statut!=="Archivé").length,color:"#3B82F6",id:""},
             {label:"Actifs",val:badges.filter(b=>b.statut==="Actif").length,color:C.green,id:"Actif"},
             {label:"À récupérer",val:badges.filter(b=>b.statut==="À récupérer").length,color:C.red,id:"À récupérer"},
             {label:"Sans matricule",val:badges.filter(b=>(!b.matricule||String(b.matricule)==="0")&&b.statut!=="Archivé").length,color:"#F59E0B",id:"sans_matricule"},
+            {label:"Sans badge",val:badges.filter(b=>!String(b.serie||"").trim()&&b.statut!=="Archivé").length,color:"#7C3AED",id:"sans_badge"},
             {label:"Nouveaux",val:badges.filter(b=>b.from_accueil&&!b.serie).length,color:"#EA580C",id:"nouveau_mat"},
           ].map(k=>React.createElement("div",{className:"kpi-std",key:k.label,
             onClick:k.id?()=>setFStat(fStat===k.id?"":k.id):undefined,
@@ -2375,6 +2377,7 @@ function VueCollaborateurs({badges,casiers,setBadges,setCasiers,showToast,wdCach
           React.createElement("option",{value:"a_completer"},"🟠 À compléter (matricule ou badge)"),
           React.createElement("option",{value:"À récupérer"},"🎫 À récupérer"),
           React.createElement("option",{value:"sans_matricule"},"⚠️ Sans matricule"),
+          React.createElement("option",{value:"sans_badge"},"🪪 Sans badge"),
           React.createElement("option",{value:"badge_non_donne"},"🔲 Badge non donné"),
           React.createElement("option",{value:"sans_etiquette"},"🏷️ Sans étiquette"),
           _newMats.size>0&&React.createElement("option",{value:"nouveau_mat"},"🆕 Nouveau matricule ("+_newMats.size+")"),
@@ -9156,6 +9159,7 @@ function VueCollaborateurs({badges,casiers,setBadges,setCasiers,showToast,wdCach
     let r=badges.filter(b=>{
       if(fStat==="a_completer")return aCompleter(b);
       if(fStat==="sans_matricule")return(!b.matricule||String(b.matricule)==="0")&&b.statut!=="Archivé";
+      if(fStat==="sans_badge")return !String(b.serie||"").trim()&&b.statut!=="Archivé";
       if(fStat==="badge_non_donne")return!b.badge_donne&&b.statut!=="Archivé";
       if(fStat==="sans_etiquette")return!b.etiquette_imprimee&&b.statut!=="Archivé";
       if(fStat==="nouveau_mat")return b.from_accueil&&!b.serie;
@@ -9346,6 +9350,7 @@ function VueCollaborateurs({badges,casiers,setBadges,setCasiers,showToast,wdCach
             {label:"Actifs",val:badges.filter(b=>b.statut==="Actif").length,color:C.green,id:"Actif"},
             {label:"À récupérer",val:badges.filter(b=>b.statut==="À récupérer").length,color:C.red,id:"À récupérer"},
             {label:"Sans matricule",val:badges.filter(b=>(!b.matricule||String(b.matricule)==="0")&&b.statut!=="Archivé").length,color:"#F59E0B",id:"sans_matricule"},
+            {label:"Sans badge",val:badges.filter(b=>!String(b.serie||"").trim()&&b.statut!=="Archivé").length,color:"#7C3AED",id:"sans_badge"},
             {label:"Nouveaux",val:badges.filter(b=>b.from_accueil&&!b.serie).length,color:"#EA580C",id:"nouveau_mat"},
           ].map(k=>React.createElement("div",{key:k.label,
             onClick:k.id?()=>setFStat(fStat===k.id?"":k.id):undefined,
@@ -9431,6 +9436,7 @@ function VueCollaborateurs({badges,casiers,setBadges,setCasiers,showToast,wdCach
           React.createElement("option",{value:"a_completer"},"🟠 À compléter (matricule ou badge)"),
           React.createElement("option",{value:"À récupérer"},"🎫 À récupérer"),
           React.createElement("option",{value:"sans_matricule"},"⚠️ Sans matricule"),
+          React.createElement("option",{value:"sans_badge"},"🪪 Sans badge"),
           React.createElement("option",{value:"badge_non_donne"},"🔲 Badge non donné"),
           React.createElement("option",{value:"sans_etiquette"},"🏷️ Sans étiquette"),
           _newMats.size>0&&React.createElement("option",{value:"nouveau_mat"},"🆕 Nouveau matricule ("+_newMats.size+")"),
@@ -14901,7 +14907,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v173';var affiche=false,dernier=0;
+    var VERSION_PAGE='v174';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
