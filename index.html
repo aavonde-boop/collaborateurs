@@ -66,7 +66,7 @@
     @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
     @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
     .anim-in{animation:fadeIn .3s ease forwards;}
-    .rec-avec-bas>td{border-bottom:0!important;padding-bottom:6px!important}.rec-avec-bas+tr>td{border-top:0!important}@media(max-width:768px){.desktop-nav{display:flex!important;height:auto!important;min-height:52px;padding-top:env(safe-area-inset-top)!important}.desktop-nav .nav-links{display:none!important}.mobile-nav{display:none!important}main{padding:12px!important;padding-bottom:calc(16px + env(safe-area-inset-bottom))!important}.ml{width:86vw;max-width:320px;padding-top:calc(16px + env(safe-area-inset-top))!important;padding-bottom:calc(16px + env(safe-area-inset-bottom))!important}}
+    .logo-aag{height:36px;width:auto;margin-left:6px;padding-left:14px;border-left:1px solid var(--border);display:block}body.dark .logo-aag{background:#fff;border-radius:6px;padding:3px 6px;border-left:0}@media(max-width:768px){.logo-aag{display:none}}.rec-avec-bas>td{border-bottom:0!important;padding-bottom:6px!important}.rec-avec-bas+tr>td{border-top:0!important}@media(max-width:768px){.desktop-nav{display:flex!important;height:auto!important;min-height:52px;padding-top:env(safe-area-inset-top)!important}.desktop-nav .nav-links{display:none!important}.mobile-nav{display:none!important}main{padding:12px!important;padding-bottom:calc(16px + env(safe-area-inset-bottom))!important}.ml{width:86vw;max-width:320px;padding-top:calc(16px + env(safe-area-inset-top))!important;padding-bottom:calc(16px + env(safe-area-inset-bottom))!important}}
     @media(min-width:769px){.mobile-nav{display:none!important}}
     .mobile-nav{position:fixed;bottom:0;left:0;right:0;background:var(--surface);display:none;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -1px 0 var(--border),0 -8px 24px rgba(0,0,0,.08);z-index:1000;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}.mobile-nav::-webkit-scrollbar{display:none;}
     @media print{.no-print{display:none!important}body{background:#fff;color:#000}.badge-card{page-break-inside:avoid;break-inside:avoid;}}
@@ -7646,7 +7646,8 @@ useEffect(()=>{
 
   const toolbarButtons=React.createElement("div",{style:{display:"flex",gap:8,alignItems:"center"}},
     canAccess("notifications")&&React.createElement("button",{title:"Notifications",className:"btn-icon",onClick:()=>setView("notifications"),style:{position:"relative",gap:5,display:"inline-flex",alignItems:"center",fontWeight:700,background:view==="notifications"?"#EFF6FF":undefined,borderColor:view==="notifications"?"#BFDBFE":undefined}},React.createElement(IconeNav,{id:"notifications",size:18}),notifs.length?React.createElement("span",{style:{color:"var(--text2)"}},notifs.length):null),
-    dbDot
+    dbDot,
+    React.createElement("img",{src:"logo-aag.png?v=1",alt:"Alliance Automotive Group",className:"logo-aag"})
   );
 
   // ── Rôle badge : interface dédiée Badges de Prêt + Historique ──
@@ -14928,7 +14929,8 @@ useEffect(()=>{
 
   const toolbarButtons=React.createElement("div",{style:{display:"flex",gap:8,alignItems:"center"}},
     canAccess("notifications")&&React.createElement("button",{title:"Notifications",className:"btn-icon",onClick:()=>setView("notifications"),style:{position:"relative",gap:5,display:"inline-flex",alignItems:"center",fontWeight:700,background:view==="notifications"?"#EFF6FF":undefined,borderColor:view==="notifications"?"#BFDBFE":undefined}},React.createElement(IconeNav,{id:"notifications",size:18}),notifs.length?React.createElement("span",{style:{color:"var(--text2)"}},notifs.length):null),
-    dbDot
+    dbDot,
+    React.createElement("img",{src:"logo-aag.png?v=1",alt:"Alliance Automotive Group",className:"logo-aag"})
   );
 
   // ── Rôle badge : interface dédiée Badges de Prêt + Historique ──
@@ -15071,7 +15073,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v176';var affiche=false,dernier=0;
+    var VERSION_PAGE='v177';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
