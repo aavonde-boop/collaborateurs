@@ -4291,8 +4291,8 @@ function VueParking({showToast,addLog,badges,session,mode}){
 function recLireNumero(texte){
   const t=String(texte||"").toUpperCase().replace(/[|]/g,"1");
   // Nouvelles liasses : « SD: 880002478787955 » (13 à 15 caractères sous le code-barres)
-  const sd=t.match(/\bS\s?D\s*[:.;]?\s*([0-9A-Z][0-9A-Z ]{11,20})/);if(sd){const c=sd[1].replace(/\s/g,"").replace(/O/g,"0");const m=c.match(/^(\d{15}|[0-9][A-Z]\d{11}|\d{13})/);if(m)return m[1];}
-  const m15=t.replace(/[\s.\-]/g,"").match(/8\d{14}/);if(m15)return m15[0];
+  const sd=t.match(/\bS\s?D\s*[:.;]?\s*([0-9A-Z][0-9A-Z ]{11,20})/);if(sd){const c=sd[1].replace(/\s/g,"").replace(/O/g,"0");const m=c.match(/^(\d{15}|\d{14}[A-Z]|[0-9][A-Z]\d{11}|\d{13})/);if(m)return m[1];}
+  const m15=t.replace(/[\s.\-]/g,"").match(/8\d{13}[0-9A-Z]/);if(m15)return m15[0];
   const m=t.match(/\b([0-9][A-Z])[\s.\-]*(\d{3})[\s.\-]*(\d{3})[\s.\-]*(\d{4})[\s.\-]*(\d)\b/);if(m)return m.slice(1).join("");
   const c=t.replace(/[\s.\-]/g,"");const m2=c.match(/[0-9][A-Z]\d{11}/);if(m2)return m2[0];
   const m3=c.match(/[A-Z]{2}\d{9}[A-Z]{2}/);return m3?m3[0]:"";}
@@ -11458,8 +11458,8 @@ function VueParking({showToast,addLog,badges,session,mode}){
 function recLireNumero(texte){
   const t=String(texte||"").toUpperCase().replace(/[|]/g,"1");
   // Nouvelles liasses : « SD: 880002478787955 » (13 à 15 caractères sous le code-barres)
-  const sd=t.match(/\bS\s?D\s*[:.;]?\s*([0-9A-Z][0-9A-Z ]{11,20})/);if(sd){const c=sd[1].replace(/\s/g,"").replace(/O/g,"0");const m=c.match(/^(\d{15}|[0-9][A-Z]\d{11}|\d{13})/);if(m)return m[1];}
-  const m15=t.replace(/[\s.\-]/g,"").match(/8\d{14}/);if(m15)return m15[0];
+  const sd=t.match(/\bS\s?D\s*[:.;]?\s*([0-9A-Z][0-9A-Z ]{11,20})/);if(sd){const c=sd[1].replace(/\s/g,"").replace(/O/g,"0");const m=c.match(/^(\d{15}|\d{14}[A-Z]|[0-9][A-Z]\d{11}|\d{13})/);if(m)return m[1];}
+  const m15=t.replace(/[\s.\-]/g,"").match(/8\d{13}[0-9A-Z]/);if(m15)return m15[0];
   const m=t.match(/\b([0-9][A-Z])[\s.\-]*(\d{3})[\s.\-]*(\d{3})[\s.\-]*(\d{4})[\s.\-]*(\d)\b/);if(m)return m.slice(1).join("");
   const c=t.replace(/[\s.\-]/g,"");const m2=c.match(/[0-9][A-Z]\d{11}/);if(m2)return m2[0];
   const m3=c.match(/[A-Z]{2}\d{9}[A-Z]{2}/);return m3?m3[0]:"";}
@@ -15073,7 +15073,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v178';var affiche=false,dernier=0;
+    var VERSION_PAGE='v179';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
