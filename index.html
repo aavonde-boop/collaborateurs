@@ -2056,11 +2056,11 @@ function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasi
           
           )
       ),
-      React.createElement("div",{className:"search-tabs"},
+      (!window._canAccess||window._canAccess("collaborateurs")||window._canAccess("field_support"))&&React.createElement("div",{className:"search-tabs"},
         React.createElement("button",{className:"search-tab"+(searchMode==="collab"?" active":""),onClick:()=>{setSearchMode("collab");setSearchQuery("");}},"👤 Collaborateur"),
         React.createElement("button",{className:"search-tab"+(searchMode==="badge"?" active":""),onClick:()=>{setSearchMode("badge");setSearchQuery("");}},"🪪 N° de badge")
       ),
-      React.createElement("div",{className:"hero-search-wrap"},
+      (!window._canAccess||window._canAccess("collaborateurs")||window._canAccess("field_support"))&&React.createElement("div",{className:"hero-search-wrap"},
         React.createElement("span",{className:"ic"},"🔍"),
         React.createElement("input",{value:searchQuery,onChange:e=>setSearchQuery(e.target.value),placeholder:searchMode==="badge"?"Rechercher par n° de badge…":"Rechercher un collaborateur…"}),
         searchQuery&&React.createElement("div",{className:"hero-search-dd"},
@@ -6952,7 +6952,7 @@ function PageHero({icone,titre,sousTitre,children}){
 // ── Portail accueil (téléphone) : barre du haut + menu latéral déroulant ──
 function PortailMenu({vue,setView,ouvert,setOuvert,logout,recoOk}){
   const el=React.createElement;const site=window._siteSession||"Levallois";
-  const items=[["badges_pret","🪪","Badges de prêt"],["historique_pret","🕐","Historique des prêts"],["colis","📦","Colis"],recoOk&&["recommandes","✉️","Recommandés"],["aide","❓","Aide"]].filter(Boolean);
+  const items=[["accueil","🏠","Tableau de bord"],["badges_pret","🪪","Badges de prêt"],["historique_pret","🕐","Historique des prêts"],["colis","📦","Colis"],recoOk&&["recommandes","✉️","Recommandés"],["aide","❓","Aide"]].filter(Boolean);
   const titre=(items.find(x=>x[0]===vue)||items[0])[2];
   const aller=v=>{setView(v);setOuvert(false);window.scrollTo(0,0);};
   return el(React.Fragment,null,
@@ -7087,8 +7087,7 @@ function App(){
     }
     setAuthError("");setSettings(prev=>({...prev,...st}));setSession(sess);setUnlocked(true);
     try{sb.rpc("lp24_noter_connexion",{p_appareil:appareilCourt(),p_espace:sess.site||null}).then(()=>{},()=>{});}catch(e){}
-    if(sess.role==="badge")setView("badges_pret");
-    if(sess.role==="fleet")setView("parking");
+    setView("accueil");
     if(sess.bootstrap)setTimeout(()=>showToast("⚠️ Aucun administrateur défini : ajoute ton compte en Administrateur dans Réglages → Comptes","err"),800);
   };
   const logout=async()=>{try{await sb.auth.signOut();}catch(e){}try{sessionStorage.removeItem("lp-espace");}catch(e){}setEspaceSt("");setUnlocked(false);setSession(null);setBadges([]);setCasiers([]);};
@@ -7596,6 +7595,8 @@ useEffect(()=>{
   useEffect(()=>{let mq;try{mq=window.matchMedia("(min-width:1100px)");}catch(e){return;}const f=()=>setMlLarge(mq.matches);try{mq.addEventListener("change",f);}catch(e){mq.addListener(f);}return()=>{try{mq.removeEventListener("change",f);}catch(e){}};},[]);
   useEffect(()=>{document.body.classList.toggle("ml-pin",!!mlLarge&&!!unlocked);},[mlLarge,unlocked]);
   useEffect(()=>{const f=()=>setView("aide");window.addEventListener("ouvrir-aide",f);return()=>window.removeEventListener("ouvrir-aide",f);},[]);
+  // Retour sur l'appli après 15 min d'absence : on repart du tableau de bord
+  useEffect(()=>{let cache=0;const f=()=>{if(document.hidden){cache=Date.now();}else if(cache&&Date.now()-cache>15*60e3){setView("accueil");window.scrollTo(0,0);}};document.addEventListener("visibilitychange",f);return()=>document.removeEventListener("visibilitychange",f);},[]);
   const[menuOuvert,setMenuOuvert]=useState(false);
   useEffect(()=>{window._badgesWd=badges;window._estAdmin=!!(unlocked&&session&&session.role==="admin");},[badges,session]);
   useEffect(()=>{if(!wdCache||!badges||badges.length<1||!session||session.role!=="admin")return;
@@ -7652,12 +7653,12 @@ useEffect(()=>{
 
   // ── Rôle badge : interface dédiée Badges de Prêt + Historique ──
   if(isBadge&&!mlLarge){
-    const recoOk=window._siteSession!=="Hexagone";const badgeView=view==="historique_pret"?"historique_pret":view==="colis"?"colis":view==="aide"?"aide":view==="recommandes"&&recoOk?"recommandes":"badges_pret";
+    const recoOk=window._siteSession!=="Hexagone";const badgeView=view==="accueil"?"accueil":view==="historique_pret"?"historique_pret":view==="colis"?"colis":view==="aide"?"aide":view==="recommandes"&&recoOk?"recommandes":"badges_pret";
     return React.createElement("div",{style:{minHeight:"100vh",background:"var(--bg)"}},
       toast&&React.createElement("div",{className:"toast-anim",style:{position:"fixed",top:20,left:"50%",transform:"translateX(-50%)",zIndex:9999,background:toast.type==="err"?"#7F1D1D":"#14532D",border:"1px solid "+(toast.type==="err"?"rgba(220,38,38,.3)":"rgba(22,163,74,.3)"),color:"#fff",padding:"12px 24px",borderRadius:12,fontSize:13,fontWeight:700,boxShadow:"0 4px 24px rgba(0,0,0,.12)",whiteSpace:"nowrap",pointerEvents:"none"}},toast.msg),
       React.createElement(PortailMenu,{vue:badgeView,setView,ouvert:pmOuvert,setOuvert:setPmOuvert,logout,recoOk}),
       React.createElement("main",{style:{maxWidth:1400,margin:"0 auto",padding:"16px 20px"}},
-        badgeView==="aide"?React.createElement(VueAide,{canAccess,peutReglages:false}):
+        badgeView==="accueil"?renderView():badgeView==="aide"?React.createElement(VueAide,{canAccess,peutReglages:false}):
         badgeView==="colis"?React.createElement(VueColis,{showToast,addLog,badges,site:window._siteSession||"Levallois"}):
         badgeView==="recommandes"?React.createElement(VueRecommandes,{showToast,addLog,badges,session}):
         badgeView==="historique_pret"
@@ -9128,8 +9129,8 @@ function VueAccueil({notifExtra,badges,casiers,setView,wdCache,setBadges,setCasi
       React.createElement("h1",{className:"ios-large"},"Tableau de bord"),
       React.createElement("p",{className:"ios-sub"},greeting+" · "+dateLongStr+" · "+clockStr),
       anniversaire.length>0&&React.createElement("p",{className:"ios-sub",style:{marginTop:-8}},"🎂 Anniversaire d'arrivée : "+anniversaire.map(b=>b.prenom+" "+b.nom).join(", ")),
-      React.createElement(IosSegmented,{options:[["collab","Collaborateur"],["badge","N° de badge"]],value:searchMode,onChange:v=>{setSearchMode(v);setSearchQuery("");}}),
-      React.createElement(IosSearch,{value:searchQuery,onChange:setSearchQuery,placeholder:searchMode==="badge"?"Rechercher un n° de badge":"Rechercher un collaborateur"}),
+      (!window._canAccess||window._canAccess("collaborateurs")||window._canAccess("field_support"))&&React.createElement(IosSegmented,{options:[["collab","Collaborateur"],["badge","N° de badge"]],value:searchMode,onChange:v=>{setSearchMode(v);setSearchQuery("");}}),
+      (!window._canAccess||window._canAccess("collaborateurs")||window._canAccess("field_support"))&&React.createElement(IosSearch,{value:searchQuery,onChange:setSearchQuery,placeholder:searchMode==="badge"?"Rechercher un n° de badge":"Rechercher un collaborateur"}),
       searchQuery&&React.createElement("div",{className:"ios-group",style:{marginBottom:10,"--inset":"58px"}},
         searchResults.length===0
           ?React.createElement("div",{className:"ios-cell",style:{cursor:"default"}},React.createElement("div",{className:"t t1 muted"},"Aucun résultat"))
@@ -14228,7 +14229,7 @@ function VueColis({showToast,addLog,badges,site}){
 // ── Portail accueil (téléphone) : barre du haut + menu latéral déroulant ──
 function PortailMenu({vue,setView,ouvert,setOuvert,logout,recoOk}){
   const el=React.createElement;const site=window._siteSession||"Levallois";
-  const items=[["badges_pret","🪪","Badges de prêt"],["historique_pret","🕐","Historique des prêts"],["colis","📦","Colis"],recoOk&&["recommandes","✉️","Recommandés"],["aide","❓","Aide"]].filter(Boolean);
+  const items=[["accueil","🏠","Tableau de bord"],["badges_pret","🪪","Badges de prêt"],["historique_pret","🕐","Historique des prêts"],["colis","📦","Colis"],recoOk&&["recommandes","✉️","Recommandés"],["aide","❓","Aide"]].filter(Boolean);
   const titre=(items.find(x=>x[0]===vue)||items[0])[2];
   const aller=v=>{setView(v);setOuvert(false);window.scrollTo(0,0);};
   return el(React.Fragment,null,
@@ -14363,8 +14364,7 @@ function App(){
     }
     setAuthError("");setSettings(prev=>({...prev,...st}));setSession(sess);setUnlocked(true);
     try{sb.rpc("lp24_noter_connexion",{p_appareil:appareilCourt(),p_espace:sess.site||null}).then(()=>{},()=>{});}catch(e){}
-    if(sess.role==="badge")setView("badges_pret");
-    if(sess.role==="fleet")setView("parking");
+    setView("accueil");
     if(sess.bootstrap)setTimeout(()=>showToast("⚠️ Aucun administrateur défini : ajoute ton compte en Administrateur dans Réglages → Comptes","err"),800);
   };
   const logout=async()=>{try{await sb.auth.signOut();}catch(e){}try{sessionStorage.removeItem("lp-espace");}catch(e){}setEspaceSt("");setUnlocked(false);setSession(null);setBadges([]);setCasiers([]);};
@@ -14869,6 +14869,8 @@ useEffect(()=>{
   window._pageAide=view;
   window._estAdmin=!!(unlocked&&session&&session.role==="admin");
   useEffect(()=>{const f=()=>setView("aide");window.addEventListener("ouvrir-aide",f);return()=>window.removeEventListener("ouvrir-aide",f);},[]);
+  // Retour sur l'appli après 15 min d'absence : on repart du tableau de bord
+  useEffect(()=>{let cache=0;const f=()=>{if(document.hidden){cache=Date.now();}else if(cache&&Date.now()-cache>15*60e3){setView("accueil");window.scrollTo(0,0);}};document.addEventListener("visibilitychange",f);return()=>document.removeEventListener("visibilitychange",f);},[]);
   const[menuOuvert,setMenuOuvert]=useState(false);
   useEffect(()=>{window._nbNotifs=canAccess("notifications")?notifs.length:0;},[notifs.length]);
   useEffect(()=>{const f=()=>{if(!isIT)setShowSettings(true);};window.addEventListener("ouvrir-reglages",f);return()=>window.removeEventListener("ouvrir-reglages",f);},[isIT]);
@@ -14935,12 +14937,12 @@ useEffect(()=>{
 
   // ── Rôle badge : interface dédiée Badges de Prêt + Historique ──
   if(isBadge){
-    const recoOk=window._siteSession!=="Hexagone";const badgeView=view==="historique_pret"?"historique_pret":view==="colis"?"colis":view==="aide"?"aide":view==="recommandes"&&recoOk?"recommandes":"badges_pret";
+    const recoOk=window._siteSession!=="Hexagone";const badgeView=view==="accueil"?"accueil":view==="historique_pret"?"historique_pret":view==="colis"?"colis":view==="aide"?"aide":view==="recommandes"&&recoOk?"recommandes":"badges_pret";
     return React.createElement("div",{style:{minHeight:"100vh",background:"var(--bg)"}},
       toast&&React.createElement("div",{className:"toast-anim",style:{position:"fixed",top:20,left:"50%",transform:"translateX(-50%)",zIndex:9999,background:toast.type==="err"?"#7F1D1D":"#14532D",border:"1px solid "+(toast.type==="err"?"rgba(220,38,38,.3)":"rgba(22,163,74,.3)"),color:"#fff",padding:"12px 24px",borderRadius:12,fontSize:13,fontWeight:700,boxShadow:"0 4px 24px rgba(0,0,0,.12)",whiteSpace:"nowrap",pointerEvents:"none"}},toast.msg),
       React.createElement(PortailMenu,{vue:badgeView,setView,ouvert:pmOuvert,setOuvert:setPmOuvert,logout,recoOk}),
       React.createElement("main",{style:{maxWidth:1400,margin:"0 auto",padding:"16px 20px"}},
-        badgeView==="aide"?React.createElement(VueAide,{canAccess,peutReglages:false}):
+        badgeView==="accueil"?renderView():badgeView==="aide"?React.createElement(VueAide,{canAccess,peutReglages:false}):
         badgeView==="colis"?React.createElement(VueColis,{showToast,addLog,badges,site:window._siteSession||"Levallois"}):
         badgeView==="recommandes"?React.createElement(VueRecommandes,{showToast,addLog,badges,session}):
         badgeView==="historique_pret"
@@ -15073,7 +15075,7 @@ catch(e){document.getElementById("root").innerHTML='<div style="padding:40px;fon
   }
   // ── Nouvelle version en ligne : bandeau cliquable pour actualiser ──
   (function(){
-    var VERSION_PAGE='v179';var affiche=false,dernier=0;
+    var VERSION_PAGE='v180';var affiche=false,dernier=0;
     function montrer(){if(affiche)return;affiche=true;
       var b=document.createElement('button');b.type='button';b.id='maj-dispo';
       b.innerHTML='<span style="font-size:16px">🔄</span><span>Nouvelle version de l\'appli</span><b style="background:#fff;color:#1D4ED8;border-radius:999px;padding:4px 12px">Actualiser</b>';
